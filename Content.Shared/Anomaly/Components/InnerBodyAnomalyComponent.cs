@@ -16,8 +16,14 @@ public sealed partial class InnerBodyAnomalyComponent : Component
     [DataField]
     public bool Injected;
 
+    [DataField]
+    public HashSet<string> AddedComponents = new();
+
+    [DataField]
+    public EntityUid? PulseAction;
+
     /// <summary>
-    /// A prototype of an entity whose components will be added to the anomaly host **AND** then removed at the right time
+    /// Supplies additional components for the duration of the anomaly.
     /// </summary>
     [DataField(required: true)]
     public EntProtoId? InjectionProto;

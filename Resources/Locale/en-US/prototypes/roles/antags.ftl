@@ -42,7 +42,7 @@ roles-antag-thief-name = Thief
 roles-antag-thief-objective = Add some VISH property to your personal collection without using violence.
 
 roles-antag-dragon-name = Space Dragon
-roles-antag-dragon-objective = Create a carp army to take over this quadrant.
+roles-antag-dragon-objective = Devour three station crew members and survive until the end of the shift.
 
 roles-antag-mothership-core-name = Xenoborg Core
 roles-antag-mothership-core-objective = Use your xenoborgs to create even more xenoborgs.

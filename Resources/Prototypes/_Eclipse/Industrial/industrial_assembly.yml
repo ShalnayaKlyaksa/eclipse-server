@@ -99,6 +99,10 @@
   - type: Physics
     bodyType: Dynamic
   - type: IndustrialMachineChassis
+  - type: Construction
+    graph: IndustrialChassisAssembly
+    node: chassis
+    deconstructionTarget: null
   - type: Anchorable
   - type: Pullable
   - type: Fixtures

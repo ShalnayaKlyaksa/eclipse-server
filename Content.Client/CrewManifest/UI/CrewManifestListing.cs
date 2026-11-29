@@ -17,6 +17,8 @@ public sealed class CrewManifestListing : BoxContainer
     {
         IoCManager.InjectDependencies(this);
         _spriteSystem = _entitySystem.GetEntitySystem<SpriteSystem>();
+        Orientation = LayoutOrientation.Vertical;
+        HorizontalExpand = true;
     }
 
     public void AddCrewManifestEntries(CrewManifestEntries entries)

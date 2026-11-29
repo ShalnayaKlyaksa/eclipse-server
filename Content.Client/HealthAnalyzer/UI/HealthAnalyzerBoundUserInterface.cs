@@ -16,29 +16,18 @@ namespace Content.Client.HealthAnalyzer.UI
 
         // For advanced-health patients the scanner opens the neurochip status menu instead.
         private AdvancedHealthStatusWindow? _advancedWindow;
-        private EntityUid? _lastPatient;
-        // Set when the medic manually closes the menu, so periodic scan updates don't re-open it.
-        // Cleared on a new patient or when the scanner re-acquires the target (out-of-range -> in-range).
-        private bool _dismissed;
-        private bool _lastScanActive;
+        private NetEntity? _requestedPatient;
+        private NetEntity? _shownPatient;
 
         public HealthAnalyzerBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
         {
         }
 
-        protected override void Open()
-        {
-            base.Open();
-        }
-
         protected override void ReceiveMessage(BoundUserInterfaceMessage message)
         {
-            // A deliberate (re)scan clears a prior manual dismissal so the menu re-opens; the state
-            // message that follows immediately does the actual opening.
-            if (message is HealthAnalyzerScanStartedMessage)
+            if (message is HealthAnalyzerScanStartedMessage started)
             {
-                _dismissed = false;
-                _lastScanActive = false;
+                _requestedPatient = started.Patient;
                 return;
             }
 
@@ -49,53 +38,44 @@ namespace Content.Client.HealthAnalyzer.UI
             // authoritative and avoids client-side replication timing issues.
             var isAdvanced = cast.State.AdvancedBodyParts != null || cast.State.AdvancedBloodVolume != null;
 
-            if (isAdvanced && cast.State.TargetEntity is { } net && EntMan.TryGetEntity(net, out var patient))
+            if (isAdvanced)
             {
-                // Server always sets this for a real scan message; default a missing value to active
-                // so we never spuriously close.
-                var scanActive = cast.State.ScanMode ?? true;
-
-                // New target: forget any previous dismissal.
-                if (_lastPatient != patient.Value)
+                var active = cast.State.ScanMode != false;
+                if (!active || _shownPatient != cast.State.TargetEntity)
                 {
-                    _dismissed = false;
                     _advancedWindow?.Close();
                     _advancedWindow = null;
+                    _shownPatient = null;
                 }
 
-                // A fresh acquisition (out-of-range/off -> active) counts as a new scan and clears a
-                // previous manual dismissal, so walking away and back (or re-scanning) re-opens it.
-                if (scanActive && !_lastScanActive)
-                    _dismissed = false;
+                // Only a deliberate scan opens the window. Periodic updates continue in the background.
+                if (cast.State.TargetEntity is not { } net || _requestedPatient != net)
+                    return;
 
-                _lastPatient = patient.Value;
-                _lastScanActive = scanActive;
-
-                // Scanner lost the target (out of range / turned off): auto-close the menu.
-                if (!scanActive)
+                if (!active)
                 {
-                    _advancedWindow?.Close();
+                    _requestedPatient = null;
                     return;
                 }
 
-                // Open only when not manually dismissed and not already showing.
-                if (!_dismissed && _advancedWindow is not { IsOpen: true })
-                {
-                    var medic = IoCManager.Resolve<IPlayerManager>().LocalEntity ?? patient.Value;
-                    var window = new AdvancedHealthStatusWindow(patient.Value, medic);
-                    // Only a close of the *current* window counts as a dismissal — a deferred close of
-                    // a superseded window (patient switch) must not flip the flag for the new one.
-                    window.OnClose += () =>
-                    {
-                        if (_advancedWindow == window)
-                            _dismissed = true;
-                    };
-                    _advancedWindow = window;
-                    window.Open();
-                }
+                if (!EntMan.TryGetEntity(net, out var patient)
+                    || IoCManager.Resolve<IPlayerManager>().LocalEntity is not { } medic)
+                    return;
+
+                _requestedPatient = null;
+                if (_advancedWindow is { IsOpen: true })
+                    return;
+
+                _advancedWindow = new AdvancedHealthStatusWindow(patient.Value, medic);
+                _shownPatient = net;
+                _advancedWindow.Open();
                 return;
             }
 
+            _requestedPatient = null;
+            _advancedWindow?.Close();
+            _advancedWindow = null;
+            _shownPatient = null;
             _window ??= this.CreateWindow<HealthAnalyzerWindow>();
             _window.Title = EntMan.GetComponent<MetaDataComponent>(Owner).EntityName;
             _window.Populate(cast);
@@ -110,9 +90,6 @@ namespace Content.Client.HealthAnalyzer.UI
             _window?.Dispose();
             _advancedWindow?.Close();
             _advancedWindow = null;
-            _lastPatient = null;
-            _dismissed = false;
-            _lastScanActive = false;
         }
     }
 }

@@ -474,7 +474,9 @@ public abstract class SharedMeleeWeaponSystem : EntitySystem
                     throw new NotImplementedException();
             }
 
-            DoLungeAnimation(user, weaponUid, weapon.Angle, TransformSystem.ToMapCoordinates(GetCoordinates(attack.Coordinates)), weapon.Range, animation);
+            var wide = attack is HeavyAttackEvent;
+            DoLungeAnimation(user, weaponUid, weapon.Angle, TransformSystem.ToMapCoordinates(GetCoordinates(attack.Coordinates)),
+                wide ? weapon.EffectiveWideRange : weapon.Range, animation, wide && weapon.ShowWideAttackSector);
         }
 
         var attackEv = new MeleeAttackEvent(weaponUid);
@@ -601,7 +603,7 @@ public abstract class SharedMeleeWeaponSystem : EntitySystem
 
         var userPos = TransformSystem.GetWorldPosition(userXform);
         var direction = targetMap.Position - userPos;
-        var distance = Math.Min(component.Range, direction.Length());
+        var distance = Math.Min(component.EffectiveWideRange, direction.Length());
 
         var damage = GetDamage(meleeUid, user, component);
         var resistanceBypass = GetResistanceBypass(meleeUid, user, component);
@@ -636,6 +638,11 @@ public abstract class SharedMeleeWeaponSystem : EntitySystem
             entities.RemoveRange(MaxTargets, entities.Count - MaxTargets);
         }
 
+        // Use the same fixture-based sector as the client for weapons that show it.
+        var sectorTargets = component.ShowWideAttackSector && _netMan.IsServer
+            ? GetWideAttackTargets(user, component, targetMap)
+            : null;
+
         // Validate client
         for (var i = entities.Count - 1; i >= 0; i--)
         {
@@ -647,14 +654,15 @@ public abstract class SharedMeleeWeaponSystem : EntitySystem
                 continue;
             }
 
-            if (!ArcRaySuccessful(entity,
+            var hit = sectorTargets?.Contains(entity) ?? ArcRaySuccessful(entity,
                     userPos,
                     direction.ToWorldAngle(),
                     component.Angle,
                     distance,
                     userXform.MapID,
                     user,
-                    session))
+                    session);
+            if (!hit)
             {
                 // Bad input
                 entities.RemoveAt(i);
@@ -755,6 +763,17 @@ public abstract class SharedMeleeWeaponSystem : EntitySystem
         }
 
         return true;
+    }
+
+    public HashSet<EntityUid> GetWideAttackTargets(EntityUid user, MeleeWeaponComponent weapon, MapCoordinates target)
+    {
+        var origin = TransformSystem.GetMapCoordinates(user);
+        if (origin.MapId != target.MapId)
+            return [];
+
+        var direction = target.Position - origin.Position;
+        var distance = Math.Min(weapon.EffectiveWideRange, direction.Length());
+        return ArcRayCast(origin.Position, direction.ToWorldAngle(), weapon.Angle, distance, origin.MapId, user);
     }
 
     protected HashSet<EntityUid> ArcRayCast(Vector2 position, Angle angle, Angle arcWidth, float range, MapId mapId, EntityUid ignore)
@@ -967,7 +986,8 @@ public abstract class SharedMeleeWeaponSystem : EntitySystem
         return true;
     }
 
-    private void DoLungeAnimation(EntityUid user, EntityUid weapon, Angle angle, MapCoordinates coordinates, float length, string? animation)
+    private void DoLungeAnimation(
+        EntityUid user, EntityUid weapon, Angle angle, MapCoordinates coordinates, float length, string? animation, bool showSector)
     {
         // TODO: Assert that offset eyes are still okay.
         if (!TryComp(user, out TransformComponent? userXform))
@@ -983,15 +1003,16 @@ public abstract class SharedMeleeWeaponSystem : EntitySystem
 
         // We'll play the effect just short visually so it doesn't look like we should be hitting but actually aren't.
         const float bufferLength = 0.2f;
-        var visualLength = length - bufferLength;
+        var visualLength = showSector ? length : length - bufferLength;
 
         if (localPos.Length() > visualLength)
             localPos = localPos.Normalized() * visualLength;
 
-        DoLunge(user, weapon, angle, localPos, animation);
+        DoLunge(user, weapon, angle, localPos, animation, showSector: showSector);
     }
 
-    public abstract void DoLunge(EntityUid user, EntityUid weapon, Angle angle, Vector2 localPos, string? animation, bool predicted = true);
+    public abstract void DoLunge(
+        EntityUid user, EntityUid weapon, Angle angle, Vector2 localPos, string? animation, bool predicted = true, bool showSector = false);
 
     /// <summary>
     /// Used to update the MeleeWeapon component on item toggle.

@@ -151,6 +151,33 @@ public sealed class AdvancedMedicineTests : GameTest
     }
 
     [Test]
+    public async Task RepairingProtectedSoftTissueClearsItsTrauma()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var health = SComp<AdvancedHealthComponent>(patient);
+            health.BodyPartHitWeights.Clear();
+            health.BodyPartHitWeights[BodyPartSlot.LeftForearm] = 1f;
+            var part = health.BodyParts[BodyPartSlot.LeftForearm];
+            var damage = new DamageSpecifier { DamageDict = new() { ["Slash"] = 35 } };
+            SEntMan.System<DamageableSystem>().TryChangeDamage(patient, damage);
+            var wound = part.Wounds.Single();
+            Assert.That(health.TraumaLoad, Is.GreaterThan(0f));
+            wound.IsSutured = true;
+            wound.ExternalBleedingRate = 0.01f;
+
+            var dose = new DamageSpecifier { DamageDict = new() { ["Blunt"] = -100 } };
+            SEntMan.System<SharedAdvancedMedicineSystem>().ApplyDose((patient, health), dose, true);
+            Assert.That(health.TraumaLoad, Is.Zero);
+            Assert.That(wound.Trauma, Is.Zero);
+            Assert.That(part.Wounds, Does.Contain(wound));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
     public void TourniquetAndVentilationReadoutsUseThePhysiologyModel()
     {
         var health = new AdvancedHealthComponent();

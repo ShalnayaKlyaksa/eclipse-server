@@ -37,55 +37,33 @@ public sealed class CrewManifestSection : BoxContainer
             }
         });
 
-        var gridContainer = new GridContainer
-        {
-            HorizontalExpand = true,
-            Columns = 2
-        };
-
-        AddChild(gridContainer);
-
         foreach (var entry in entries)
         {
-            var name = new RichTextLabel
+            var row = new BoxContainer
             {
-                HorizontalExpand = true,
-                Margin = new Thickness(6, 2, 8, 2),
+                Margin = new Thickness(8, 2),
+                SeparationOverride = 5,
             };
+            var text = new BoxContainer { Orientation = LayoutOrientation.Vertical, HorizontalExpand = true };
+            var name = new RichTextLabel();
             name.SetMessage(entry.Name);
-
-            var titleContainer = new BoxContainer
-            {
-                Orientation = LayoutOrientation.Horizontal,
-                HorizontalExpand = true
-            };
-
-            var title = new RichTextLabel
-            {
-                Margin = new Thickness(0, 2, 6, 2),
-            };
-            title.SetMessage(entry.JobTitle);
+            var title = new RichTextLabel();
+            title.SetMessage(entry.JobTitle, Color.FromHex("#B0B0B0"));
+            text.AddChild(name);
+            text.AddChild(title);
 
             if (prototypeManager.TryIndex<JobIconPrototype>(entry.JobIcon, out var jobIcon))
             {
-                var icon = new TextureRect
+                row.AddChild(new TextureRect
                 {
                     TextureScale = new Vector2(2, 2),
                     VerticalAlignment = VAlignment.Center,
                     Texture = spriteSystem.Frame0(jobIcon.Icon),
-                    Margin = new Thickness(0, 0, 4, 0)
-                };
-
-                titleContainer.AddChild(icon);
-                titleContainer.AddChild(title);
-            }
-            else
-            {
-                titleContainer.AddChild(title);
+                });
             }
 
-            gridContainer.AddChild(name);
-            gridContainer.AddChild(titleContainer);
+            row.AddChild(text);
+            AddChild(row);
         }
     }
 

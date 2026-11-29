@@ -6,6 +6,8 @@
   components:
   - type: Sprite
     state: red
+  - type: TimedDespawn
+    lifetime: 1
   - type: ShapeSpawner
     spawn: LavalandBossImpactSquare
     alignCoords: true

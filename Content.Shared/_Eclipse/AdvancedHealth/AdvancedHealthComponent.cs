@@ -222,15 +222,15 @@ public enum CardiacArrestTrigger : byte
 [RegisterComponent]
 public sealed partial class AdvancedHealthHitContextComponent : Component
 {
-    public float DominantOriginal;
-    public float DominantModified;
-    public string? DominantDamageType;
+    public DamageSpecifier? BeforeArmor;
+    public DamageSpecifier? AfterArmor;
 }
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class AimTargetComponent : Component
 {
     [DataField, AutoNetworkedField] public BodyPartTarget CurrentTarget = BodyPartTarget.Auto;
+    [DataField, AutoNetworkedField] public SurgicalOrganTarget SurgicalOrgan;
     [DataField, AutoNetworkedField] public bool AdvancedTargetingEnabled;
     [DataField] public float LastTargetChangeTime;
     /// <summary>Movement slow applied while precision-aiming at head/neck (0–1).</summary>
@@ -264,6 +264,9 @@ public enum AdvancedTreatmentType : byte
     XRay,
     Electrocardiogram,
     BandageRemoval,
+    ChestBurnGraft,
+    OrganExtraction,
+    OrganImplantation,
 }
 
 [RegisterComponent]

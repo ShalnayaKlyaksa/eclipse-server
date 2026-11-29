@@ -34,6 +34,10 @@ public sealed partial class DevourerComponent : Component
     [DataField, AutoNetworkedField]
     public float DevourTime = 3f;
 
+    /// <summary>Maximum distance allowed during the devour do-after.</summary>
+    [DataField, AutoNetworkedField]
+    public float DevourRange = 1.5f;
+
     /// <summary>
     /// The amount of time it takes to devour a structure.
     /// <remarks>

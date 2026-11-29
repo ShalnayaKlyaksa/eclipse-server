@@ -1,11 +1,13 @@
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Alert;
+using Content.Shared.Atmos.Components;
 using Content.Shared._Eclipse.AdvancedHealth;
 using System.Linq;
 using Content.Server.Body.Components;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
@@ -74,6 +76,7 @@ public sealed class AdvancedHealthSystem : EntitySystem
             part.RefreshBandageState();
             part.OpenSurgicalExposure = 0f;
             part.PostoperativeRecovery = false;
+            part.OrganTransplantPlanned = false;
         }
         health.BloodVolume = health.MaxBloodVolume;
         health.Oxygenation = health.Consciousness = health.ImmuneDefense = 100f;
@@ -385,9 +388,10 @@ public sealed class DamageToWoundSystem : EntitySystem
 
     [Dependency] private readonly TagSystem _woundTags = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly MobStateSystem _woundMobState = default!;
 
     private const float MinWoundDamage = 4f;
-    private const float MinStepWoundDamage = 1f;
+    private const float MinSurfaceWoundDamage = 1f;
     private const int MaxWoundsPerPart = 12;
 
     public override void Initialize()
@@ -400,29 +404,18 @@ public sealed class DamageToWoundSystem : EntitySystem
     private void OnBeforeDamage(Entity<AdvancedHealthComponent> ent, ref BeforeDamageChangedEvent args)
     {
         // DamageModifyEvent is skipped by attacks that ignore resistances. Do not reuse an older hit.
-        var ctx = EnsureComp<AdvancedHealthHitContextComponent>(ent);
-        ctx.DominantDamageType = null;
-        ctx.DominantOriginal = 0f;
-        ctx.DominantModified = 0f;
+        if (!TryComp<AdvancedHealthHitContextComponent>(ent, out var ctx))
+            return;
+
+        ctx.BeforeArmor = null;
+        ctx.AfterArmor = null;
     }
 
     private void OnDamageModify(Entity<AdvancedHealthComponent> ent, ref DamageModifyEvent args)
     {
         var ctx = EnsureComp<AdvancedHealthHitContextComponent>(ent);
-        var original = DamageSpecifier.GetPositive(args.OriginalDamage);
-        var modified = DamageSpecifier.GetPositive(args.Damage);
-
-        var dominant = original.DamageDict
-            .Where(x => x.Value > FixedPoint2.Zero && !IsPhysiologicalDamage(x.Key))
-            .OrderByDescending(x => x.Value)
-            .FirstOrDefault();
-
-        if (dominant.Value <= FixedPoint2.Zero)
-            return;
-
-        ctx.DominantDamageType = dominant.Key;
-        ctx.DominantOriginal = dominant.Value.Float();
-        ctx.DominantModified = modified.DamageDict.GetValueOrDefault(dominant.Key).Float();
+        ctx.BeforeArmor = args.OriginalDamage;
+        ctx.AfterArmor = args.Damage;
     }
 
     private void OnDamage(Entity<AdvancedHealthComponent> ent, ref DamageChangedEvent args)
@@ -444,32 +437,36 @@ public sealed class DamageToWoundSystem : EntitySystem
             .Where(x => x.Value > FixedPoint2.Zero && !IsPhysiologicalDamage(x.Key))
             .ToArray();
         var residual = traumatic.Sum(x => x.Value.Float());
-        var minDamage = MinWoundDamage;
 
         TryComp<AdvancedHealthHitContextComponent>(ent, out var hitCtx);
 
         var isStepDamage = args.Origin != null && HasComp<StepTriggerComponent>(args.Origin.Value);
+        var isFireDamage = args.Origin == null && args.DamageDelta.DamageDict.GetValueOrDefault("Heat") > FixedPoint2.Zero
+            && TryComp<FlammableComponent>(ent, out var flammable) && flammable.OnFire;
+        var minDamage = isStepDamage || isFireDamage ? MinSurfaceWoundDamage : MinWoundDamage;
         var source = args.Origin;
-        if (isStepDamage)
-            minDamage = MinStepWoundDamage;
-        else if (source != null && TryComp<ProjectileComponent>(source, out var projectile))
+        if (!isStepDamage && source != null && TryComp<ProjectileComponent>(source, out var projectile))
             source = projectile.Shooter;
 
         if (residual < minDamage)
             return;
 
-        var original = hitCtx is { DominantOriginal: > 0f } ? hitCtx.DominantOriginal : residual;
-        var penetration = GetPenetrationFactor(hitCtx);
+        // Only damage accepted by the body can determine the wound type.
+        var beforeArmor = hitCtx?.BeforeArmor?.DamageDict;
+        var damageType = traumatic.MaxBy(applied => beforeArmor?.GetValueOrDefault(applied.Key) ?? applied.Value).Key;
+        var original = beforeArmor?.GetValueOrDefault(damageType).Float() ?? 0f;
+        var penetration = original > 0f && hitCtx?.AfterArmor is { } afterArmor
+            ? Math.Clamp(afterArmor.DamageDict.GetValueOrDefault(damageType).Float() / original, 0f, 1f)
+            : 1f;
 
         var slot = isStepDamage ? PickFootSlot() : SelectSlot(ent.Comp, source);
-        string damageType = hitCtx?.DominantDamageType ?? traumatic.MaxBy(x => x.Value).Key;
         var isGlass = args.Origin is { } origin &&
             (_woundTags.HasTag(origin, GlassShardTag) || _woundTags.HasTag(origin, ReinforcedGlassShardTag));
         var baseType = GetWoundType(damageType);
         if (baseType == WoundType.Gunshot && (isGlass || args.Origin is not { } projectileOrigin || !HasComp<ProjectileComponent>(projectileOrigin)))
             baseType = WoundType.Puncture;
         var foreignBody = isGlass ? ForeignBodyKind.Glass : baseType == WoundType.Gunshot ? ForeignBodyKind.Bullet : ForeignBodyKind.Unknown;
-        var (type, amount) = ResolveArmoredWound(baseType, penetration, original, residual);
+        var (type, amount) = ResolveArmoredWound(baseType, penetration, original > 0f ? original : residual, residual);
         if (type is not (WoundType.Gunshot or WoundType.Puncture or WoundType.Shrapnel or WoundType.Cut)) foreignBody = ForeignBodyKind.Unknown;
         if (amount < minDamage)
             return;
@@ -485,15 +482,12 @@ public sealed class DamageToWoundSystem : EntitySystem
         if (type is WoundType.Gunshot or WoundType.Puncture or WoundType.Shrapnel && penetration < 0.7f)
             severity = (WoundSeverity) Math.Max(0, (int) severity - 1);
 
-        CreateWound(ent, slot, type, severity, amount, foreignBody);
-    }
-
-    private static float GetPenetrationFactor(AdvancedHealthHitContextComponent? ctx)
-    {
-        if (ctx == null || ctx.DominantOriginal <= 0f)
-            return 1f;
-
-        return Math.Clamp(ctx.DominantModified / ctx.DominantOriginal, 0f, 1f);
+        // Armor can turn a penetrating hit into a bruise with much less systemic trauma.
+        var scalesWithDamage = type == baseType && (type is WoundType.Bruise or WoundType.Cut or WoundType.Puncture
+            || isFireDamage && damageType == "Heat");
+        CreateWound(ent, slot, type, severity, amount, foreignBody, scalesWithDamage);
+        if (TryComp<MobStateComponent>(ent, out var mobState))
+            _woundMobState.UpdateMobState(ent, mobState, args.Origin);
     }
 
     private (WoundType type, float amount) ResolveArmoredWound(
@@ -570,7 +564,7 @@ public sealed class DamageToWoundSystem : EntitySystem
     }
 
     private void CreateWound(Entity<AdvancedHealthComponent> ent, BodyPartSlot slot, WoundType type,
-        WoundSeverity severity, float amount, ForeignBodyKind foreignBody)
+        WoundSeverity severity, float amount, ForeignBodyKind foreignBody, bool scalesWithDamage)
     {
         slot = slot switch
         {
@@ -591,7 +585,7 @@ public sealed class DamageToWoundSystem : EntitySystem
         var internalBleeding = ent.Comp.HasBlood && slot.IsCore() && isPenetrating
             ? amount * 0.035f * bleedingScale
             : 0f;
-        var trauma = GetTrauma(slot, type, amount, severity) *
+        var trauma = (scalesWithDamage ? Math.Max(1f, amount * 1.6f) : GetTrauma(slot, type, amount, severity)) *
                      ent.Comp.WoundTraumaValues.GetValueOrDefault(type, 1f) *
                      ent.Comp.TraumaModifier;
 
@@ -776,6 +770,10 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
         var query = EntityQueryEnumerator<AdvancedHealthComponent>();
         while (query.MoveNext(out var uid, out var health))
         {
+            // Hypoxia and circulatory failure can change mob state without applying damage.
+            if (HasComp<GodmodeComponent>(uid))
+                continue;
+
             var temperatureDirty = false;
             // TemperatureComponent represents gameplay heat and can change abruptly. The medical
             // reading is core temperature, which approaches it at a physiological rate. This runs
@@ -1275,6 +1273,10 @@ public sealed class AimTargetSystem : EntitySystem
         if (args.SenderSession.AttachedEntity is not { } user || !TryComp<AimTargetComponent>(user, out var aim))
             return;
 
+        if (!Enum.IsDefined(ev.Target) || !Enum.IsDefined(ev.Organ)
+            || ev.Organ != SurgicalOrganTarget.None && AdvancedOrganAnatomy.Region(ev.Organ.ToString()) != ev.Target.ToSlot())
+            return;
+
         var now = (float) _timing.CurTime.TotalSeconds;
         if (aim.LastTargetChangeTime > 0f && now - aim.LastTargetChangeTime < AimSwitchCooldown)
         {
@@ -1283,14 +1285,17 @@ public sealed class AimTargetSystem : EntitySystem
         }
 
         aim.CurrentTarget = ev.Target;
+        aim.SurgicalOrgan = ev.Organ;
         aim.AdvancedTargetingEnabled = ev.Target != BodyPartTarget.Auto;
         aim.LastTargetChangeTime = now;
 
         Dirty(user, aim);
         _movement.RefreshMovementSpeedModifiers(user);
 
-        _popup.PopupEntity(Loc.GetString("advanced-health-target-selected", ("part",
-            Loc.GetString($"advanced-health-part-{ev.Target.ToString().ToLowerInvariant()}"))), user, user);
+        var targetName = ev.Organ == SurgicalOrganTarget.None
+            ? Loc.GetString($"advanced-health-part-{ev.Target.ToString().ToLowerInvariant()}")
+            : Loc.GetString($"organ-transplant-target-{ev.Organ.ToString().ToLowerInvariant()}");
+        _popup.PopupEntity(Loc.GetString("advanced-health-target-selected", ("part", targetName)), user, user);
     }
 
     private void OnRefreshSpeed(EntityUid uid, AimTargetComponent aim, ref RefreshMovementSpeedModifiersEvent args)
@@ -1339,7 +1344,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         SubscribeLocalEvent<AdvancedBandageRollComponent, ExaminedEvent>(OnBandageExamined);
         SubscribeLocalEvent<AdvancedTreatmentComponent, AdvancedTreatmentDoAfterEvent>(OnDoAfter);
         SubscribeLocalEvent<AdvancedHealthComponent, AdvancedTargetedTreatmentDoAfterEvent>(OnTargetedDoAfter);
-        SubscribeLocalEvent<AdvancedHealthComponent, GetVerbsEvent<Verb>>(OnBandageVerbs);
+        SubscribeLocalEvent<AdvancedHealthComponent, GetVerbsEvent<Verb>>(OnTreatmentVerbs);
         SubscribeNetworkEvent<AdvancedHealthTreatmentCompleteEvent>(OnTreatmentComplete);
         SubscribeNetworkEvent<AdvancedHealthTransfusionEvent>(OnTransfusion);
         SubscribeNetworkEvent<AdvancedHealthUseItemOnPartEvent>(OnUseItemOnPart);
@@ -1360,7 +1365,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             ("percent", (int) MathF.Round(ent.Comp.Durability))));
     }
 
-    private void OnBandageVerbs(Entity<AdvancedHealthComponent> ent, ref GetVerbsEvent<Verb> args)
+    private void OnTreatmentVerbs(Entity<AdvancedHealthComponent> ent, ref GetVerbsEvent<Verb> args)
     {
         if (!args.CanAccess || !args.CanInteract || !HasFreeTreatmentHand(args.User))
             return;
@@ -1412,7 +1417,8 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
 
         var slot = TryComp<AimTargetComponent>(args.User, out var aim) && aim.CurrentTarget != BodyPartTarget.Auto
             ? aim.CurrentTarget.ToSlot() : BodyPartSlot.Chest;
-        args.Handled = UseItemOnPart(args.User, target, ent, slot);
+        args.Handled = EntityManager.System<AdvancedOrganTransplantSystem>().TryUseTool(args.User, (target, health), ent, slot)
+            || UseItemOnPart(args.User, target, ent, slot);
     }
 
     private void OnAnyItemInteract(AfterInteractEvent args)
@@ -1553,6 +1559,12 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         var target = GetEntity(ev.Target);
         if (!Exists(target) || !TryComp<AdvancedHealthComponent>(target, out var health))
             return;
+
+        if (ev.Treatment is AdvancedTreatmentType.OrganExtraction or AdvancedTreatmentType.OrganImplantation)
+        {
+            EntityManager.System<AdvancedOrganTransplantSystem>().CompleteMinigame(user, (target, health), ev);
+            return;
+        }
 
         if (user != target && !_interaction.InRangeUnobstructed(user, target))
         {
@@ -1947,7 +1959,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
                     wound.InfectionRisk *= 0.1f;
                 }
                 part.DirtyExposure = 0;
-                part.IsSurgicalSitePrepared = !part.IsDestroyed;
+                part.IsSurgicalSitePrepared = !part.IsDestroyed || AdvancedTreatmentRules.CanGraftChestBurn(part);
                 part.OpenSurgicalExposure = 0;
                 break;
             case AdvancedTreatmentType.LocalAnesthesia:
@@ -1955,6 +1967,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
                 break;
             case AdvancedTreatmentType.SurgicalAccess:
                 part.IsSurgicalOpen = true;
+                part.OrganTransplantPlanned = false;
                 part.SkinIntegrity = Math.Max(0f, part.SkinIntegrity - 2f);
                 part.Wounds.Add(new Wound
                 {
@@ -1970,6 +1983,18 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             case AdvancedTreatmentType.BoneFixation:
                 foreach (var wound in part.Wounds.Where(wound => wound.Type == WoundType.Fracture))
                     wound.IsBoneFixed = true;
+                break;
+            case AdvancedTreatmentType.ChestBurnGraft:
+                part.SkinIntegrity = Math.Max(part.SkinIntegrity, part.MaxSkinIntegrity * 0.3f * effectiveness);
+                part.MuscleIntegrity = Math.Max(part.MuscleIntegrity, part.MaxMuscleIntegrity * 0.3f * effectiveness);
+                part.IsDestroyed = false;
+                foreach (var wound in part.Wounds.Where(wound => wound.Type == WoundType.Burn && wound.Severity >= WoundSeverity.Severe))
+                {
+                    var removedTrauma = wound.Trauma * 0.75f * effectiveness;
+                    wound.Trauma -= removedTrauma;
+                    health.TraumaLoad = Math.Max(0f, health.TraumaLoad - removedTrauma);
+                    wound.Pain *= 1f - 0.85f * effectiveness;
+                }
                 break;
             case AdvancedTreatmentType.SurgicalClosure:
                 part.IsSurgicalOpen = false;

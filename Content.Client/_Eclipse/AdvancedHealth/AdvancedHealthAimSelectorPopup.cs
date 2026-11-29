@@ -41,11 +41,13 @@ public sealed class AdvancedHealthAimSelectorPopup : LayoutContainer
     private readonly PanelContainer _tooltip;
     private readonly Label _tooltipLabel;
     private readonly Button _treat;
+    private readonly BoxContainer? _organButtons;
     private BodyPartSlot? _actionSlot;
     private float _actionLinger;
     public event Action? OnTreatmentStarted;
+    public event Action<SurgicalOrganTarget>? OnOrganSelected;
 
-    public AdvancedHealthAimSelectorPopup(BodyPartTarget initial = BodyPartTarget.Chest)
+    public AdvancedHealthAimSelectorPopup(BodyPartTarget initial = BodyPartTarget.Chest, bool showOrgans = false)
     {
         if (initial is BodyPartTarget.Neck or BodyPartTarget.Pelvis)
             initial = BodyPartTarget.Chest;
@@ -106,6 +108,19 @@ public sealed class AdvancedHealthAimSelectorPopup : LayoutContainer
         AddChild(_doll);
         AddChild(_tooltip);
         AddChild(_treat);
+
+        if (showOrgans)
+        {
+            _organButtons = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 3 };
+            foreach (var organ in Enum.GetValues<SurgicalOrganTarget>().Where(organ => organ != SurgicalOrganTarget.None))
+            {
+                var button = new Button { Text = Loc.GetString($"organ-transplant-target-{organ.ToString().ToLowerInvariant()}") };
+                button.OnPressed += _ => OnOrganSelected?.Invoke(organ);
+                _organButtons.AddChild(button);
+            }
+            AddChild(_organButtons);
+            LayoutContainer.SetAnchorPreset(_organButtons, LayoutPreset.TopLeft);
+        }
 
         LayoutContainer.SetAnchorAndMarginPreset(_backdrop, LayoutPreset.Wide);
         LayoutContainer.SetAnchorPreset(_halo, LayoutPreset.TopLeft);
@@ -168,6 +183,17 @@ public sealed class AdvancedHealthAimSelectorPopup : LayoutContainer
     {
         LayoutContainer.SetPosition(_doll, center - new Vector2(DollSize / 2f));
         LayoutContainer.SetPosition(_halo, center - new Vector2(HaloSize / 2f));
+        if (_organButtons != null)
+        {
+            _organButtons.Measure(Vector2Helpers.Infinity);
+            var size = _organButtons.DesiredSize;
+            var viewport = UserInterfaceManager.WindowRoot.Size;
+            var right = center.X + DollSize / 2f + 12f;
+            var left = center.X - DollSize / 2f - size.X - 12f;
+            LayoutContainer.SetPosition(_organButtons, new Vector2(
+                Math.Clamp(right + size.X <= viewport.X ? right : left, 0f, Math.Max(0f, viewport.X - size.X)),
+                Math.Clamp(center.Y - size.Y / 2f, 0f, Math.Max(0f, viewport.Y - size.Y))));
+        }
         _tooltip.Visible = false;
     }
 

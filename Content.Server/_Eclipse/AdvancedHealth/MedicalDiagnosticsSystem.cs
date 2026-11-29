@@ -56,6 +56,15 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
             return;
 
         var user = args.User;
+        if (CanInspectScanner(scanner, user, patient))
+        {
+            args.Verbs.Add(new Verb
+            {
+                Text = Loc.GetString("advanced-health-open-scanner-chip"),
+                Act = () => OpenScannerChip(scanner, user, patient),
+            });
+        }
+
         var slot = TryComp<AimTargetComponent>(user, out var aim) && aim.CurrentTarget != BodyPartTarget.Auto
             ? aim.CurrentTarget.ToSlot() : BodyPartSlot.Chest;
         if (!CanTakeXRay(scanner, user, patient, slot))
@@ -82,10 +91,24 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
     }
 
     private bool CanTakeXRay(Entity<MedicalScannerComponent> scanner, EntityUid user, EntityUid patient, BodyPartSlot slot)
+        => CanInspectScanner(scanner, user, patient)
+            && TryComp<AdvancedHealthComponent>(patient, out var health) && health.BodyParts.ContainsKey(slot);
+
+    private bool CanInspectScanner(Entity<MedicalScannerComponent> scanner, EntityUid user, EntityUid patient)
         => scanner.Comp.BodyContainer.ContainedEntity == patient && Transform(scanner).Anchored
             && user != patient && this.IsPowered(scanner, EntityManager) && _actions.CanConsciouslyPerformAction(user)
             && _actions.CanInteract(user, scanner) && _interaction.InRangeUnobstructed(user, scanner.Owner)
-            && TryComp<AdvancedHealthComponent>(patient, out var health) && health.BodyParts.ContainsKey(slot);
+            && HasComp<AdvancedHealthComponent>(patient);
+
+    private void OpenScannerChip(Entity<MedicalScannerComponent> scanner, EntityUid user, EntityUid patient)
+    {
+        if (!CanInspectScanner(scanner, user, patient) || !TryComp<ActorComponent>(user, out var actor))
+            return;
+
+        EntityManager.System<AdvancedOrganHealthSystem>().ExamineBody(patient, MedicalDetection.Examination);
+        RaiseNetworkEvent(new AdvancedHealthOpenScannerChipEvent(GetNetEntity(scanner), GetNetEntity(patient)),
+            Filter.SinglePlayer(actor.PlayerSession));
+    }
 
     private void OnXRayComplete(Entity<MedicalScannerComponent> scanner, ref MedicalXRayDoAfterEvent args)
     {

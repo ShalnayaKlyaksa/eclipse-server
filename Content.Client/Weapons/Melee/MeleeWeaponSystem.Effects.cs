@@ -18,7 +18,8 @@ public sealed partial class MeleeWeaponSystem
     /// <summary>
     /// Does all of the melee effects for a player that are predicted, i.e. character lunge and weapon animation.
     /// </summary>
-    public override void DoLunge(EntityUid user, EntityUid weapon, Angle angle, Vector2 localPos, string? animation, bool predicted = true)
+    public override void DoLunge(
+        EntityUid user, EntityUid weapon, Angle angle, Vector2 localPos, string? animation, bool predicted = true, bool showSector = false)
     {
         if (!Timing.IsFirstTimePredicted)
             return;
@@ -29,10 +30,19 @@ public sealed partial class MeleeWeaponSystem
         _animation.Stop(user, MeleeLungeKey);
         _animation.Play(user, lunge, MeleeLungeKey);
 
-        if (localPos == Vector2.Zero || animation == null)
+        if (localPos == Vector2.Zero)
             return;
 
         if (!TryComp(user, out TransformComponent? userXform) || userXform.MapID == MapId.Nullspace)
+            return;
+
+        if (showSector)
+        {
+            _attackSectors.Add(userXform.Coordinates, localPos, angle);
+            return;
+        }
+
+        if (animation == null)
             return;
 
         var animationUid = Spawn(animation, userXform.Coordinates);

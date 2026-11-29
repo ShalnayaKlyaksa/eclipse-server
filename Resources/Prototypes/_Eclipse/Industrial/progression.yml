@@ -262,6 +262,7 @@
     graph: IndustrialChassisAssembly
     node: frame
     defaultTarget: chassis
+    deconstructionTarget: null
   - type: Transform
     anchored: true
 - type: entity

@@ -4,6 +4,7 @@ using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Damage.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -38,7 +39,7 @@ public sealed partial class AdvancedDiseaseSystem
     }
 
     private bool CanHaveCondition(EntityUid body, AdvancedDiseasePrototype prototype)
-        => TryComp<AdvancedHealthComponent>(body, out _) && !IsDead(body)
+        => TryComp<AdvancedHealthComponent>(body, out _) && !IsDead(body) && !HasComp<GodmodeComponent>(body)
             && (prototype.RequiredOrgan == null || _organs.Organs(body)
                 .Any(organ => Comp<OrganComponent>(organ).Category?.Id == prototype.RequiredOrgan));
 

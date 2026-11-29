@@ -5,6 +5,7 @@ namespace Content.Shared.MedicalScanner
 {
     public abstract partial class SharedMedicalScannerComponent : Component
     {
+        public const string BodyContainerId = "scanner-bodyContainer";
         [Serializable, NetSerializable]
         public enum MedicalScannerVisuals : byte
         {

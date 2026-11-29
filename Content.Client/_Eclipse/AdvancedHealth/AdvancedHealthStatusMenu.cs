@@ -16,6 +16,8 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Inventory;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
+using Content.Shared.MedicalScanner;
+using Content.Shared.Interaction;
 using Robust.Client.Audio;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -25,6 +27,7 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Audio;
+using Robust.Shared.Containers;
 using Robust.Shared.Input;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Maths;
@@ -781,6 +784,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
     private readonly IClyde _clyde;
     private readonly EntityUid _target;
     private readonly EntityUid _equipmentOwner;
+    private readonly EntityUid? _scanner;
 
     /// <summary>
     /// Uniform design-space scale for the complete menu, calculated directly from the client area.
@@ -896,13 +900,14 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
     /// <paramref name="equipmentOwner"/> owns the toolbelt/held items used for treatment (the medic).
     /// For self-diagnosis both are the same entity.
     /// </summary>
-    public AdvancedHealthStatusWindow(EntityUid target, EntityUid? equipmentOwner = null)
+    public AdvancedHealthStatusWindow(EntityUid target, EntityUid? equipmentOwner = null, EntityUid? scanner = null)
     {
         _entities = IoCManager.Resolve<IEntityManager>();
         _clyde = IoCManager.Resolve<IClyde>();
         _storageUi = IoCManager.Resolve<IUserInterfaceManager>().GetUIController<StorageUIController>();
         _target = target;
         _equipmentOwner = equipmentOwner ?? target;
+        _scanner = scanner;
 
         BuildLayout(_clyde.MainWindow.Size);
         _clyde.MainWindow.Resized += OnWindowResized;
@@ -1197,7 +1202,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             MaxWidth = 400 * _s,
         };
         // Spare height has no border: it is spacing, not a giant empty diagnostic card.
-        _leftColumn.AddChild(new HealthMenuToolbelt(_equipmentOwner, _s));
+        if (_scanner == null)
+            _leftColumn.AddChild(new HealthMenuToolbelt(_equipmentOwner, _s));
         var zone = new BoxContainer
         {
             Orientation = BoxContainer.LayoutOrientation.Vertical,
@@ -1398,7 +1404,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         };
         _bodyDoll.OnPartSelected += OnPartSelected;
         _bodyDoll.OnOrganSelected += SelectOrgan;
-        _bodyDoll.OnPartActivated += OnPartActivated;
+        if (_scanner == null)
+            _bodyDoll.OnPartActivated += OnPartActivated;
         _dollArea.AddChild(_bodyDoll);
         main.AddChild(zonePanel);
         _conditionSignature = "";
@@ -1749,6 +1756,14 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        if (_scanner is { } scanner && (!_entities.EntityExists(scanner)
+            || !_entities.System<SharedContainerSystem>().TryGetContainer(scanner, SharedMedicalScannerComponent.BodyContainerId, out var body)
+            || body is not ContainerSlot { ContainedEntity: { } occupant } || occupant != _target
+            || !_entities.System<SharedInteractionSystem>().InRangeUnobstructed(_equipmentOwner, scanner)))
+        {
+            Close();
+            return;
+        }
         _partActionLinger -= args.DeltaSeconds;
 
         // Blink the blood-loss text red at a critical bleed rate.
@@ -1787,8 +1802,9 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         _heartIcon.Beating = heartBeating;
         _heartIcon.Pulse = _heartPulse;
 
-        UpdateExtractButton();
-        var held = _entities.System<HandsSystem>().GetActiveHandEntity();
+        if (_scanner == null)
+            UpdateExtractButton();
+        var held = _scanner == null ? _entities.System<HandsSystem>().GetActiveHandEntity() : null;
         _heldCursor.SetEntity(held);
         var cursor = UserInterfaceManager.MousePositionScaled.Position - GlobalPosition;
         _heldCursor.Visible = held != null && new UIBox2(Vector2.Zero, Size).Contains(cursor);
@@ -2231,7 +2247,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         if (section)
             _conditionRows.Add(($"section-{slot}", partTitle.ToUpperInvariant(), "", HealthMenuStyle.AmberBright));
         if (part.IsDestroyed)
-            Condition("destroyed", "advanced-health-window-status-destroyed", "advanced-health-chip-destroyed-detail", HealthMenuStyle.Red);
+            Condition("destroyed", "advanced-health-window-status-destroyed", AdvancedTreatmentRules.CanGraftChestBurn(part)
+                ? "advanced-health-chip-chest-burn-graft" : "advanced-health-chip-destroyed-detail", HealthMenuStyle.Red);
 
         foreach (var group in part.Wounds.GroupBy(wound => (wound.Type, wound.Severity)))
         {

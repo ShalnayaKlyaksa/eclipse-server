@@ -75,6 +75,7 @@ public sealed class DevourSystem : EntitySystem
                     _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager, ent.Owner, ent.Comp.DevourTime, new DevourDoAfterEvent(), ent.Owner, target: target, used: ent.Owner)
                     {
                         BreakOnMove = true,
+                        DistanceThreshold = ent.Comp.DevourRange,
                     });
                     break;
                 case MobState.Invalid:
@@ -95,6 +96,7 @@ public sealed class DevourSystem : EntitySystem
         _doAfterSystem.TryStartDoAfter(new DoAfterArgs(EntityManager, ent.Owner, ent.Comp.StructureDevourTime, new DevourDoAfterEvent(), ent.Owner, target: target, used: ent.Owner)
         {
             BreakOnMove = true,
+            DistanceThreshold = ent.Comp.DevourRange,
         });
     }
 

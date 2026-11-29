@@ -1,0 +1,7 @@
+- type: entity
+  parent: MobStatusEffectBase
+  id: StatusEffectSpaceDragonFury
+  name: dragon fury
+  components:
+  - type: SpaceDragonFury
+  - type: RejuvenateRemovedStatusEffect

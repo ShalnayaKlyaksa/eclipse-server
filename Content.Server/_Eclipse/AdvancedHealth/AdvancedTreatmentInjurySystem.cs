@@ -33,17 +33,29 @@ public sealed class AdvancedTreatmentInjurySystem : EntitySystem
             || user != target && !_interaction.InRangeUnobstructed(user, target)) return false;
         var treatments = EntityManager.System<AdvancedTreatmentSystem>();
         if (!treatments.CanTreat(user, tool)) return false;
-        if (tool is { } item)
+        var transplant = treatment is AdvancedTreatmentType.OrganExtraction or AdvancedTreatmentType.OrganImplantation;
+        if (transplant)
+        {
+            if (!part.IsSurgicalOpen || part.LocalAnesthesia <= 0f || tool is not { } held
+                || !EntityManager.System<AdvancedOrganTransplantSystem>()
+                    .CanInjure(user, (target, health), held, slot, treatment))
+                return false;
+        }
+        else if (tool is { } item)
         {
             if (!Exists(item) || !_hands.IsHolding(user, item) || !treatments.MatchesTreatmentItem(item, treatment)) return false;
         }
         else if (treatment != AdvancedTreatmentType.ForeignBodyRemoval || _hands.GetActiveItem(user) != null) return false;
-        if (!AdvancedTreatmentRules.IsNeeded(part, treatment)) return false;
+        if (!transplant && !AdvancedTreatmentRules.IsNeeded(part, treatment)) return false;
         var key = (user, target, slot);
         if (_lastInjury.TryGetValue(key, out var previous) && _timing.CurTime - previous < TimeSpan.FromSeconds(0.35)) return false;
-        var wound = treatment == AdvancedTreatmentType.ForeignBodyRemoval
-            ? part.Wounds.FirstOrDefault(w => w.HasForeignBody)
-            : part.Wounds.OrderByDescending(w => w.ExternalBleedingRate).FirstOrDefault();
+        var wound = treatment switch
+        {
+            AdvancedTreatmentType.OrganExtraction or AdvancedTreatmentType.OrganImplantation =>
+                part.Wounds.FirstOrDefault(w => w.IsSurgicalIncision),
+            AdvancedTreatmentType.ForeignBodyRemoval => part.Wounds.FirstOrDefault(w => w.HasForeignBody),
+            _ => part.Wounds.OrderByDescending(w => w.ExternalBleedingRate).FirstOrDefault(),
+        };
         if (wound == null) return false;
         _lastInjury[key] = _timing.CurTime;
         severity = Math.Clamp(severity, 0.5f, 2);
@@ -67,7 +79,7 @@ public sealed class AdvancedTreatmentInjurySystem : EntitySystem
             wound.IsDirty = true;
             wound.InfectionRisk = Math.Min(1, wound.InfectionRisk + severity * 0.05f);
         }
-        if (treatment is AdvancedTreatmentType.SurgicalAccess or AdvancedTreatmentType.InternalHemostasis)
+        if (transplant || treatment is AdvancedTreatmentType.SurgicalAccess or AdvancedTreatmentType.InternalHemostasis)
         {
             part.MuscleIntegrity = Math.Max(0, part.MuscleIntegrity - 2 * severity);
             if (health.HasBlood)

@@ -64,6 +64,32 @@
     lifetime: 5
 
 - type: entity
+  parent: BaseBullet
+  id: ProjectileSpaceDragonFire
+  name: dragon flame
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _Lavaland/Objects/Projectiles/megafauna.rsi
+    layers:
+    - state: drake_fire
+      shader: unshaded
+  - type: PointLight
+    color: "#ff7a21"
+    radius: 2
+    energy: 3
+  - type: Projectile
+    damage:
+      types:
+        Heat: 18
+    impactEffect: null
+    soundHit: null
+  - type: IgniteOnCollide
+    fireStacks: 0.75
+  - type: TimedDespawn
+    lifetime: 1.25
+
+- type: entity
   id: ProjectileAnomalyFireball
   name: fireball
   description: Hovering blob of flame.

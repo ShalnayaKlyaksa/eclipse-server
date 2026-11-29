@@ -45,10 +45,6 @@
     baseWalkSpeed: 3
     baseSprintSpeed: 5
     baseWeightlessModifier: 1.5
-  - type: RandomSprite
-    available:
-    - enum.DamageStateVisualLayers.Base:
-        alive: Rainbow
   - type: Sprite
     sprite: Mobs/Aliens/Carps/dragon.rsi
     noRot: true
@@ -171,44 +167,91 @@
 - type: entity
   parent: BaseMobDragon
   id: MobDragon
+  description: A winged leviathan that hunts even in the vacuum of space.
   components:
-  - type: Dragon
-    spawnRiftAction: ActionSpawnRift
+  - type: Sprite
+    sprite: _Eclipse/Mobs/Aliens/space_dragon.rsi
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: dragon
+      offset: 0, 0.98
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: dragon
+      Critical:
+        Base: dragon_dead
+      Dead:
+        Base: dragon_dead
   - type: GhostRole
     mindRoles:
     - MindRoleDragon
-  - type: ActionGun
-    action: ActionDragonsBreath
-    gunProto: DragonsBreathGun
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.43
+        density: 100
+        mask:
+        - FlyingMobMask
+        layer:
+        - FlyingMobLayer
+      # Lets bullets and melee sweeps hit the visible body without widening the terrain collider.
+      hurtbox:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.80
+        density: 0
+        layer:
+        - FlyingMobLayer
+  - type: CombatMode
+    combatToggleAction: ActionSpaceDragonCombatMode
+  - type: SpaceDragonCombat
+  - type: MeleeWeapon
+    range: 2.8
+    wideRange: 2.4
+    angle: 75
+    showWideAttackSector: true
+    animation: WeaponArcBite
+    damage:
+      types:
+        Piercing: 15
+        Slash: 20
+        Structural: 30
+  - type: Devourer
+    devourAction: ActionSpaceDragonDevour
+    devourRange: 2.8
+  - type: ActionGrant
+    actions:
+    - ActionDragonsBreath
+    - ActionSpaceDragonSwoop
+    - ActionSpaceDragonRoar
+    - ActionSpaceDragonBattleRoar
+    - ActionSpaceDragonTailSweep
+  - type: JumpAbility
+    action: ActionSpaceDragonLeap
+    jumpDistance: 9
+    jumpThrowSpeed: 15
+    allowAirborne: true
+    jumpSound: /Audio/Misc/woosh.ogg
+  - type: MegafaunaBlink
+    delay: 0.55
+    spawnOnTarget: LavalandBossShapeSwoop
+  - type: DamageSquareImmunity
   - type: GuideHelp
     guides:
     - MinorAntagonists
-
-- type: entity
-  categories: [ HideSpawnMenu ]
-  id: DragonsBreathGun
-  name: dragon's lung
-  description: For dragon's breathing.
-  components:
-  - type: RechargeBasicEntityAmmo
-    rechargeCooldown: 5
-    rechargeSound:
-      path: /Audio/Animals/space_dragon_roar.ogg
-  - type: BasicEntityAmmoProvider
-    proto: ProjectileDragonsBreath
-    capacity: 1
-    count: 1
-  - type: Gun
-    soundGunshot:
-      path: /Audio/Animals/space_dragon_roar.ogg
-    soundEmpty: null
-    projectileSpeed: 5
 
 - type: entity
   parent: BaseMobDragon
   id: MobDragonDungeon
   suffix: Dungeon
   components:
+  - type: RandomSprite
+    available:
+    - enum.DamageStateVisualLayers.Base:
+        alive: Rainbow
   - type: GhostRole
     description: ghost-role-information-space-dragon-dungeon-description
     rules: ghost-role-information-space-dragon-dungeon-rules
@@ -269,21 +312,116 @@
     event: !type:DevourActionEvent
 
 - type: entity
+  parent: ActionCombatModeToggle
+  id: ActionSpaceDragonCombatMode
+  components:
+  - type: Action
+    icon: { sprite: _Eclipse/Interface/Actions/dragon_abilities.rsi, state: combat }
+    iconOn: { sprite: _Eclipse/Interface/Actions/dragon_abilities.rsi, state: combat_on }
+    itemIconStyle: NoItem
+
+- type: entity
+  parent: ActionDevour
+  id: ActionSpaceDragonDevour
+  components:
+  - type: Action
+    itemIconStyle: NoItem
+  - type: TargetAction
+    range: 2.8
+
+- type: entity
   parent: BaseAction
   id: ActionDragonsBreath
   name: "[color=orange]Dragon's Breath[/color]"
-  description: Spew out flames at anyone foolish enough to attack you!
+  description: Breathe a fan of three flames that set targets on fire.
   components:
   - type: Action
-    # TODO: actual sprite and iconOn
-    icon: { sprite : Objects/Weapons/Guns/Projectiles/magic.rsi, state: fireball }
-    itemIconStyle: BigAction
+    icon: { sprite: _Eclipse/Interface/Actions/dragon_abilities.rsi, state: breath }
+    itemIconStyle: NoItem
     priority: 2
+    useDelay: 6
+    sound: /Audio/Magic/fireball.ogg
   - type: TargetAction
     checkCanAccess: false
-    range: 0
+    range: 14
   - type: WorldTargetAction
-    event: !type:ActionGunShootEvent
+    event: !type:MegafaunaProjectilePatternActionEvent
+      prototype: ProjectileSpaceDragonFire
+      pattern: TargetedSpread
+      count: 3
+      spreadDegrees: 42
+      speed: 12
+
+- type: entity
+  parent: BaseAction
+  id: ActionSpaceDragonSwoop
+  name: Phase Shift
+  description: Teleport to a nearby spot and strike around the destination after a brief warning.
+  components:
+  - type: Action
+    icon: { sprite: _Eclipse/Interface/Actions/dragon_abilities.rsi, state: blink }
+    itemIconStyle: NoItem
+    priority: 3
+    useDelay: 15
+  - type: TargetAction
+    range: 6
+  - type: WorldTargetAction
+    event: !type:MegafaunaBlinkActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionSpaceDragonRoar
+  name: Roar
+  description: Let out a roar that can be heard through walls.
+  components:
+  - type: Action
+    icon: { sprite: _Eclipse/Interface/Actions/dragon_abilities.rsi, state: roar }
+    itemIconStyle: NoItem
+    priority: 6
+    useDelay: 6
+  - type: InstantAction
+    event: !type:SpaceDragonRoarActionEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionSpaceDragonBattleRoar
+  name: Dragon Roar
+  description: Roar loudly and gain a Fury stack. Each stack adds 10% melee damage, up to three stacks. Roaring refreshes all stacks for 60 seconds.
+  components:
+  - type: Action
+    icon: { sprite: _Eclipse/Interface/Actions/dragon_abilities.rsi, state: battle_roar }
+    itemIconStyle: NoItem
+    priority: 7
+    useDelay: 25
+  - type: InstantAction
+    event: !type:SpaceDragonBattleRoarActionEvent
+
+- type: entity
+  parent: ActionGravityJump
+  id: ActionSpaceDragonLeap
+  name: Long Leap
+  description: Leap in your movement direction or straight ahead. Requires gravity.
+  components:
+  - type: Action
+    icon: { sprite: _Eclipse/Interface/Actions/dragon_abilities.rsi, state: leap }
+    itemIconStyle: NoItem
+    priority: 4
+    useDelay: 10
+
+- type: entity
+  parent: BaseAction
+  id: ActionSpaceDragonTailSweep
+  name: Tail Sweep
+  description: Strike nearby creatures with your tail and push them away.
+  components:
+  - type: Action
+    icon: { sprite: _Eclipse/Interface/Actions/dragon_abilities.rsi, state: tail }
+    itemIconStyle: NoItem
+    priority: 5
+    useDelay: 12
+    sound: /Audio/Weapons/punchmiss.ogg
+  - type: InstantAction
+    event: !type:SpaceDragonTailSweepActionEvent
 
 - type: entity
   parent: Smoke

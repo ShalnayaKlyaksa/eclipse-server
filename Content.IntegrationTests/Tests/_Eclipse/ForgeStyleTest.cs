@@ -1,10 +1,13 @@
 using Content.Client.Construction.UI;
+using Content.Client.CrewManifest.UI;
 using Content.Client.Options.UI;
 using Content.Client.PDA;
 using System.Numerics;
+using System.Linq;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Systems.Chat.Widgets;
 using Content.IntegrationTests.Fixtures;
+using Content.Shared.CrewManifest;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -17,6 +20,34 @@ namespace Content.IntegrationTests.Tests._Eclipse;
 [TestFixture]
 public sealed class ForgeStyleTest : GameTest
 {
+    [Test]
+    public async Task CrewManifestFitsTwoDepartmentsInANarrowPanel()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var ui = Client.ResolveDependency<IUserInterfaceManager>();
+            using var manifest = new CrewManifestListing();
+            ui.RootControl.AddChild(manifest);
+            manifest.AddCrewManifestEntries(new CrewManifestEntries
+            {
+                Entries =
+                [
+                    new("Кристофер Александрович Воронов", "научный руководитель исследовательского отдела",
+                        "JobIconResearchDirector", "ResearchDirector"),
+                    new("Анжелика Латона", "фельдшер", "JobIconParamedic", "Paramedic"),
+                ],
+            });
+            var size = new Vector2(264, 500);
+            manifest.Measure(size);
+            manifest.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+
+            var sections = manifest.Children.OfType<CrewManifestSection>().ToArray();
+            Assert.That(sections, Has.Length.GreaterThanOrEqualTo(2));
+            Assert.That(sections[1].Position.Y, Is.GreaterThan(sections[0].Position.Y));
+            Assert.That(sections.All(section => section.Size.X <= size.X), Is.True);
+        });
+    }
+
     [Test]
     public async Task PdaButtonStatesKeepTheSameContentBounds()
     {

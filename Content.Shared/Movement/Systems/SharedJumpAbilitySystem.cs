@@ -169,7 +169,7 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
             || !TryComp<FixturesComponent>(uid, out var fixtures))
             return (path, null);
 
-        var fixture = fixtures.Fixtures.Values.FirstOrDefault(fixture => fixture.Hard);
+        var fixture = fixtures.Fixtures.Values.FirstOrDefault(fixture => fixture.Hard && fixture.CollisionMask != 0);
         if (fixture == null)
             return (path, null);
 
@@ -234,7 +234,13 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
             args.Cancelled = true;
     }
 
-    private void OnStopJump(Entity<JumpFlightComponent> ent, ref StopThrowEvent args) => RemCompDeferred<JumpFlightComponent>(ent);
+    private void OnStopJump(Entity<JumpFlightComponent> ent, ref StopThrowEvent args)
+    {
+        if (ent.Comp.RestoreAirborne && TryComp<PhysicsComponent>(ent, out var body))
+            _physics.SetBodyStatus(ent, body, BodyStatus.InAir);
+
+        RemCompDeferred<JumpFlightComponent>(ent);
+    }
 
     private void OnInit(Entity<JumpAbilityComponent> entity, ref MapInitEvent args)
     {
@@ -270,7 +276,7 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
         var user = args.Performer;
         if (_gravity.IsWeightless(user) || _standing.IsDown(user) || _containers.IsEntityInContainer(user)
             || HasComp<ThrownItemComponent>(user) || !TryComp<PhysicsComponent>(user, out var body)
-            || body.BodyStatus != BodyStatus.OnGround || !body.CanCollide
+            || (body.BodyStatus != BodyStatus.OnGround && !entity.Comp.AllowAirborne) || !body.CanCollide
             || TryComp<BuckleComponent>(user, out var buckle) && buckle.Buckled
             || TryComp<PullableComponent>(user, out var pullable) && pullable.BeingPulled)
         {
@@ -279,9 +285,23 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
             return;
         }
 
-        var direction = _transform.GetWorldRotation(args.Performer).ToWorldVec();
-        if (!LaunchJump(user, direction * entity.Comp.JumpDistance, entity.Comp.JumpThrowSpeed, entity.Comp.JumpSound, ability: true))
+        var rotation = _transform.GetWorldRotation(user);
+        var airborne = body.BodyStatus == BodyStatus.InAir;
+        var direction = airborne && TryComp<InputMoverComponent>(user, out var mover) ? _mover.GetHeldMovementDirection(mover) : Vector2.Zero;
+        if (direction == Vector2.Zero)
+            direction = rotation.ToWorldVec();
+
+        var previousVelocity = body.LinearVelocity;
+        if (airborne)
+            _physics.SetLinearVelocity(user, Vector2.Zero, body: body);
+
+        if (!LaunchJump(user, direction * entity.Comp.JumpDistance, entity.Comp.JumpThrowSpeed, entity.Comp.JumpSound,
+                ability: true, restoreAirborne: airborne))
+        {
+            if (airborne)
+                _physics.SetLinearVelocity(user, previousVelocity, body: body);
             return;
+        }
 
         if (entity.Comp.CanCollide)
         {
@@ -294,14 +314,15 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
     }
 
     private bool LaunchJump(EntityUid user, Vector2 path, float speed, SoundSpecifier? sound,
-        List<EntityUid>? obstacles = null, bool ability = false)
+        List<EntityUid>? obstacles = null, bool ability = false, bool restoreAirborne = false)
     {
-        _throwing.TryThrow(user, path, speed, playSound: ability, doSpin: ability, animated: false);
+        _throwing.TryThrow(user, path, speed, playSound: ability && !restoreAirborne, doSpin: ability && !restoreAirborne, animated: false);
         if (!HasComp<ThrownItemComponent>(user))
             return false;
 
         var flight = EnsureComp<JumpFlightComponent>(user);
         flight.VaultedObstacles = obstacles ?? new();
+        flight.RestoreAirborne = restoreAirborne;
         Dirty(user, flight);
         _audio.PlayPredicted(sound, user, user);
         return true;
@@ -318,6 +339,7 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
         targetComp.JumpDistance = ent.Comp.JumpDistance;
         targetComp.GroundJumpDistanceMultiplier = ent.Comp.GroundJumpDistanceMultiplier;
         targetComp.JumpThrowSpeed = ent.Comp.JumpThrowSpeed;
+        targetComp.AllowAirborne = ent.Comp.AllowAirborne;
         targetComp.CanCollide = ent.Comp.CanCollide;
         targetComp.CollideKnockdown = ent.Comp.CollideKnockdown;
         targetComp.JumpSound = ent.Comp.JumpSound;

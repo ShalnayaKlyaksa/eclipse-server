@@ -84,6 +84,8 @@
           amount: 2
         - id: AdvancedSurgicalClosureKit
           amount: 4
+        - id: AdvancedChestBurnGraftKit
+          amount: 2
         - id: AdvancedTraumaShears
 
 - type: entity

@@ -116,7 +116,8 @@ public sealed class HealthAnalyzerSystem : EntitySystem
         // Signal a deliberate (re)scan so the advanced-health menu re-opens even if it was manually
         // dismissed while the scanner stayed active on the same patient.
         if (_uiSystem.HasUi(uid.Owner, HealthAnalyzerUiKey.Key))
-            _uiSystem.ServerSendUiMessage(uid.Owner, HealthAnalyzerUiKey.Key, new HealthAnalyzerScanStartedMessage());
+            _uiSystem.ServerSendUiMessage(uid.Owner, HealthAnalyzerUiKey.Key,
+                new HealthAnalyzerScanStartedMessage(GetNetEntity(args.Target.Value)), args.User);
         BeginAnalyzingEntity(uid, args.Target.Value);
         EntityManager.System<Content.Server._Eclipse.AdvancedHealth.AdvancedDiseaseSystem>()
             .Diagnose(args.Target.Value, ClinicalTest.Examination);

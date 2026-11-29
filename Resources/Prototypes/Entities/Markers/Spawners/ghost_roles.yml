@@ -202,8 +202,8 @@
   - type: Sprite
     layers:
     - state: green
-    - sprite: Mobs/Aliens/Carps/dragon.rsi
-      state: alive
+    - sprite: _Eclipse/Mobs/Aliens/space_dragon.rsi
+      state: dragon
 
 - type: entity
   categories: [ HideSpawnMenu, Spawner ]

@@ -1,10 +1,8 @@
 ent-BaseMobDragon = космический дракон
     .desc = Летающий левиафан, имеющий мало общего с космическими карпами.
 ent-MobDragon = { ent-BaseMobDragon }
-    .desc = { ent-BaseMobDragon.desc }
+    .desc = Крылатый хищник, который охотится даже в открытом космосе.
     .suffix = { ent-BaseMobDragon.suffix }
-ent-DragonsBreathGun = драконье лёгкое
-    .desc = Для драконьего дыхания.
 ent-MobDragonDungeon = { ent-BaseMobDragon }
     .desc = { ent-BaseMobDragon.desc }
     .suffix = Подземелье
@@ -13,4 +11,19 @@ ent-ActionSpawnRift = Создать карповый разлом
 ent-ActionDevour = [color=red]Поглотить[/color]
     .desc = Попытаться разрушить конструкцию своими челюстями или проглотить существо.
 ent-ActionDragonsBreath = [color=orange]Дыхание дракона[/color]
-    .desc = Извергайте пламя на всех, кто поимеет глупость напасть на вас!
+    .desc = Выпускает веер из трёх огненных снарядов, которые поджигают цели при попадании.
+ent-ActionSpaceDragonCombatMode = { ent-ActionCombatModeToggle }
+    .desc = { ent-ActionCombatModeToggle.desc }
+ent-ActionSpaceDragonDevour = { ent-ActionDevour }
+    .desc = { ent-ActionDevour.desc }
+ent-ActionSpaceDragonSwoop = Фазовый скачок
+    .desc = Телепортируйтесь в доступную точку на расстоянии до шести клеток. Зона удара подсвечивается заранее.
+ent-ActionSpaceDragonRoar = Порычать
+    .desc = Издайте рык, который слышно даже за стеной.
+ent-ActionSpaceDragonBattleRoar = Драконий рык
+    .desc = Громко зарычите и получите стак ярости. Каждый стак даёт +10% к урону ближнего боя. Максимум три стака. Каждый драконий рык обновляет их время действия до 60 секунд.
+ent-StatusEffectSpaceDragonFury = Ярость дракона
+ent-ActionSpaceDragonLeap = Дальний прыжок
+    .desc = Прыгните в направлении движения или прямо перед собой. Работает при наличии гравитации.
+ent-ActionSpaceDragonTailSweep = Взмах хвостом
+    .desc = Ударьте хвостом по существам поблизости и отбросьте их.

@@ -43,6 +43,9 @@ namespace Content.IntegrationTests.Tests
         [TestCase("ClickTestRotatingCornerInvisibleNoRot", -0.25f, -0.25f, DirNorth, 1, ExpectedResult = true)]
         [TestCase("ClickTestRotatingCornerInvisibleNoRot", 0, 0.35f, DirSouthEastJustShy, 1, ExpectedResult = false)]
         [TestCase("ClickTestRotatingCornerInvisibleNoRot", 0.25f, 0.25f, DirSouthEastJustShy, 1, ExpectedResult = true)]
+        [TestCase("MobDragon", 0f, 0f, DirSouth, 1, ExpectedResult = true)]
+        [TestCase("MobDragon", 0f, 0f, DirEast, 1, ExpectedResult = true)]
+        [TestCase("MobDragon", 0f, -0.95f, DirEast, 1, ExpectedResult = false)]
         public async Task<bool> Test(string prototype, float clickPosX, float clickPosY, double angle, float scale)
         {
             var pair = Pair;

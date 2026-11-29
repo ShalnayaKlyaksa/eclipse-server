@@ -1,0 +1,12 @@
+- type: alert
+  id: SpaceDragonFury
+  icons:
+  - sprite: /Textures/_Eclipse/Interface/Actions/dragon_abilities.rsi
+    state: fury_1
+  - sprite: /Textures/_Eclipse/Interface/Actions/dragon_abilities.rsi
+    state: fury_2
+  - sprite: /Textures/_Eclipse/Interface/Actions/dragon_abilities.rsi
+    state: fury_3
+  maxSeverity: 3
+  name: alerts-space-dragon-fury-name
+  description: alerts-space-dragon-fury-desc

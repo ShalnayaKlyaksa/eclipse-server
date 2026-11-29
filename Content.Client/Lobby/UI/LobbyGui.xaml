@@ -827,20 +827,6 @@
                               VerticalExpand="True"
                               Visible="False"
                               SeparationOverride="8">
-                    <BoxContainer Orientation="Horizontal"
-                                  SeparationOverride="8">
-                        <Label Text="&#x2630;"
-                               StyleIdentifier="mainMenuStatusIcon"
-                               VAlign="Center" />
-                        <Label Text="&#x041C;&#x0410;&#x041D;&#x0418;&#x0424;&#x0415;&#x0421;&#x0422; &#x042D;&#x041A;&#x0418;&#x041F;&#x0410;&#x0416;&#x0410;"
-                               StyleIdentifier="mainMenuText"
-                               ClipText="True" />
-                    </BoxContainer>
-                    <PanelContainer MinHeight="1">
-                        <PanelContainer.PanelOverride>
-                            <gfx:StyleBoxFlat BackgroundColor="#292929" />
-                        </PanelContainer.PanelOverride>
-                    </PanelContainer>
                     <Label Name="ManifestStatus"
                            Access="Public"
                            Text="&#x0417;&#x0430;&#x0433;&#x0440;&#x0443;&#x0437;&#x043A;&#x0430;&#x2026;"

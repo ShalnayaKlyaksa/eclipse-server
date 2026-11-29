@@ -42,7 +42,7 @@ roles-antag-thief-name = Вор
 roles-antag-thief-objective = Пополните свою личную коллекцию имуществом ВИШ, не прибегая к насилию.
 
 roles-antag-dragon-name = Космический дракон
-roles-antag-dragon-objective = Создайте армию карпов для захвата квадранта.
+roles-antag-dragon-objective = Поглотите трёх членов экипажа и доживите до конца смены.
 
 roles-antag-mothership-core-name = Ядро ксеноборгов
 roles-antag-mothership-core-objective = Используйте своих ксеноборгов, чтобы создать ещё больше ксеноборгов.

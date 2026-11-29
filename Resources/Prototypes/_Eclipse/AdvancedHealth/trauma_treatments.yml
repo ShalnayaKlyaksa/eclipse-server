@@ -1,4 +1,15 @@
 - type: entity
+  parent: AdvancedForcepsPack
+  id: AdvancedChestBurnGraftKit
+  name: chest wall graft kit
+  description: Single-use graft for surgical treatment of a deep burn that destroyed the chest wall.
+  components:
+  - type: AdvancedTreatment
+    treatment: ChestBurnGraft
+    delay: 10
+    reusable: false
+
+- type: entity
   parent: AdvancedHemostaticPowder
   id: AdvancedWoundIrrigationKit
   name: sterile wound irrigation kit

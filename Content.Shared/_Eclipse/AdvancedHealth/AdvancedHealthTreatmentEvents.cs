@@ -1,3 +1,4 @@
+using Content.Shared.DoAfter;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._Eclipse.AdvancedHealth;
@@ -64,4 +65,17 @@ public sealed class AdvancedHealthTreatmentInjuryEvent(NetEntity target, BodyPar
     public AdvancedTreatmentType Treatment = treatment;
     public NetEntity? Tool = tool;
     public float Severity = severity;
+}
+
+[Serializable, NetSerializable]
+public sealed partial class OrganTransplantDoAfterEvent : SimpleDoAfterEvent
+{
+    [DataField] public NetEntity Organ;
+}
+
+[Serializable, NetSerializable]
+public sealed class AdvancedHealthOpenScannerChipEvent(NetEntity scanner, NetEntity patient) : EntityEventArgs
+{
+    public NetEntity Scanner = scanner;
+    public NetEntity Patient = patient;
 }

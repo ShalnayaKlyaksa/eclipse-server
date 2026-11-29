@@ -26,6 +26,7 @@ namespace Content.Client.Weapons.Melee;
 public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
 {
     [Dependency] private readonly IEyeManager _eyeManager = default!;
+    [Dependency] private readonly IOverlayManager _overlays = default!;
     [Dependency] private readonly IInputManager _inputManager = default!;
     [Dependency] private readonly IPlayerManager _player = default!;
     [Dependency] private readonly IStateManager _stateManager = default!;
@@ -37,6 +38,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
     [Dependency] private readonly IConfigurationManager _cfg = default!;
 
     private const string MeleeLungeKey = "melee-lunge";
+    private MeleeAttackSectorOverlay _attackSectors = default!;
 
     public override void Initialize()
     {
@@ -44,12 +46,21 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
 
         SubscribeNetworkEvent<MeleeLungeEvent>(OnMeleeLunge);
         UpdatesOutsidePrediction = true;
+        _attackSectors = new MeleeAttackSectorOverlay(EntityManager, TransformSystem, Timing);
+        _overlays.AddOverlay(_attackSectors);
+    }
+
+    public override void Shutdown()
+    {
+        _overlays.RemoveOverlay(_attackSectors);
+        base.Shutdown();
     }
 
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
         UpdateEffects();
+        _attackSectors.RemoveExpired();
     }
 
     public override void Update(float frameTime)
@@ -187,13 +198,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         if (targetMap.MapId != userXform.MapID)
             return;
 
-        var userPos = TransformSystem.GetWorldPosition(userXform);
-        var direction = targetMap.Position - userPos;
-        var distance = MathF.Min(component.Range, direction.Length());
-
-        // This should really be improved. GetEntitiesInArc uses pos instead of bounding boxes.
-        // Server will validate it with InRangeUnobstructed.
-        var entities = GetNetEntityList(ArcRayCast(userPos, direction.ToWorldAngle(), component.Angle, distance, userXform.MapID, user).ToList());
+        var entities = GetNetEntityList(GetWideAttackTargets(user, component, targetMap).ToList());
         RaisePredictiveEvent(new HeavyAttackEvent(GetNetEntity(meleeUid), entities.GetRange(0, Math.Min(MaxTargets, entities.Count)), GetNetCoordinates(coordinates)));
     }
 
@@ -236,6 +241,6 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
 
         // Entity might not have been sent by PVS.
         if (Exists(ent) && Exists(entWeapon))
-            DoLunge(ent, entWeapon, ev.Angle, ev.LocalPos, ev.Animation);
+            DoLunge(ent, entWeapon, ev.Angle, ev.LocalPos, ev.Animation, showSector: ev.ShowSector);
     }
 }

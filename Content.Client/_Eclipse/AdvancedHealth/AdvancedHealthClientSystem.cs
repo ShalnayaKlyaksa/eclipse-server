@@ -1,5 +1,6 @@
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared._Eclipse.AdvancedHealth;
+using Content.Shared.Body;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Tag;
 using Content.Shared.Verbs;
@@ -20,6 +21,7 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
     private AdvancedHealthFieldWindow? _fieldWindow;
     private AdvancedHealthTreatmentMinigameWindow? _injectionWindow;
     private MedicalDiagnosticReportWindow? _diagnosticWindow;
+    private AdvancedHealthStatusWindow? _scannerChip;
     private int _nextInjectionId;
     public event Action<AdvancedHealthInjectionStatusEvent>? InjectionStatus;
 
@@ -27,6 +29,16 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
     {
         SubscribeLocalEvent<AdvancedHealthComponent, GetVerbsEvent<ExamineVerb>>(OnHealthVerb);
         SubscribeNetworkEvent<AdvancedHealthInjectionStatusEvent>(ev => InjectionStatus?.Invoke(ev));
+        SubscribeNetworkEvent<AdvancedHealthOpenScannerChipEvent>(ev =>
+        {
+            if (!TryGetEntity(ev.Patient, out var patient) || !TryGetEntity(ev.Scanner, out var scanner)
+                || IoCManager.Resolve<Robust.Client.Player.IPlayerManager>().LocalEntity is not { } user)
+                return;
+
+            _scannerChip?.Close();
+            _scannerChip = new AdvancedHealthStatusWindow(patient.Value, user, scanner.Value);
+            _scannerChip.Open();
+        });
         SubscribeNetworkEvent<MedicalDiagnosticResultEvent>(ev =>
         {
             _diagnosticWindow?.Close();
@@ -103,11 +115,16 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
             segments));
     }
 
-    public void SetAimTarget(BodyPartTarget target)
+    public void SetAimTarget(BodyPartTarget target, SurgicalOrganTarget organ = SurgicalOrganTarget.None)
     {
-        RaiseNetworkEvent(new AdvancedHealthSetAimTargetEvent(target));
+        RaiseNetworkEvent(new AdvancedHealthSetAimTargetEvent(target, organ));
         _fieldWindow?.SelectPart(target);
     }
+
+    public bool HasTransplantTool(EntityUid user)
+        => _hands.GetActiveItem(user) is { } item && (HasComp<OrganComponent>(item)
+            || TryGetHeldTreatment(user, out var treatment, out _) && treatment is
+                AdvancedTreatmentType.WoundCleaning or AdvancedTreatmentType.InternalHemostasis);
 
     /// <summary>Finds a held blood/fluid pack, if any.</summary>
     public bool TryGetHeldBloodProduct(EntityUid user, out EntityUid pack)

@@ -378,7 +378,12 @@ internal sealed class TreatmentMinigameControl : Control
         var shard = State.ShardPosition;
         if (!State.Success)
         {
-            if (_foreignBody == ForeignBodyKind.Needle)
+            if (_foreignBody == ForeignBodyKind.Organ)
+            {
+                h.DrawCircle(shard, 15f, Color.FromHex("#984751"));
+                h.DrawCircle(shard + new Vector2(-6f, -4f), 10f, Color.FromHex("#b35961"));
+            }
+            else if (_foreignBody == ForeignBodyKind.Needle)
             {
                 Line(h, shard - new Vector2(0, 22), shard + new Vector2(0, 20), Steel, 2);
                 Line(h, shard - new Vector2(0, 22), shard - new Vector2(4, 18), Muted, 2);

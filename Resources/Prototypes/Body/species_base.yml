@@ -188,6 +188,8 @@
     shockUnconsciousThreshold: 70
     shockHeartStopThreshold: 95
     heartStoppedDeathTime: 120
+  - type: Flammable
+    firestackFade: -0.2
   - type: AimTarget
   - type: Hunger
   - type: Thirst
