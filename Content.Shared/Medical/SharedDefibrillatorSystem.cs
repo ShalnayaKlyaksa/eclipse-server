@@ -1,5 +1,6 @@
 using Content.Shared.Atmos.Rotting;
 using Content.Shared._Eclipse.AdvancedHealth;
+using Content.Shared.Body;
 using Content.Shared.Chat;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -16,6 +17,7 @@ using Content.Shared.PowerCell;
 using Content.Shared.Timing;
 using Content.Shared.Traits.Assorted;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Player;
 
 namespace Content.Shared.Medical;
@@ -26,6 +28,7 @@ namespace Content.Shared.Medical;
 public abstract class SharedDefibrillatorSystem : EntitySystem
 {
     [Dependency] private readonly SharedChatSystem _chat = default!;
+    [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly DamageableSystem _damageable = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedElectrocutionSystem _electrocution = default!;
@@ -211,9 +214,10 @@ public abstract class SharedDefibrillatorSystem : EntitySystem
                 // Defibrillation restarts a viable heart, but cannot repair lethal trauma or destroyed vital organs.
                 advanced.BodyParts.TryGetValue(BodyPartSlot.Head, out var head);
                 var brainViable = !advanced.IsBrainDestroyed && head is { OrganFraction: > 0.5f };
+                var heartViable = !advanced.ExpectedInternalOrgans.Contains("Heart") || HasViableHeart(target);
                 var viable = advanced.TraumaLoad < advanced.LethalTraumaThreshold &&
                              (!advanced.HasBlood || advanced.BloodVolume > advanced.BloodDeathThreshold) &&
-                             brainViable &&
+                             brainViable && heartViable &&
                              advanced.BodyParts.TryGetValue(BodyPartSlot.Chest, out var chest) &&
                              chest.OrganIntegrity > 0;
                 if (viable)
@@ -233,6 +237,11 @@ public abstract class SharedDefibrillatorSystem : EntitySystem
                 else if (!brainViable)
                 {
                     _chat.TrySendInGameICMessage(ent.Owner, Loc.GetString("defibrillator-brain-damage"),
+                        InGameICChatType.Speak, true);
+                }
+                else if (!heartViable)
+                {
+                    _chat.TrySendInGameICMessage(ent.Owner, Loc.GetString("defibrillator-heart-damage"),
                         InGameICChatType.Speak, true);
                 }
             }
@@ -278,5 +287,20 @@ public abstract class SharedDefibrillatorSystem : EntitySystem
     }
 
     // TODO: SharedEuiManager so that we can just directly open the eui from shared.
+    private bool HasViableHeart(EntityUid target)
+    {
+        if (!_containers.TryGetContainer(target, BodyComponent.ContainerID, out var body))
+            return false;
+
+        foreach (var organ in body.ContainedEntities)
+        {
+            if (TryComp<OrganComponent>(organ, out var anatomy) && anatomy.Category?.Id == "Heart"
+                && TryComp<AdvancedOrganHealthComponent>(organ, out var health) && health.Function > 0f)
+                return true;
+        }
+
+        return false;
+    }
+
     protected virtual void OpenReturnToBodyEui(Entity<MindComponent> mind, ICommonSession session) { }
 }

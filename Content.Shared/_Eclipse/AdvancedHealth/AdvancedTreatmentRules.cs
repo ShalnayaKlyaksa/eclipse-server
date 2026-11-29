@@ -8,11 +8,16 @@ public static class AdvancedTreatmentRules
     public static bool IsOperative(AdvancedTreatmentType treatment) => treatment is
         AdvancedTreatmentType.SurgicalAccess or AdvancedTreatmentType.InternalHemostasis
         or AdvancedTreatmentType.BoneFixation or AdvancedTreatmentType.SurgicalClosure
-        or AdvancedTreatmentType.ThoracicDrain or AdvancedTreatmentType.SourceControl or AdvancedTreatmentType.OrganRepair;
+        or AdvancedTreatmentType.ThoracicDrain or AdvancedTreatmentType.SourceControl or AdvancedTreatmentType.OrganRepair
+        or AdvancedTreatmentType.ChestBurnGraft;
+
+    public static bool CanGraftChestBurn(BodyPartState part) => part.Slot == BodyPartSlot.Chest
+        && part.IsDestroyed && part.OrganIntegrity > 0f && part.MaxSkinIntegrity > 0f && part.MaxMuscleIntegrity > 0f
+        && part.Wounds.Any(wound => wound.Type == WoundType.Burn && wound.Severity >= WoundSeverity.Severe);
 
     // The initial trauma operations cover limbs and trunk; cranial/spinal access needs its own procedure.
     public static bool NeedsSurgicalAccess(BodyPartState part) => part.Slot is not (BodyPartSlot.Head or BodyPartSlot.Neck)
-        && (part.ClinicalProcedures.Contains(AdvancedTreatmentType.SourceControl)
+        && (CanGraftChestBurn(part) || part.OrganTransplantPlanned || part.ClinicalProcedures.Contains(AdvancedTreatmentType.SourceControl)
             || part.ClinicalProcedures.Contains(AdvancedTreatmentType.OrganRepair)
             || part.Wounds.Any(wound => wound.InternalBleedingRate > 0.001f)
             || part.Slot.IsLimb() && part.Wounds.Any(wound => wound.Type == WoundType.Fracture
@@ -20,9 +25,15 @@ public static class AdvancedTreatmentRules
 
     public static bool IsNeeded(BodyPartState part, AdvancedTreatmentType treatment)
     {
+        var graftable = CanGraftChestBurn(part);
         if (part.IsDestroyed && treatment is not (AdvancedTreatmentType.Bandage
             or AdvancedTreatmentType.PressureBandage or AdvancedTreatmentType.Tourniquet
-            or AdvancedTreatmentType.Hemostatic or AdvancedTreatmentType.TourniquetRemoval or AdvancedTreatmentType.WoundCleaning))
+            or AdvancedTreatmentType.Hemostatic or AdvancedTreatmentType.TourniquetRemoval or AdvancedTreatmentType.WoundCleaning)
+            && !(graftable && treatment is (AdvancedTreatmentType.LocalAnesthesia
+                or AdvancedTreatmentType.SurgicalAccess or AdvancedTreatmentType.ForeignBodyRemoval
+                or AdvancedTreatmentType.ChestBurnGraft))
+            && !(part.Slot == BodyPartSlot.Chest && part.IsSurgicalOpen && treatment is (AdvancedTreatmentType.LocalAnesthesia
+                or AdvancedTreatmentType.SurgicalClosure or AdvancedTreatmentType.InternalHemostasis)))
             return false;
         var external = part.Wounds.Any(wound => wound.ExternalBleedingRate > 0.01f);
         var dirty = part.Wounds.Any(wound => wound.IsDirty);
@@ -36,6 +47,9 @@ public static class AdvancedTreatmentRules
                 && part.LocalAnesthesia > 0 && part.ClinicalProcedures.Contains(treatment),
             AdvancedTreatmentType.SourceControl or AdvancedTreatmentType.OrganRepair => part.IsSurgicalOpen
                 && part.LocalAnesthesia > 0 && part.ClinicalProcedures.Contains(treatment),
+            AdvancedTreatmentType.ChestBurnGraft => graftable && part.IsSurgicalOpen && part.IsSurgicalSitePrepared
+                && part.LocalAnesthesia > 0f && !dirty && !part.HasBandage && part.ForeignBodyCount == 0
+                && !part.Wounds.Any(wound => wound.HasForeignBody || wound.InternalBleedingRate > 0.001f),
             AdvancedTreatmentType.Bandage or AdvancedTreatmentType.PressureBandage
                 or AdvancedTreatmentType.Hemostatic => external,
             AdvancedTreatmentType.Tourniquet => part.Slot.IsLimb() && external && !part.HasTourniquet,
@@ -47,7 +61,8 @@ public static class AdvancedTreatmentRules
             AdvancedTreatmentType.ForeignBodyRemoval => part.ForeignBodyCount > 0
                 || part.Wounds.Any(wound => wound.HasForeignBody),
             AdvancedTreatmentType.WoundCleaning => !part.HasBandage
-                && (dirty || !part.IsDestroyed && !part.IsSurgicalSitePrepared && NeedsSurgicalAccess(part)),
+                && (dirty || !part.IsSurgicalSitePrepared && (!part.IsDestroyed || graftable)
+                    && (part.IsSurgicalOpen || NeedsSurgicalAccess(part))),
             AdvancedTreatmentType.LocalAnesthesia => part.LocalAnesthesia <= 0f
                 && (part.IsSurgicalOpen || NeedsSurgicalAccess(part)
                     || part.ClinicalProcedures.Contains(AdvancedTreatmentType.ThoracicDrain)),

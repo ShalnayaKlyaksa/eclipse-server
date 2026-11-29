@@ -28,12 +28,28 @@
   - type: CarpRiftsCondition
 
 - type: entity
-  parent: [BaseDragonObjective, BaseSurviveObjective]
-  id: DragonSurviveObjective
-  name: Survive
-  description: You have to stay alive to maintain control.
+  parent: BaseDragonObjective
+  id: DragonDevourObjective
+  name: Hunt the crew
   components:
   - type: Objective
     icon:
-      sprite: Mobs/Aliens/Carps/dragon.rsi
-      state: alive
+      sprite: Interface/Actions/devour.rsi
+      state: icon
+  - type: NumberObjective
+    min: 3
+    max: 3
+    title: objective-dragon-devour-title
+    description: objective-dragon-devour-description
+  - type: DragonDevourCondition
+
+- type: entity
+  parent: [BaseDragonObjective, BaseSurviveObjective]
+  id: DragonSurviveObjective
+  name: Survive
+  description: Stay alive until the end of the shift.
+  components:
+  - type: Objective
+    icon:
+      sprite: _Eclipse/Mobs/Aliens/space_dragon.rsi
+      state: dragon

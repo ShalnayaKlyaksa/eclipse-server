@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._Eclipse.AdvancedHealth;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.AdvancedHealth;
 using Content.Server.Medical;
@@ -13,7 +14,10 @@ using Content.Shared._Eclipse.Industrial;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Paper;
+using Content.Shared.Verbs;
+using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Timing;
 
 namespace Content.IntegrationTests.Tests.Medical;
@@ -55,6 +59,86 @@ public sealed class SurgicalDiagnosticsTests : GameTest
                     Is.EqualTo(BodyPartSlot.LeftForearm));
             Assert.That(SEntMan.GetComponent<AdvancedHealthComponent>(patient).RadiationLoad, Is.EqualTo(cancel ? 0 : 0.5f));
             Assert.That(SEntMan.Deleted(scanner), Is.False);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task PoweredBodyScannerOpensThePatientsChipAndEjectionClosesIt()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid doctor = default, patient = default, scanner = default;
+        var label = "";
+        await Server.WaitAssertion(() =>
+        {
+            doctor = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            patient = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            scanner = SEntMan.SpawnEntity("MedicalScanner", map.GridCoords);
+            Server.PlayerMan.SetAttachedEntity(Server.PlayerMan.Sessions.Single(), doctor);
+            label = Loc.GetString("advanced-health-open-scanner-chip");
+            var power = SEntMan.GetComponent<ApcPowerReceiverComponent>(scanner);
+            power.NeedsPower = false;
+            power.Powered = true;
+            var verbs = SEntMan.System<SharedVerbSystem>();
+            Assert.That(verbs.GetLocalVerbs(scanner, doctor, typeof(Verb)).Any(verb => verb.Text == label), Is.False);
+            SEntMan.System<MedicalScannerSystem>().InsertBody(scanner, patient, SEntMan.GetComponent<MedicalScannerComponent>(scanner));
+        });
+        await Pair.RunTicksSync(15);
+        await Server.WaitAssertion(() =>
+        {
+            var verbs = SEntMan.System<SharedVerbSystem>();
+            var open = verbs.GetLocalVerbs(scanner, doctor, typeof(Verb)).Single(verb => verb.Text == label);
+            verbs.ExecuteVerb(open, doctor, scanner);
+        });
+        await Pair.RunTicksSync(15);
+        await Client.WaitAssertion(() => Assert.That(Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+            .OfType<AdvancedHealthStatusWindow>().Count(), Is.EqualTo(1)));
+        await Server.WaitAssertion(() => SEntMan.System<MedicalScannerSystem>().EjectBody(scanner, SEntMan.GetComponent<MedicalScannerComponent>(scanner)));
+        await Pair.RunTicksSync(15);
+        await Client.WaitAssertion(() => Assert.That(Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+            .OfType<AdvancedHealthStatusWindow>().Count(), Is.Zero));
+        await Server.WaitAssertion(() => SEntMan.DeleteEntity(map.MapUid));
+    }
+
+    [Test]
+    public async Task AdminGhostMustRescanAfterReturningToThePatient()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid ghost = default, patient = default, analyzer = default;
+        await Server.WaitAssertion(() =>
+        {
+            ghost = SEntMan.SpawnEntity("AdminObserver", map.GridCoords);
+            patient = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            analyzer = SEntMan.SpawnEntity("HandheldHealthAnalyzer", map.GridCoords);
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, ghost);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(ghost, analyzer), Is.True);
+        });
+
+        Task Scan() => Server.WaitAssertion(() => SEntMan.EventBus.RaiseLocalEvent(analyzer,
+            new AfterInteractEvent(ghost, analyzer, patient, map.GridCoords, true)));
+        Task AssertWindow(bool open) => Client.WaitAssertion(() =>
+            Assert.That(Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+                .OfType<AdvancedHealthStatusWindow>().Any(), Is.EqualTo(open)));
+        Task Move(EntityCoordinates coordinates) => Server.WaitAssertion(() =>
+            SEntMan.System<SharedTransformSystem>().SetCoordinates(ghost, coordinates));
+
+        await Pair.RunTicksSync(15);
+        await Scan();
+        await Pair.RunTicksSync(15);
+        await AssertWindow(true);
+        await Move(new EntityCoordinates(map.Grid, 4.5f, 0.5f));
+        await Pair.RunSeconds(2);
+        await AssertWindow(false);
+        await Move(map.GridCoords);
+        await Pair.RunSeconds(2);
+        await AssertWindow(false);
+        await Scan();
+        await Pair.RunTicksSync(15);
+        await AssertWindow(true);
+
+        await Server.WaitAssertion(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

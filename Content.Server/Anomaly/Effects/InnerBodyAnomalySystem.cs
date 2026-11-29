@@ -1,9 +1,9 @@
 using Content.Server.Administration.Logs;
-using Content.Server.Body.Systems;
 using Content.Server.Chat.Managers;
 using Content.Server.Jittering;
 using Content.Server.Mind;
 using Content.Server.Stunnable;
+using Content.Shared.Actions;
 using Content.Shared.Anomaly;
 using Content.Shared.Anomaly.Components;
 using Content.Shared.Anomaly.Effects;
@@ -23,6 +23,9 @@ namespace Content.Server.Anomaly.Effects;
 
 public sealed class InnerBodyAnomalySystem : SharedInnerBodyAnomalySystem
 {
+    private static readonly EntProtoId PulseAction = "ActionAnomalyPulse";
+
+    [Dependency] private readonly SharedActionsSystem _actions = default!;
     [Dependency] private readonly IAdminLogManager _adminLog = default!;
     [Dependency] private readonly AnomalySystem _anomaly = default!;
     [Dependency] private readonly SharedAudioSystem _audio = default!;
@@ -71,12 +74,12 @@ public sealed class InnerBodyAnomalySystem : SharedInnerBodyAnomalySystem
     {
         if (ent.Comp.Whitelist is not null && !_whitelist.IsValid(ent.Comp.Whitelist, args.OtherEntity))
             return;
-        if (TryComp<InnerBodyAnomalyComponent>(args.OtherEntity, out var innerAnom) && innerAnom.Injected)
+        if (HasComp<InnerBodyAnomalyComponent>(args.OtherEntity) || HasComp<AnomalyComponent>(args.OtherEntity))
             return;
-        if (!_mind.TryGetMind(args.OtherEntity, out _, out var mindComponent))
+        if (!_mind.TryGetMind(args.OtherEntity, out _, out _))
             return;
 
-        EntityManager.AddComponents(args.OtherEntity, ent.Comp.InjectionComponents);
+        EntityManager.AddComponents(args.OtherEntity, ent.Comp.InjectionComponents, removeExisting: false);
         QueueDel(ent);
     }
 
@@ -95,7 +98,18 @@ public sealed class InnerBodyAnomalySystem : SharedInnerBodyAnomalySystem
 
         ent.Comp.Injected = true;
 
-        EntityManager.AddComponents(ent, injectedAnom.Components);
+        var added = new ComponentRegistry();
+        foreach (var (name, entry) in injectedAnom.Components)
+        {
+            if (HasComp(ent, entry.Component.GetType()))
+                continue;
+
+            added.Add(name, entry);
+            ent.Comp.AddedComponents.Add(name);
+        }
+
+        EntityManager.AddComponents(ent, added, removeExisting: false);
+        _actions.AddAction(ent, ref ent.Comp.PulseAction, PulseAction);
 
         _stun.TryUpdateParalyzeDuration(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration));
         _jitter.DoJitter(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration), true);
@@ -208,8 +222,17 @@ public sealed class InnerBodyAnomalySystem : SharedInnerBodyAnomalySystem
         if (!ent.Comp.Injected)
             return;
 
-        if (_proto.Resolve(ent.Comp.InjectionProto, out var injectedAnom))
-            EntityManager.RemoveComponents(ent, injectedAnom.Components);
+        ent.Comp.Injected = false;
+        foreach (var name in ent.Comp.AddedComponents)
+            RemComp(ent, Factory.GetRegistration(name).Type);
+        ent.Comp.AddedComponents.Clear();
+
+        if (ent.Comp.PulseAction is { } action)
+        {
+            _actions.RemoveAction(ent.Owner, action);
+            QueueDel(action);
+            ent.Comp.PulseAction = null;
+        }
 
         _stun.TryUpdateParalyzeDuration(ent, TimeSpan.FromSeconds(ent.Comp.StunDuration));
 
@@ -233,7 +256,6 @@ public sealed class InnerBodyAnomalySystem : SharedInnerBodyAnomalySystem
             _adminLog.Add(LogType.Anomaly, LogImpact.Medium,$"{ToPrettyString(ent)} is no longer a host for the anomaly.");
         }
 
-        ent.Comp.Injected = false;
         RemCompDeferred<AnomalyComponent>(ent);
     }
 }

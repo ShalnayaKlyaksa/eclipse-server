@@ -18,12 +18,12 @@ public sealed class HealthAnalyzerScannedUserMessage : BoundUserInterfaceMessage
 }
 
 /// <summary>
-/// Sent once when a deliberate scan completes (the scan do-after), as opposed to the periodic state
-/// updates. The advanced-health client uses this to re-open its menu after a manual dismissal.
+/// Sent to the operator when a deliberate scan completes and the result can open a window.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class HealthAnalyzerScanStartedMessage : BoundUserInterfaceMessage
+public sealed class HealthAnalyzerScanStartedMessage(NetEntity patient) : BoundUserInterfaceMessage
 {
+    public readonly NetEntity Patient = patient;
 }
 
 /// <summary>

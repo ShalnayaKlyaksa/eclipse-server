@@ -94,6 +94,20 @@ public sealed partial class MeleeWeaponComponent : Component
     public float Range = 1.5f;
 
     /// <summary>
+    /// Optional reach for wide attacks. Defaults to the normal melee range.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public float? WideRange;
+
+    public float EffectiveWideRange => WideRange ?? Range;
+
+    /// <summary>
+    /// Draws the wide attack sector using its actual width and reach.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool ShowWideAttackSector;
+
+    /// <summary>
     /// Total width of the angle for wide attacks.
     /// </summary>
     [DataField, AutoNetworkedField]

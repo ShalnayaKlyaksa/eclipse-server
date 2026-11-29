@@ -205,7 +205,7 @@
   - type: DragonRule
   - type: AntagObjectives
     objectives:
-    - CarpRiftsObjective
+    - DragonDevourObjective
     - DragonSurviveObjective
   - type: AntagSelection
     agentName: dragon-round-end-agent-name

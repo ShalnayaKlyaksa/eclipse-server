@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-4.0",
+  "copyright": "Made by Xaoser for Eclipse",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "combat"
+    },
+    {
+      "name": "combat_on"
+    },
+    {
+      "name": "breath"
+    },
+    {
+      "name": "blink"
+    },
+    {
+      "name": "leap"
+    },
+    {
+      "name": "tail"
+    },
+    {
+      "name": "roar"
+    },
+    {
+      "name": "battle_roar"
+    },
+    {
+      "name": "fury_1"
+    },
+    {
+      "name": "fury_2"
+    },
+    {
+      "name": "fury_3"
+    }
+  ]
+}

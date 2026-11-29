@@ -1,13 +1,18 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Server._Eclipse.AdvancedHealth;
 using Content.Shared._Eclipse.AdvancedHealth;
+using Content.Shared.Body;
+using Content.Shared.Buckle;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.DoAfter;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests.Medical;
 
@@ -64,36 +69,8 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
             part.Wounds.Add(new Wound { Type = WoundType.Cut, IsDirty = true, InternalBleedingRate = 0.2f });
         });
 
-        async Task Use(string prototype, bool starts = true, bool cancel = false)
-        {
-            EntityUid tool = default;
-            var reusable = false;
-            await Server.WaitAssertion(() =>
-            {
-                tool = SEntMan.SpawnEntity(prototype, map.MapCoords);
-                var treatment = SEntMan.GetComponent<AdvancedTreatmentComponent>(tool);
-                Assert.That(treatment.Delay, Is.GreaterThan(0), "Production prototypes must have a real server delay.");
-                reusable = treatment.Reusable;
-                treatment.Delay = 0.1f;
-                Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, tool), Is.True);
-                SEntMan.EnsureComponent<AimTargetComponent>(doctor).CurrentTarget = BodyPartTarget.LeftForearm;
-                var interaction = new AfterInteractEvent(doctor, tool, patient,
-                    SEntMan.GetComponent<TransformComponent>(patient).Coordinates, true);
-                SEntMan.EventBus.RaiseLocalEvent(tool, interaction);
-                Assert.That(interaction.Handled, Is.EqualTo(starts));
-                Assert.That(SEntMan.Deleted(tool), Is.False, "Supplies cannot be consumed before the action completes.");
-                SEntMan.GetComponent<AimTargetComponent>(doctor).CurrentTarget = BodyPartTarget.RightForearm;
-                if (cancel)
-                    Assert.That(SEntMan.System<SharedHandsSystem>().TryDrop(doctor, tool), Is.True);
-            });
-            await Pair.RunTicksSync(25);
-            await Server.WaitAssertion(() =>
-            {
-                Assert.That(SEntMan.Deleted(tool), Is.EqualTo(starts && !cancel && !reusable));
-                if (!SEntMan.Deleted(tool))
-                    SEntMan.DeleteEntity(tool);
-            });
-        }
+        Task Use(string prototype, bool starts = true, bool cancel = false)
+            => UseTreatment(doctor, patient, map.MapCoords, BodyPartTarget.LeftForearm, prototype, starts, cancel);
 
         await Use("Scalpel", starts: false);
         await Use("AdvancedWoundIrrigationKit", cancel: true);
@@ -126,6 +103,196 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
             Assert.That(part.Wounds.Single(wound => wound.IsSurgicalIncision).IsSutured, Is.True);
             Assert.That(part.Wounds.Single(wound => wound.Type == WoundType.Fracture).HealingProgress, Is.LessThan(1));
             SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task DestroyedChestBurnRequiresSurgeryAndLeavesOrganDamageForSeparateTreatment()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid doctor = default, patient = default;
+        AdvancedHealthComponent health = null;
+        BodyPartState chest = null;
+        float organBeforeGraft = 0, traumaBeforeGraft = 0;
+        await Server.WaitAssertion(() =>
+        {
+            doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            health = SEntMan.GetComponent<AdvancedHealthComponent>(patient);
+            chest = health.BodyParts[BodyPartSlot.Chest];
+            health.BodyPartHitWeights.Clear();
+            health.BodyPartHitWeights[BodyPartSlot.Chest] = 1;
+            var burn = new DamageSpecifier();
+            burn.DamageDict["Heat"] = FixedPoint2.New(200);
+            SEntMan.System<DamageableSystem>().TryChangeDamage(patient, burn, ignoreResistances: true);
+            Assert.That(chest.IsDestroyed, Is.True);
+            Assert.That(AdvancedTreatmentRules.CanGraftChestBurn(chest), Is.True);
+            organBeforeGraft = chest.OrganIntegrity;
+            traumaBeforeGraft = health.TraumaLoad;
+        });
+
+        Task Use(string prototype, bool starts = true, bool cancel = false, bool? expectedReusable = null)
+            => UseTreatment(doctor, patient, map.MapCoords, BodyPartTarget.Chest, prototype, starts, cancel, expectedReusable);
+
+        const string graftKit = "AdvancedChestBurnGraftKit";
+        await Use(graftKit, starts: false);
+        await Use("AdvancedWoundIrrigationKit");
+        await Use("AdvancedRegionalAnesthetic");
+        await Use("Scalpel");
+        await Use("AdvancedSurgicalClosureKit", starts: false);
+        await Use(graftKit, cancel: true);
+        await Server.WaitAssertion(() => Assert.That(chest.IsDestroyed, Is.True));
+        await Use(graftKit, expectedReusable: false);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(chest.IsDestroyed, Is.False);
+            Assert.That(chest.IsSurgicalOpen, Is.True);
+            Assert.That(chest.MuscleFraction, Is.EqualTo(0.3f).Within(0.001f));
+            Assert.That(chest.OrganIntegrity, Is.EqualTo(organBeforeGraft));
+            Assert.That(health.TraumaLoad, Is.LessThan(traumaBeforeGraft));
+            Assert.That(chest.Wounds.Any(wound => wound.Type == WoundType.Burn), Is.True);
+        });
+        await Use(graftKit, starts: false);
+        await Use("AdvancedOrganRepairKit");
+        await Use("AdvancedSurgicalClosureKit");
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(chest.IsSurgicalOpen, Is.False);
+            Assert.That(chest.IsDestroyed, Is.False);
+            Assert.That(chest.OrganIntegrity, Is.GreaterThan(organBeforeGraft));
+            Assert.That(SharedAdvancedMedicineSystem.CanRepairSoftTissue(chest), Is.True);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task TransplantMovesAnActualOrganThroughSurgicalPreparationAndRecovery()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid doctor = default, patient = default, clamp = default, donorLiver = default, oldLiver = default;
+        BodyPartState abdomen = null;
+
+        void UseDonorLiver()
+        {
+            var interaction = new AfterInteractEvent(doctor, donorLiver, patient,
+                SEntMan.GetComponent<TransformComponent>(patient).Coordinates, true);
+            SEntMan.EventBus.RaiseLocalEvent(donorLiver, interaction);
+            Assert.That(interaction.Handled, Is.True);
+        }
+
+        await Server.WaitAssertion(() =>
+        {
+            doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var table = SEntMan.SpawnEntity("OperatingTable", map.MapCoords);
+            var health = SEntMan.GetComponent<AdvancedHealthComponent>(patient);
+            SEntMan.GetComponent<AdvancedHealthComponent>(doctor).NeedsOxygen = false;
+            health.NeedsOxygen = false;
+            abdomen = health.BodyParts[BodyPartSlot.Abdomen];
+            var organs = SEntMan.System<AdvancedOrganHealthSystem>();
+            oldLiver = organs.Organs(patient).Single(organ => SEntMan.GetComponent<OrganComponent>(organ).Category?.Id == "Liver");
+            donorLiver = SEntMan.SpawnEntity("OrganHumanLiver", map.MapCoords);
+            organs.Damage((donorLiver, SEntMan.GetComponent<AdvancedOrganHealthComponent>(donorLiver)), 10f);
+
+            SEntMan.EnsureComponent<AimTargetComponent>(doctor).SurgicalOrgan = SurgicalOrganTarget.Liver;
+            Assert.That(SEntMan.System<SharedBuckleSystem>().TryBuckle(patient, doctor, table), Is.True);
+        });
+
+        Task Use(string prototype) => UseTreatment(doctor, patient, map.MapCoords, BodyPartTarget.Abdomen, prototype, true, false);
+
+        await Use("AdvancedWoundIrrigationKit");
+        await Server.WaitAssertion(() => Assert.That(abdomen.OrganTransplantPlanned, Is.True));
+        await Use("AdvancedRegionalAnesthetic");
+        await Use("Scalpel");
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(abdomen.IsSurgicalOpen, Is.True);
+            Assert.That(abdomen.OrganTransplantPlanned, Is.False);
+            clamp = SEntMan.SpawnEntity("AdvancedSterileHemostat", map.MapCoords);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, clamp), Is.True);
+            SEntMan.GetComponent<AimTargetComponent>(doctor).CurrentTarget = BodyPartTarget.Abdomen;
+            var interaction = new AfterInteractEvent(doctor, clamp, patient,
+                SEntMan.GetComponent<TransformComponent>(patient).Coordinates, true);
+            SEntMan.EventBus.RaiseLocalEvent(clamp, interaction);
+            Assert.That(interaction.Handled, Is.True);
+            Assert.That(SEntMan.GetComponent<OrganComponent>(oldLiver).Body, Is.EqualTo(patient));
+        });
+        await Pair.RunTicksSync(420);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<OrganComponent>(oldLiver).Body, Is.Null);
+            Assert.That(SEntMan.System<AdvancedOrganHealthSystem>().Function(patient, "Liver"), Is.Zero);
+            Assert.That(SEntMan.GetComponent<SurgicalInstrumentComponent>(clamp).Sterile, Is.False);
+            Assert.That(abdomen.Wounds.Sum(wound => wound.InternalBleedingRate), Is.GreaterThan(0));
+            var hands = SEntMan.System<SharedHandsSystem>();
+            if (hands.IsHolding(doctor, oldLiver))
+                Assert.That(hands.TryDrop(doctor, oldLiver), Is.True);
+            SEntMan.DeleteEntity(clamp);
+        });
+        await Use("AdvancedSterileHemostat");
+        await Server.WaitAssertion(() =>
+        {
+            var hands = SEntMan.System<SharedHandsSystem>();
+            Assert.That(abdomen.Wounds.Sum(wound => wound.InternalBleedingRate), Is.Zero);
+            Assert.That(hands.TryPickupAnyHand(doctor, donorLiver), Is.True);
+            Assert.That(hands.GetActiveItem(doctor), Is.EqualTo(donorLiver));
+            UseDonorLiver();
+            Assert.That(SEntMan.GetComponent<DoAfterComponent>(doctor).DoAfters.Values
+                .Any(action => action.Args.Event is OrganTransplantDoAfterEvent && !action.Cancelled), Is.True,
+                $"Open: {abdomen.IsSurgicalOpen}, prepared: {abdomen.IsSurgicalSitePrepared}, anesthesia: {abdomen.LocalAnesthesia}");
+            Assert.That(SEntMan.GetComponent<OrganComponent>(donorLiver).Body, Is.Null);
+        });
+        await Pair.RunTicksSync(720);
+        await Server.WaitAssertion(() =>
+        {
+            var medic = SEntMan.GetComponent<AdvancedHealthComponent>(doctor);
+            Assert.That(SEntMan.GetComponent<OrganComponent>(donorLiver).Body, Is.EqualTo(patient),
+                $"Open: {abdomen.IsSurgicalOpen}, prepared: {abdomen.IsSurgicalSitePrepared}, anesthesia: {abdomen.LocalAnesthesia}, medic oxygen: {medic.Oxygenation}");
+            var donorHealth = SEntMan.GetComponent<AdvancedOrganHealthComponent>(donorLiver);
+            Assert.That(donorHealth.Integrity, Is.EqualTo(90f));
+            Assert.That(donorHealth.KnownConditions.Any(condition => condition.Prototype.Id == "AdvancedOrganTrauma"), Is.True);
+            Assert.That(abdomen.PostoperativeRecovery, Is.True);
+        });
+        await Use("AdvancedSurgicalClosureKit");
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(abdomen.IsSurgicalOpen, Is.False);
+            Assert.That(SEntMan.System<AdvancedOrganHealthSystem>().Function(patient, "Liver"), Is.GreaterThan(0f));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    private async Task UseTreatment(EntityUid doctor, EntityUid patient, MapCoordinates coordinates, BodyPartTarget aim,
+        string prototype, bool starts, bool cancel, bool? expectedReusable = null)
+    {
+        EntityUid tool = default;
+        var reusable = false;
+        await Server.WaitAssertion(() =>
+        {
+            tool = SEntMan.SpawnEntity(prototype, coordinates);
+            var treatment = SEntMan.GetComponent<AdvancedTreatmentComponent>(tool);
+            Assert.That(treatment.Delay, Is.GreaterThan(0), "Production prototypes must have a real server delay.");
+            reusable = treatment.Reusable;
+            if (expectedReusable is { } expected)
+                Assert.That(reusable, Is.EqualTo(expected), prototype);
+            treatment.Delay = 0.1f;
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, tool), Is.True);
+            SEntMan.EnsureComponent<AimTargetComponent>(doctor).CurrentTarget = aim;
+            var interaction = new AfterInteractEvent(doctor, tool, patient,
+                SEntMan.GetComponent<TransformComponent>(patient).Coordinates, true);
+            SEntMan.EventBus.RaiseLocalEvent(tool, interaction);
+            Assert.That(interaction.Handled, Is.EqualTo(starts), prototype);
+            Assert.That(SEntMan.Deleted(tool), Is.False, "Supplies cannot be consumed before the action completes.");
+            SEntMan.GetComponent<AimTargetComponent>(doctor).CurrentTarget = BodyPartTarget.RightForearm;
+            if (cancel)
+                Assert.That(SEntMan.System<SharedHandsSystem>().TryDrop(doctor, tool), Is.True);
+        });
+        await Pair.RunTicksSync(25);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.Deleted(tool), Is.EqualTo(starts && !cancel && !reusable), prototype);
+            if (!SEntMan.Deleted(tool))
+                SEntMan.DeleteEntity(tool);
         });
     }
 }

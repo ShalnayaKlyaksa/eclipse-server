@@ -41,6 +41,10 @@ public sealed partial class JumpAbilityComponent : Component
     [DataField, AutoNetworkedField]
     public float JumpThrowSpeed = 10f;
 
+    /// <summary>Allows innate flyers to use this jump while hovering in gravity.</summary>
+    [DataField, AutoNetworkedField]
+    public bool AllowAirborne;
+
     /// <summary>
     /// Whether this entity can collide with another entity, leading to it getting knocked down.
     /// </summary>

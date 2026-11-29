@@ -1,4 +1,7 @@
+using System.Linq;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Server.Construction.Components;
+using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests.Construction.Interaction;
 
@@ -9,6 +12,21 @@ public sealed class MachineConstruction : InteractionTest
     private const string ProtolatheBoard = "ProtolatheMachineCircuitboard";
     private const string Protolathe = "Protolathe";
     private const string Beaker = "Beaker";
+
+    [Test]
+    public async Task CompleteIndustrialChassisFromBlueprint()
+    {
+        await InteractUsing("IndustrialChassisBlueprint");
+        await Server.WaitAssertion(() =>
+        {
+            var frame = SEntMan.EntityQuery<ConstructionComponent, MetaDataComponent>()
+                .Single(entry => entry.Item2.EntityPrototype?.ID == "IndustrialChassisConstruction");
+            Target = SEntMan.GetNetEntity(frame.Item2.Owner);
+        });
+        await RunTicks(5);
+        await Interact(("IndustrialIronPlate", 8), ("IndustrialIronRod", 4), Screw);
+        AssertPrototype("IndustrialMachineChassis");
+    }
 
     [Test]
     public async Task ConstructProtolathe()

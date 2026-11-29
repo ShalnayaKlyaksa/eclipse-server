@@ -72,7 +72,7 @@ public enum WoundSeverity : byte
 }
 
 [Serializable, NetSerializable]
-public enum ForeignBodyKind : byte { Unknown, Glass, Bullet, Fragment, Needle }
+public enum ForeignBodyKind : byte { Unknown, Glass, Bullet, Fragment, Needle, Organ }
 
 [DataDefinition, Serializable, NetSerializable]
 public sealed partial class Wound
@@ -212,6 +212,7 @@ public sealed partial class BodyPartState
     /// <summary>Accumulated exposure of an open incision to its environment, in game seconds.</summary>
     [DataField] public float OpenSurgicalExposure;
     [DataField] public bool PostoperativeRecovery;
+    [DataField] public bool OrganTransplantPlanned;
     /// <summary>Embedded shrapnel/bullets remaining in this zone (one per penetrating hit).</summary>
     [DataField] public byte ForeignBodyCount;
 

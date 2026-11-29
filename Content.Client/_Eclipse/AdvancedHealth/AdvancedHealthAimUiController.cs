@@ -100,7 +100,17 @@ public sealed class AdvancedHealthAimUiController : UIController, IOnStateEntere
             initial = aim.CurrentTarget;
         }
 
-        _popup = new AdvancedHealthAimSelectorPopup(initial);
+        var health = EntityManager.System<AdvancedHealthClientSystem>();
+        _popup = new AdvancedHealthAimSelectorPopup(initial,
+            _player.LocalEntity is { } medic && health.HasTransplantTool(medic));
+        _popup.OnOrganSelected += organ =>
+        {
+            var region = AdvancedOrganAnatomy.Region(organ.ToString());
+            if (region == null) return;
+            health.SetAimTarget(region.Value.ToTarget(), organ);
+            _suppressUntilRelease = true;
+            CloseMenu();
+        };
         _popup.OnTreatmentStarted += () =>
         {
             _suppressUntilRelease = true;

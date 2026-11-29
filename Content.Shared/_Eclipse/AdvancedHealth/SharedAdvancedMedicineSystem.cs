@@ -61,10 +61,21 @@ public sealed class SharedAdvancedMedicineSystem : EntitySystem
             var muscle = Math.Min(repair, Math.Max(0f, part.MaxMuscleIntegrity - part.MuscleIntegrity));
             part.MuscleIntegrity += muscle;
             repair -= muscle;
-            if (part.SkinFraction >= 0.999f && part.MuscleFraction >= 0.999f)
-                part.Wounds.RemoveAll(wound => wound.Type is WoundType.Cut or WoundType.Bruise or WoundType.Burn
-                    or WoundType.Puncture or WoundType.Gunshot or WoundType.Shrapnel
-                    && wound.ExternalBleedingRate + wound.InternalBleedingRate <= 0.001f && !wound.HasForeignBody);
+            if (part.SkinFraction < 0.999f || part.MuscleFraction < 0.999f)
+                continue;
+
+            foreach (var wound in part.Wounds)
+            {
+                if (wound.IsSurgicalIncision || wound.Type is not (WoundType.Cut or WoundType.Bruise or WoundType.Puncture))
+                    continue;
+
+                ent.Comp.TraumaLoad = Math.Max(0f, ent.Comp.TraumaLoad - wound.Trauma);
+                wound.Trauma = 0f;
+            }
+
+            part.Wounds.RemoveAll(wound => wound.Type is WoundType.Cut or WoundType.Bruise or WoundType.Burn
+                or WoundType.Puncture or WoundType.Gunshot or WoundType.Shrapnel
+                && wound.ExternalBleedingRate + wound.InternalBleedingRate <= 0.001f && !wound.HasForeignBody);
         }
         Dirty(ent);
         _functions.Refresh((ent.Owner, ent.Comp));

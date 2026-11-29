@@ -8,4 +8,7 @@ public sealed partial class JumpFlightComponent : Component
 {
     [AutoNetworkedField]
     public List<EntityUid> VaultedObstacles = new();
+
+    [AutoNetworkedField]
+    public bool RestoreAirborne;
 }

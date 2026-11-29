@@ -31,12 +31,15 @@ public sealed class MeleeLungeEvent : EntityEventArgs
     /// </summary>
     public string? Animation;
 
-    public MeleeLungeEvent(NetEntity entity, NetEntity weapon, Angle angle, Vector2 localPos, string? animation)
+    public bool ShowSector;
+
+    public MeleeLungeEvent(NetEntity entity, NetEntity weapon, Angle angle, Vector2 localPos, string? animation, bool showSector)
     {
         Entity = entity;
         Weapon = weapon;
         Angle = angle;
         LocalPos = localPos;
         Animation = animation;
+        ShowSector = showSector;
     }
 }

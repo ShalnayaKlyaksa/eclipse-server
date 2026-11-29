@@ -58,7 +58,12 @@ public sealed class MegafaunaActionsSystem : EntitySystem
 
     private void OnProjectilePatternAction(Entity<ActionsComponent> ent, ref MegafaunaProjectilePatternActionEvent args)
     {
-        if (_net.IsClient || args.Handled)
+        if (args.Handled)
+            return;
+
+        // Predict the sound and cooldown. Only the server spawns the projectiles.
+        args.Handled = true;
+        if (_net.IsClient)
             return;
 
         var fromCoords = Transform(args.Performer).Coordinates;
@@ -77,8 +82,6 @@ public sealed class MegafaunaActionsSystem : EntitySystem
             var projectile = Spawn(args.Prototype, fromMap);
             _gun.ShootProjectile(projectile, direction, velocity, args.Performer, args.Performer, args.Speed);
         }
-
-        args.Handled = true;
     }
 
     private IEnumerable<Vector2> GetProjectileDirections(MegafaunaProjectilePatternActionEvent args, Vector2 baseDirection)

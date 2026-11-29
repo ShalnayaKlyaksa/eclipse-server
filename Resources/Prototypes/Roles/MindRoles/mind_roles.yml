@@ -140,7 +140,7 @@
   components:
   - type: MindRole
     antagPrototype: Dragon
-    roleType: TeamAntagonist
+    roleType: SoloAntagonist
     subtype: role-subtype-dragon
     exclusiveAntag: true
   - type: DragonRole

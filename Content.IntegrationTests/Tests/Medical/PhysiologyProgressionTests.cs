@@ -1,21 +1,27 @@
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.AdvancedHealth;
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.Body.Components;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Alert;
+using Content.Shared.Atmos;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Bed.Sleep;
 using Content.Shared.Body;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Metabolism;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -27,6 +33,75 @@ public sealed class PhysiologyProgressionTests : GameTest
     private static readonly ProtoId<ReagentPrototype> Vitamin = "Vitamin";
 
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
+
+    [TestCase(2f, false, MobState.Alive)]
+    [TestCase(8f, true, MobState.Alive)]
+    [TestCase(8f, false, MobState.Dead)]
+    public async Task FireBurnsOutOrTurnsLethalUnlessExtinguished(float stacks, bool extinguish, MobState expected)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+        await Server.WaitAssertion(() =>
+        {
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.SetMoles(Gas.Oxygen, Atmospherics.MolesCellStandard * 0.21f);
+            air.SetMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard * 0.79f);
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+            patient = SEntMan.SpawnEntity("MobHuman", new MapCoordinates(5, 5, map.MapId));
+            var fire = SEntMan.System<FlammableSystem>();
+            fire.SetFireStacks(patient, stacks);
+            fire.Ignite(patient, patient);
+        });
+
+        await Pair.RunSeconds(4);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SComp<FlammableComponent>(patient).OnFire, Is.True);
+            Assert.That(SComp<AdvancedHealthComponent>(patient).BodyParts.Values
+                .SelectMany(part => part.Wounds).Any(wound => wound.Type == WoundType.Burn), Is.True);
+            if (extinguish)
+                SEntMan.System<FlammableSystem>().Extinguish(patient);
+        });
+
+        await Pair.RunSeconds(stacks == 2f ? 8 : 21);
+        await Server.WaitAssertion(() =>
+        {
+            var state = SComp<MobStateComponent>(patient).CurrentState;
+            var trauma = SComp<AdvancedHealthComponent>(patient).TraumaLoad;
+            Assert.That(state, Is.EqualTo(expected), $"Trauma after burning: {trauma:F1}");
+            if (expected == MobState.Alive)
+                Assert.That(SComp<FlammableComponent>(patient).OnFire, Is.False);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task DebugGodmodeBlocksTraumaAndHypoxiaUntilDisabled()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var health = SEntMan.GetComponent<AdvancedHealthComponent>(patient);
+            var godmode = SEntMan.System<SharedGodmodeSystem>();
+            var tick = SEntMan.System<AdvancedHealthTickSystem>();
+            var damage = new DamageSpecifier { DamageDict = { ["Slash"] = 35 } };
+
+            Assert.That(godmode.ToggleGodmode(patient), Is.True);
+            Assert.That(SEntMan.System<DamageableSystem>().TryChangeDamage(patient, damage), Is.False);
+            Assert.That(SEntMan.System<AdvancedDiseaseSystem>().ApplyCondition(patient, "ClinicalSepticShock"), Is.False);
+            SEntMan.System<Content.Server.Body.Systems.RespiratorSystem>().UpdateSaturation(patient, -100);
+            for (var i = 0; i < 12; i++)
+                tick.Update(5);
+            Assert.That(SEntMan.GetComponent<MobStateComponent>(patient).CurrentState, Is.EqualTo(MobState.Alive));
+            Assert.That(health.Oxygenation, Is.EqualTo(100));
+            Assert.That(health.BodyParts.Values.All(part => part.Wounds.Count == 0), Is.True);
+
+            Assert.That(godmode.ToggleGodmode(patient), Is.False);
+            tick.Update(5);
+            Assert.That(health.Oxygenation, Is.LessThan(100));
+        });
+    }
 
     [Test]
     public async Task MixedAndSingleIngredientMealsEmptyAtTheSameTotalRateAndPublishFullness()

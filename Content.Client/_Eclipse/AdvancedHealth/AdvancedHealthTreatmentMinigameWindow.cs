@@ -94,12 +94,15 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
 
         var mode = treatment switch
         {
-            AdvancedTreatmentType.SurgicalClosure => AdvancedTreatmentType.Suture,
+            AdvancedTreatmentType.SurgicalClosure or AdvancedTreatmentType.OrganImplantation => AdvancedTreatmentType.Suture,
             AdvancedTreatmentType.BoneFixation => AdvancedTreatmentType.Splint,
+            AdvancedTreatmentType.OrganExtraction => AdvancedTreatmentType.ForeignBodyRemoval,
             _ => treatment,
         };
         var foreignBody = ForeignBodyKind.Unknown;
-        if (entities.TryGetComponent<AdvancedHealthComponent>(target, out var patientHealth)
+        if (treatment == AdvancedTreatmentType.OrganExtraction)
+            foreignBody = ForeignBodyKind.Organ;
+        else if (entities.TryGetComponent<AdvancedHealthComponent>(target, out var patientHealth)
             && patientHealth.BodyParts.TryGetValue(slot, out var bodyPart)
             && bodyPart.Wounds.FirstOrDefault(w => w.HasForeignBody) is { } wound)
             foreignBody = wound.ForeignBody != ForeignBodyKind.Unknown ? wound.ForeignBody
