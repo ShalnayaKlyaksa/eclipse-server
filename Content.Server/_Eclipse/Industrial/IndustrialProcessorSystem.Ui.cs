@@ -203,6 +203,8 @@ public sealed partial class IndustrialProcessorSystem
             }
         }
 
+        var receiver = CompOrNull<ApcPowerReceiverComponent>(ent);
+        var consumer = CompOrNull<PowerConsumerComponent>(ent);
         _ui.SetUiState(ent.Owner, IndustrialProcessorUiKey.Key, new IndustrialProcessorBoundUserInterfaceState(
             Name(ent),
             GetTierName(ent.Comp.Tier),
@@ -238,8 +240,8 @@ public sealed partial class IndustrialProcessorSystem
             Temperature = TryComp<Content.Shared.Temperature.Components.TemperatureComponent>(ent, out var temp)
                 ? temp.CurrentTemperature : 0,
             RequiredTemperature = TryComp<IndustrialHeatPoweredComponent>(ent, out var heat) ? heat.MinTemperature : 0,
-            PowerWatts = TryComp<ApcPowerReceiverComponent>(ent, out var receiver) ? receiver.Load : 0,
-            SuppliedPowerWatts = receiver?.PowerReceived,
+            PowerWatts = consumer?.DrawRate ?? receiver?.Load ?? 0,
+            SuppliedPowerWatts = consumer?.ReceivedPower ?? receiver?.PowerReceived,
             Recipes = GetRecipeCatalog(ent),
             UsesFluids = HasComp<IndustrialFluidProcessorComponent>(ent),
             FluidInput = TankState(ent, true, out var inputCapacity),

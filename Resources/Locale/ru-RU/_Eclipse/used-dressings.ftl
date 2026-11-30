@@ -1,0 +1,10 @@
+ent-AdvancedUsedDressing = использованная повязка
+    .desc = Снятая с пациента повязка. Для перевязки понадобится чистый материал.
+ent-AdvancedDirtyGauzeDressing = грязная марлевая повязка
+    .desc = { ent-AdvancedUsedDressing.desc }
+ent-AdvancedDirtyPressureDressing = грязная давящая повязка
+    .desc = { ent-AdvancedUsedDressing.desc }
+ent-AdvancedDirtyClothDressing = грязная тканевая повязка
+    .desc = { ent-AdvancedUsedDressing.desc }
+ent-AdvancedDirtySilkDressing = грязная шёлковая повязка
+    .desc = { ent-AdvancedUsedDressing.desc }

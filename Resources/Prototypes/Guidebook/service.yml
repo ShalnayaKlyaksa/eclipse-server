@@ -2,30 +2,58 @@
   id: Service
   name: guide-entry-service
   text: "/ServerInfo/Guidebook/Service/Service.xml"
-  filterEnabled: True
+  openArticleFromCatalog: true
   children:
-  - Bartender
   - Botany
   - EclipseBeekeeping
   - Chef
-  - EclipseExperimentalCooking
+  - Bartender
   - Janitorial
-  
+
 - type: guideEntry
   id: Bartender
   name: guide-entry-bartender
   text: "/ServerInfo/Guidebook/Service/Bartender.xml"
-  filterEnabled: True
 
 - type: guideEntry
   id: Botany
   name: guide-entry-botany
   text: "/ServerInfo/Guidebook/Service/Botany.xml"
+  openArticleFromCatalog: true
+  children:
+  - EclipseBotanyBreeding
+
+- type: guideEntry
+  id: EclipseBotanyBreeding
+  name: guide-entry-eclipse-botany-breeding
+  text: "/ServerInfo/Guidebook/Service/BotanyBreeding.xml"
+
+- type: guideEntry
+  id: EclipseBeekeeping
+  name: guide-entry-eclipse-beekeeping
+  text: "/ServerInfo/Guidebook/Service/EclipseBeekeeping.xml"
+  openArticleFromCatalog: true
+  children:
+  - EclipseBeeProducts
+  - EclipseBeeBreeding
+
+- type: guideEntry
+  id: EclipseBeeProducts
+  name: guide-entry-eclipse-bee-products
+  text: "/ServerInfo/Guidebook/Service/EclipseBeeProducts.xml"
+
+- type: guideEntry
+  id: EclipseBeeBreeding
+  name: guide-entry-eclipse-bee-breeding
+  text: "/ServerInfo/Guidebook/Service/EclipseBeeBreeding.xml"
 
 - type: guideEntry
   id: Chef
   name: guide-entry-chef
   text: "/ServerInfo/Guidebook/Service/Chef.xml"
+  openArticleFromCatalog: true
+  children:
+  - EclipseExperimentalCooking
 
 - type: guideEntry
   id: Janitorial

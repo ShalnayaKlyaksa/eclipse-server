@@ -1,8 +1,8 @@
 - type: guideEntry
   id: References
   name: guide-entry-references
-  priority: 30
   text: "/ServerInfo/Guidebook/References.xml"
+  openArticleFromCatalog: true
   children:
   - Chemicals
   - Drinks

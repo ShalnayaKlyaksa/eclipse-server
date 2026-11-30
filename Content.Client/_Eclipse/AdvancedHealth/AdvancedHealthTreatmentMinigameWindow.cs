@@ -26,8 +26,10 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
     private readonly EntityUid? _tool;
     private readonly bool _isBandage;
     private readonly TreatmentMinigameControl _game;
+    private readonly Label? _bandageStatus;
     private readonly RichTextLabel? _sutureHint;
     private string? _lastSutureHint;
+    private int _lastBandageUse = -1;
     private bool _bandageApplied;
     private int _injectionId;
     private bool _injectionStopped;
@@ -50,12 +52,16 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
         var maxSegments = 0;
         var durability = 0f;
         var bleeding = 0f;
-        var perSegment = AdvancedBandageRollComponent.BleedPerPercent *
-            (treatment == AdvancedTreatmentType.PressureBandage ? 1.6f : 1f);
+        var dressing = DressingMaterial.Gauze;
+        var perSegment = AdvancedBandageRollComponent.BleedPerPercent;
         if (_isBandage)
         {
             if (tool is { } uid && entities.TryGetComponent<AdvancedBandageRollComponent>(uid, out var roll))
+            {
                 durability = roll.Durability;
+                perSegment = roll.GetBleedPerPercent(treatment);
+                dressing = treatment == AdvancedTreatmentType.PressureBandage ? DressingMaterial.Pressure : roll.Material;
+            }
             if (entities.TryGetComponent<AdvancedHealthComponent>(target, out var health) &&
                 health.BodyParts.TryGetValue(slot, out var part))
                 bleeding = part.Wounds.Sum(w => w.ExternalBleedingRate) * 0.06f;
@@ -87,18 +93,15 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
         var titles = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SeparationOverride = 2 };
         titles.AddChild(Text(Loc.GetString($"advanced-health-minigame-title-{treatment.ToString().ToLowerInvariant()}"), 16, Ink, true));
         titles.AddChild(Text(Loc.GetString($"advanced-health-part-{slot.ToString().ToLowerInvariant()}"), 12, Muted));
+        if (_isBandage)
+            titles.AddChild(Text(Loc.GetString("advanced-health-minigame-hint-wrap"), 12, Muted));
+        if (treatment == AdvancedTreatmentType.SurgicalRetraction)
+            titles.AddChild(Text(Loc.GetString("advanced-health-retraction-hint"), 12, Muted));
         heading.AddChild(titles);
         var close = MakeButton("×", Close);
         close.MinSize = new Vector2(30);
         heading.AddChild(close);
 
-        var mode = treatment switch
-        {
-            AdvancedTreatmentType.SurgicalClosure or AdvancedTreatmentType.OrganImplantation => AdvancedTreatmentType.Suture,
-            AdvancedTreatmentType.BoneFixation => AdvancedTreatmentType.Splint,
-            AdvancedTreatmentType.OrganExtraction => AdvancedTreatmentType.ForeignBodyRemoval,
-            _ => treatment,
-        };
         var foreignBody = ForeignBodyKind.Unknown;
         if (treatment == AdvancedTreatmentType.OrganExtraction)
             foreignBody = ForeignBodyKind.Organ;
@@ -117,8 +120,8 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
         {
             syringeCapacity = solution.MaxVolume.Float();
         }
-        _game = new TreatmentMinigameControl(mode, Math.Clamp(painPercent / 100, 0, 1), tool != null,
-            maxSegments, durability, bleeding, perSegment, foreignBody, dose, syringeCapacity)
+        _game = new TreatmentMinigameControl(treatment, Math.Clamp(painPercent / 100, 0, 1), tool != null,
+            maxSegments, durability, bleeding, perSegment, foreignBody, dose, syringeCapacity, dressing)
         {
             Name = "TreatmentGame",
             Margin = new Thickness(8, 0, 8, 0),
@@ -127,11 +130,24 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
             VerticalExpand = true,
         };
         root.AddChild(_game);
-        if (mode == AdvancedTreatmentType.Suture)
+        if (_isBandage)
+        {
+            _bandageStatus = Text(string.Empty, 13, Ink);
+            _bandageStatus.Margin = new Thickness(14, 0, 14, 8);
+            root.AddChild(_bandageStatus);
+            UpdateBandageStatus();
+        }
+        if (_game.State.Mode == AdvancedTreatmentType.Suture)
         {
             _sutureHint = new RichTextLabel { Margin = new Thickness(14, 4, 14, 8), HorizontalExpand = true };
             root.AddChild(_sutureHint);
             UpdateSutureHint();
+        }
+        if (_game.State.Mode == AdvancedTreatmentType.WoundCleaning)
+        {
+            var hint = new RichTextLabel { Margin = new Thickness(14, 4, 14, 8), HorizontalExpand = true };
+            hint.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("advanced-health-irrigation-hint")), Muted);
+            root.AddChild(hint);
         }
         _game.OnInjury += severity =>
         {
@@ -173,6 +189,7 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
     protected override void FrameUpdate(FrameEventArgs args)
     {
         base.FrameUpdate(args);
+        UpdateBandageStatus();
         UpdateSutureHint();
         var entities = IoCManager.Resolve<IEntityManager>();
         var medic = IoCManager.Resolve<IPlayerManager>().LocalEntity;
@@ -202,6 +219,16 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
             && entities.System<SharedSolutionContainerSystem>().TryGetSolution(tool, injector.SolutionName, out _, out var contents))
             _game.SetInjectionAmount(_hasInjectionStatus ? _game.State.InjectedVolume : 0,
                 _hasInjectionStatus ? _game.State.RemainingVolume : contents.Volume.Float(), contents.MaxVolume.Float());
+    }
+
+    private void UpdateBandageStatus()
+    {
+        if (_bandageStatus == null || _lastBandageUse == _game.CompletedSegments)
+            return;
+
+        _lastBandageUse = _game.CompletedSegments;
+        _bandageStatus.Text = Loc.GetString("advanced-health-minigame-status-wrap",
+            ("remaining", _game.RemainingBandagePercent), ("used", _lastBandageUse));
     }
 
     private void UpdateSutureHint()
@@ -265,13 +292,13 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
         IoCManager.Resolve<IResourceCache>().GetResource<FontResource>(
             $"/Fonts/NotoSansDisplay/NotoSansDisplay-{(bold ? "Bold" : "Regular")}.ttf"), size);
 
-    private static Label Text(string text, int size, Color color, bool bold = false) => new()
+    internal static Label Text(string text, int size, Color color, bool bold = false) => new()
     {
         Text = text, FontOverride = Font(size, bold), FontColorOverride = color,
         VerticalAlignment = VAlignment.Center,
     };
 
-    private static Button MakeButton(string text, Action action)
+    internal static Button MakeButton(string text, Action action)
     {
         var normal = new StyleBoxFlat
         {

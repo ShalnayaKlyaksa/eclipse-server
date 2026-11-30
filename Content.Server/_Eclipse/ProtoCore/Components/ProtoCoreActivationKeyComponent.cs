@@ -12,3 +12,7 @@ public sealed partial class ProtoCoreActivationKeyComponent : Component
     [DataField]
     public float ZeroShiftMeltdownTime = 320f;
 }
+
+/// <summary>Marks the station's standard key for trackers assigned to retrieve it.</summary>
+[RegisterComponent]
+public sealed partial class ProtoCoreStationKeyComponent : Component;

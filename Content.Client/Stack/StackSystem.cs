@@ -1,5 +1,6 @@
 using Content.Client.Items;
 using Content.Client.Storage.Systems;
+using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Stacks;
 using JetBrains.Annotations;
 using Robust.Client.GameObjects;
@@ -18,7 +19,9 @@ namespace Content.Client.Stack
             base.Initialize();
 
             SubscribeLocalEvent<StackComponent, AppearanceChangeEvent>(OnAppearanceChange);
-            Subs.ItemStatus<StackComponent>(ent => new StackStatusControl(ent));
+            Subs.ItemStatus<StackComponent>(ent => HasComp<AdvancedBandageRollComponent>(ent)
+                ? null
+                : new StackStatusControl(ent));
         }
 
         #region Appearance

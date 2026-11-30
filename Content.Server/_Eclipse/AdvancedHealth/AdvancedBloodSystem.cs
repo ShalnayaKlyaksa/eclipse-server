@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Body.Components;
+using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reagent;
@@ -27,6 +28,7 @@ public sealed class AdvancedBloodSystem : EntitySystem
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
     [Dependency] private readonly AdvancedOrganHealthSystem _organs = default!;
 
     public override void Initialize()
@@ -79,36 +81,56 @@ public sealed class AdvancedBloodSystem : EntitySystem
     }
 
     public bool Transfuse(EntityUid patient, EntityUid pack)
+        => TransfusePortion(patient, pack, float.MaxValue, true);
+
+    internal bool TransfusePortion(EntityUid patient, EntityUid pack, float limit, bool firstDose)
     {
         if (!TryComp<AdvancedHealthComponent>(patient, out var health) || !health.HasBlood
             || !TryComp<BloodProductComponent>(pack, out var product) || product.Charges <= 0
             || !float.IsFinite(product.Volume) || product.Volume <= 0
             || !float.IsFinite(product.OxygenCarryFactor) || product.OxygenCarryFactor < 0) return false;
-        Receive(patient, health, product);
-        if (product.ProductType is BloodProductType.WholeBlood or BloodProductType.PackedCells)
+        var remaining = product.RemainingVolume ?? product.Volume;
+        var volume = Math.Min(limit, remaining);
+        if (volume <= 0 || !float.IsFinite(volume)) return false;
+        Receive(patient, health, product, volume, firstDose);
+        if (firstDose && product.ProductType is (BloodProductType.WholeBlood or BloodProductType.PackedCells))
             foreach (var id in product.BloodborneConditions)
                 if (_prototypes.TryIndex<AdvancedDiseasePrototype>(id, out var disease) && disease.Bloodborne)
                     EntityManager.System<AdvancedDiseaseSystem>().ApplyCondition(patient, id, 0.15f);
-        product.Charges--;
+        product.RemainingVolume = volume < remaining ? remaining - volume : null;
+        if (product.RemainingVolume == null)
+            product.Charges--;
         Dirty(pack, product);
         if (product.Charges <= 0) QueueDel(pack);
+        else UpdateBagFill(pack, product);
         Dirty(patient, health);
         return true;
     }
 
-    private void Receive(EntityUid patient, AdvancedHealthComponent health, BloodProductComponent product)
+    private void UpdateBagFill(EntityUid bag, BloodProductComponent product)
+    {
+        if (!HasComp<SolutionContainerVisualsComponent>(bag))
+            return;
+
+        var fraction = Math.Clamp((product.RemainingVolume ?? product.Volume) / product.Volume, 0f, 1f);
+        _appearance.SetData(bag, SolutionContainerVisuals.FillFraction, fraction);
+        _appearance.SetData(bag, SolutionContainerVisuals.Color, product.FluidColor);
+    }
+
+    private void Receive(EntityUid patient, AdvancedHealthComponent health, BloodProductComponent product, float volume, bool announce = true)
     {
         var oldVolume = health.BloodVolume;
-        var newVolume = Math.Min(health.MaxBloodVolume, oldVolume + product.Volume);
+        var newVolume = Math.Min(health.MaxBloodVolume, oldVolume + volume);
         var factor = BloodCompatibility.OxygenFactor(_prototypes, health.BodyFluid, health.BloodType, product);
         if (factor == null)
         {
-            var exposure = Math.Clamp(product.Volume / 500f, 0, 2);
+            var exposure = Math.Clamp(volume / 500f, 0, 2);
             health.TransfusionReaction = Math.Clamp(health.TransfusionReaction + 0.6f * exposure, 0f, 1f);
             health.OxygenCarryingCapacity = Math.Max(0.1f, health.OxygenCarryingCapacity - 0.2f * exposure);
             health.ToxinLoad = Math.Min(100, health.ToxinLoad + 10 * exposure);
-            health.BloodVolume = Math.Min(health.MaxBloodVolume, oldVolume + product.Volume * 0.5f);
-            _popup.PopupEntity(Loc.GetString(health.IncompatibleTransfusionPopup), patient, patient, PopupType.LargeCaution);
+            health.BloodVolume = Math.Min(health.MaxBloodVolume, oldVolume + volume * 0.5f);
+            if (announce)
+                _popup.PopupEntity(Loc.GetString(health.IncompatibleTransfusionPopup), patient, patient, PopupType.LargeCaution);
         }
         else
         {
@@ -117,7 +139,8 @@ public sealed class AdvancedBloodSystem : EntitySystem
                 health.OxygenCarryingCapacity = Math.Clamp((health.OxygenCarryingCapacity * oldVolume
                     + carry * (newVolume - oldVolume)) / newVolume, 0f, 1f);
             health.BloodVolume = newVolume;
-            _popup.PopupEntity(Loc.GetString(factor == 0 ? "advanced-health-transfusion-fluid" : "advanced-health-transfusion-ok"), patient, patient);
+            if (announce)
+                _popup.PopupEntity(Loc.GetString(factor == 0 ? "advanced-health-transfusion-fluid" : "advanced-health-transfusion-ok"), patient, patient);
         }
         Dirty(patient, health);
     }
@@ -146,7 +169,7 @@ public sealed class AdvancedBloodSystem : EntitySystem
             else
             {
                 Receive(ent, ent.Comp, new BloodProductComponent
-                { BodyFluid = data.BodyFluid, BloodType = data.BloodType, Volume = volume, OxygenCarryFactor = data.OxygenCarryFactor });
+                    { BodyFluid = data.BodyFluid, BloodType = data.BloodType, OxygenCarryFactor = data.OxygenCarryFactor }, volume);
                 // Physiology consumed these red cells. Do not also metabolize foreign blood as a generic poison.
                 if (_solutions.TryGetSolution(ent.Owner, stream.BloodSolutionName, out var blood, out _))
                     _solutions.RemoveReagent(blood.Value, reagent.Reagent, reagent.Quantity);
@@ -184,11 +207,16 @@ public sealed class AdvancedBloodSystem : EntitySystem
         sample.LiverFunction = _organs.Function(patient, "Liver");
         TryComp<AdvancedDiseaseComponent>(patient, out var clinical);
         if (clinical != null)
-            sample.BloodTestConditions = clinical.Active.Keys
-                .Where(id => _prototypes.Index<AdvancedDiseasePrototype>(id).Diagnostic == ClinicalTest.Blood).ToList();
+            foreach (var id in clinical.Active.Keys)
+                if (_prototypes.TryIndex<AdvancedDiseasePrototype>(id, out var condition))
+                    switch (condition.Diagnostic)
+                    {
+                        case ClinicalTest.Blood: sample.BloodTestConditions.Add(id); break;
+                        case ClinicalTest.Microbiology: sample.MicrobiologyConditions.Add(id); break;
+                    }
 
         if (TryComp<Content.Shared.Humanoid.HumanoidProfileComponent>(patient, out var appearance)
-            && appearance.Species.Id == "Human")
+            && appearance.Species.Id is "Human" or "Imperial")
         {
             var inflammation = 0f;
             if (clinical != null)
@@ -260,6 +288,7 @@ public sealed class AdvancedBloodSystem : EntitySystem
         if (TryComp<AdvancedDiseaseComponent>(patient, out var diseases))
             product.BloodborneConditions = diseases.Active.Keys.Where(id => _prototypes.Index<AdvancedDiseasePrototype>(id).Bloodborne).ToList();
         health.BloodVolume -= product.Volume;
+        UpdateBagFill(bag, product);
         Dirty(bag, product); Dirty(patient, health);
         return true;
     }
@@ -302,8 +331,14 @@ public sealed class AdvancedBloodSystem : EntitySystem
 
     private void OnProductExamined(Entity<BloodProductComponent> ent, ref ExaminedEvent args)
     {
-        args.PushMarkup(Loc.GetString("clinical-blood-pack-label", ("group", BloodCompatibility.Format(ent.Comp.BodyFluid, ent.Comp.BloodType)),
-            ("volume", ent.Comp.Volume), ("product", Loc.GetString($"clinical-product-{ent.Comp.ProductType.ToString().ToLowerInvariant()}"))));
+        var volume = ent.Comp.RemainingVolume ?? ent.Comp.Volume;
+        var product = Loc.GetString($"clinical-product-{ent.Comp.ProductType.ToString().ToLowerInvariant()}");
+        if (ent.Comp.ProductType is BloodProductType.Saline or BloodProductType.Ringers)
+            args.PushMarkup(Loc.GetString("clinical-fluid-pack-label", ("volume", volume), ("product", product)));
+        else
+            args.PushMarkup(Loc.GetString("clinical-blood-pack-label", ("volume", volume), ("product", product),
+                ("group", BloodCompatibility.Format(ent.Comp.BodyFluid, ent.Comp.BloodType))));
+        args.PushText(Loc.GetString("clinical-pack-infuse-hint"));
         if (ent.Comp.DonorName != "") args.PushMarkup(Loc.GetString("clinical-blood-donor", ("patient", ent.Comp.DonorName)));
         if (ent.Comp.CrossmatchedIdentity != "") args.PushMarkup(Loc.GetString(ent.Comp.CrossmatchCompatible
             ? "clinical-crossmatch-ok" : "clinical-crossmatch-incompatible", ("patient", ent.Comp.CrossmatchedName)));

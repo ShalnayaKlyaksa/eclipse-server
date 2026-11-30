@@ -46,7 +46,7 @@ public sealed class SurgicalEquipmentSystem : EntitySystem
 
     public bool CanOperate(EntityUid user, EntityUid tool, AdvancedTreatmentType treatment)
     {
-        if (!AdvancedTreatmentRules.IsOperative(treatment)
+        if ((!AdvancedTreatmentRules.IsOperative(treatment) && treatment != AdvancedTreatmentType.Hemostatic)
             || !TryComp<SurgicalInstrumentComponent>(tool, out var instrument) || instrument.Sterile) return true;
         _popup.PopupEntity(Loc.GetString("surgery-sterilize-first"), tool, user);
         return false;

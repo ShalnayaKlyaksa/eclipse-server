@@ -276,7 +276,7 @@
 - type: entity
   id: AnomalyBluespace
   parent: BaseAnomaly
-  suffix: Bluespace
+  suffix: Solumbrite
   components:
   - type: Sprite
     layers:

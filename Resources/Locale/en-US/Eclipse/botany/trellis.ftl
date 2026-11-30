@@ -1,0 +1,12 @@
+ent-GardenCropStake = crop stake
+    .desc = Place one in each parent bed and two in the empty bed between them to crossbreed plants.
+garden-trellis-anchor = Anchor the bed before placing a crop stake.
+garden-trellis-full = This bed already has two crop stakes.
+garden-trellis-remove = Remove a crop stake
+garden-trellis-parent = One crop stake marks this bed as a parent.
+garden-trellis-occupied = Two crop stakes mark this bed for crossbreeding. The bed must be empty for a hybrid to take root.
+garden-trellis-weeds = Clear the weeds so a hybrid can take root.
+garden-trellis-dry = Keep the empty bed watered and fertilized to crossbreed plants.
+garden-trellis-crossing = The parent plants can produce { $crop } in this bed.
+garden-trellis-parents-needed = Place mature, watered and fertilized parent plants with one stake each on opposite sides.
+garden-trellis-incompatible = These parents are incompatible. The botany guide lists plants that can produce hybrids together.

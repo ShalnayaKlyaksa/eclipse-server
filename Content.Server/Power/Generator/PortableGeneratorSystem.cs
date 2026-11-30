@@ -47,10 +47,10 @@ public sealed class PortableGeneratorSystem : SharedPortableGeneratorSystem
     private void GeneratorSwitchOutputMessage(EntityUid uid, PortableGeneratorComponent component, PortableGeneratorSwitchOutputMessage args)
     {
         var fuelGenerator = Comp<FuelGeneratorComponent>(uid);
-        if (fuelGenerator.On)
+        if (fuelGenerator.On || !TryComp<PowerSwitchableComponent>(uid, out var switchable))
             return;
 
-        _switchable.Cycle(uid, args.Actor);
+        _switchable.Cycle(uid, args.Actor, switchable);
     }
 
     private void GeneratorStopMessage(EntityUid uid, PortableGeneratorComponent component, PortableGeneratorStopMessage args)

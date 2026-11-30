@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "Made by Xaoser for Eclipse",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "infusion"
+    },
+    {
+      "name": "infusion-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "infusion-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "anesthetic-infusion"
+    },
+    {
+      "name": "anesthetic-infusion-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "anesthetic-infusion-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "wound-irrigation"
+    },
+    {
+      "name": "wound-irrigation-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "wound-irrigation-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "regional-anesthetic"
+    },
+    {
+      "name": "regional-anesthetic-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "regional-anesthetic-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "bone-fixation"
+    },
+    {
+      "name": "bone-fixation-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "bone-fixation-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "surgical-closure"
+    },
+    {
+      "name": "surgical-closure-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "surgical-closure-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "chest-burn-graft"
+    },
+    {
+      "name": "chest-burn-graft-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "chest-burn-graft-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "thoracic-drain"
+    },
+    {
+      "name": "thoracic-drain-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "thoracic-drain-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "source-control"
+    },
+    {
+      "name": "source-control-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "source-control-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "organ-repair"
+    },
+    {
+      "name": "organ-repair-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "organ-repair-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "culture-test"
+    },
+    {
+      "name": "culture-test-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "culture-test-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "trauma-shears"
+    },
+    {
+      "name": "trauma-shears-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "trauma-shears-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "pressure-bandage"
+    },
+    {
+      "name": "pressure-bandage-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "pressure-bandage-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "trauma-splint"
+    },
+    {
+      "name": "trauma-splint-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "trauma-splint-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "hemostatic-powder"
+    },
+    {
+      "name": "hemostatic-powder-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "hemostatic-powder-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "forceps"
+    },
+    {
+      "name": "forceps-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "forceps-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "emergency-saline-kit"
+    },
+    {
+      "name": "emergency-saline-kit-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "emergency-saline-kit-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "saline-pack"
+    },
+    {
+      "name": "saline-pack-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "saline-pack-inhand-right",
+      "directions": 4
+    }
+  ]
+}

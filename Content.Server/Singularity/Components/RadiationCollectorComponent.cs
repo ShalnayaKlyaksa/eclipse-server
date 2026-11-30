@@ -17,6 +17,9 @@ public sealed partial class RadiationCollectorComponent : Component
     [ViewVariables(VVAccess.ReadWrite)]
     public float ChargeModifier = 30000f;
 
+    [DataField]
+    public float MaximumSupply = float.PositiveInfinity;
+
     /// <summary>
     ///     Number of power ticks that the power supply can remain active for. This is needed since
     ///     power and radiation don't update at the same tickrate, and since radiation does not provide

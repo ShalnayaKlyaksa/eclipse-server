@@ -58,6 +58,10 @@ public sealed class StationAiOverlay : Overlay
         var playerEnt = _player.LocalEntity;
         _entManager.TryGetComponent(playerEnt, out TransformComponent? playerXform);
         var gridUid = playerXform?.GridUid ?? EntityUid.Invalid;
+        if (_entManager.TryGetComponent(playerEnt, out StationAiOverlayComponent? vision) && vision.UseEyeGrid &&
+            _entManager.TryGetComponent(playerEnt, out EyeComponent? eye) &&
+            _entManager.TryGetComponent(eye.Target, out TransformComponent? eyeXform))
+            gridUid = eyeXform.GridUid ?? gridUid;
         _entManager.TryGetComponent(gridUid, out MapGridComponent? grid);
         _entManager.TryGetComponent(gridUid, out BroadphaseComponent? broadphase);
 

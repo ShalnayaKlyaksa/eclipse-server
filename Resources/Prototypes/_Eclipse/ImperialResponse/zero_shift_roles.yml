@@ -1,0 +1,130 @@
+- type: playTimeTracker
+  id: JobZeroShift
+
+- type: job
+  id: ZeroShift
+  name: job-name-zero-shift
+  description: job-description-zero-shift
+  playTimeTracker: JobZeroShift
+  setPreference: false
+  icon: JobIconZeroShift
+  supervisors: job-supervisors-centcom
+  canBeAntag: false
+  accessGroups: [ AllAccess ]
+  access: [ CentralCommand ]
+
+- type: entity
+  parent: BaseImperialResponseID
+  id: ZeroPotentialIDCard
+  name: zero potential ID card
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+      offset: -0.15375, 0.0325
+      state: zero_shift
+  - type: PresetIdCard
+    job: ZeroShift
+
+- type: entity
+  parent: ClothingBeltMilitaryWebbingMedFilled
+  id: ClothingBeltZeroPotential
+  name: zero potential medical webbing
+
+- type: entity
+  id: SpawnZeroShiftJuggernaut
+  name: Zero Shift Juggernaut
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: zero_shift
+  - type: RandomHumanoidSpawner
+    settings: ZeroShiftJuggernaut
+
+- type: entity
+  id: SpawnZeroShiftRaven
+  name: Zero Shift Raven
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: zero_shift
+  - type: RandomHumanoidSpawner
+    settings: ZeroShiftRaven
+
+- type: randomHumanoidSettings
+  id: ZeroShiftJuggernaut
+  parent: EventHumanoidMindShielded
+  speciesBlacklist: [ Diona, Vox, Vulpkanin ]
+  components:
+  - type: GhostRole
+    name: imperial-response-juggernaut
+    description: imperial-response-juggernaut-desc
+    rules: imperial-response-zero-rules
+    raffle: { settings: short }
+    mindRoles: [ MindRoleGhostRoleTeamAntagonist ]
+    job: ZeroShift
+  - type: NpcFactionMember
+    factions: [ AllHostile ]
+  - type: Loadout
+    prototypes: [ ZeroShiftJuggernautGear ]
+    roleLoadout: [ RoleSurvivalEVA ]
+
+- type: randomHumanoidSettings
+  id: ZeroShiftRaven
+  parent: EventHumanoidMindShielded
+  speciesBlacklist: [ Diona, Vox, Vulpkanin ]
+  components:
+  - type: GhostRole
+    name: imperial-response-raven
+    description: imperial-response-raven-desc
+    rules: imperial-response-zero-rules
+    raffle: { settings: short }
+    mindRoles: [ MindRoleGhostRoleTeamAntagonist ]
+    job: ZeroShift
+  - type: NpcFactionMember
+    factions: [ AllHostile ]
+  - type: ZeroShiftOperator
+  - type: Loadout
+    prototypes: [ ZeroShiftRavenGear ]
+    roleLoadout: [ RoleSurvivalEVA ]
+
+- type: startingGear
+  id: ZeroShiftJuggernautGear
+  equipment:
+    jumpsuit: ClothingUniformZeroPotential
+    back: ClothingBackpackZeroPotential
+    mask: ClothingMaskZeroPotential
+    eyes: ClothingEyesZeroPotential
+    ears: ClothingHeadsetZeroPotential
+    gloves: ClothingHandsZeroPotential
+    outerClothing: ClothingOuterZeroPotential
+    shoes: ClothingShoesZeroPotential
+    id: ZeroPotentialIDCard
+    pocket1: EnergyShieldZeroPotential
+    belt: ClothingBeltZeroPotential
+  storage:
+    back:
+    - ProtoCoreZeroShiftActivationKey
+    - CombatMedipen
+    - CombatMedipen
+    - Stimpack
+    - EnergySwordZeroPotential
+    - JawsOfLife
+    - JetpackMiniFilled
+  inhand: [ WeaponZeroPotential ]
+
+- type: startingGear
+  id: ZeroShiftRavenGear
+  equipment:
+    jumpsuit: ClothingUniformZeroPotential
+    back: ClothingBackpackZeroPotential
+    mask: ClothingMaskZeroPotential
+    eyes: ClothingEyesZeroPotential
+    ears: ClothingHeadsetZeroPotential
+    gloves: ClothingHandsZeroPotential
+    outerClothing: ClothingOuterZeroPotentialRaven
+    shoes: ClothingShoesZeroPotential
+    id: ZeroPotentialIDCard
+    belt: ClothingBeltZeroPotential
+    pocket1: WeaponSidearmZeroPotential

@@ -359,7 +359,7 @@
   id: AmmoTechFab
   parent: BaseLatheLube
   name: ammo techfab
-  description: A retired ammunition fabricator. Replacement ammunition is made on Engineering's industrial assemblers or ordered through Cargo.
+  description: A retired ammunition fabricator. Military assemblers now produce replacement ammunition.
   components:
     - type: Sprite
       sprite: Structures/Machines/techfab.rsi

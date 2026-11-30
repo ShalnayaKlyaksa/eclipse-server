@@ -17,6 +17,7 @@ public sealed class ApiaryWindow : FancyWindow
     private readonly Label _age = Text("", true);
     private readonly Label _time = Text("", true);
     private readonly Label _forage = Text("", true);
+    private readonly Label _specialComb = Text("", true);
     private readonly Label _frame = Text("", true);
     private readonly Label _environment = Text("", true);
     private readonly Label _outputCount = Text("", true);
@@ -26,6 +27,7 @@ public sealed class ApiaryWindow : FancyWindow
     private readonly GridContainer _outputs = new() { Columns = 7, HSeparationOverride = 5, VSeparationOverride = 5 };
     private readonly LineEdit _search = new() { Name = "ApiarySearch", MinHeight = 32 };
     private readonly WorkshopGauge _nectar = new("", Green);
+    private readonly WorkshopGauge _syrup = new("", Amber);
     private readonly WorkshopGauge _water = new("", Color.FromHex("#80B8D4"));
     private readonly WorkshopGauge _minerals = new("", Amber);
     private readonly ProgressBar _progress = Progress(Amber);
@@ -64,9 +66,16 @@ public sealed class ApiaryWindow : FancyWindow
         left.AddChild(queenCard);
         var supplies = Card(Loc.GetString("apiary-ui-supplies"), out var suppliesBody);
         _nectar = new WorkshopGauge(Loc.GetString("apiary-ui-nectar"), Green);
+        _syrup = new WorkshopGauge(Loc.GetString("apiary-ui-syrup"), Amber)
+        {
+            MouseFilter = MouseFilterMode.Pass,
+            ToolTip = Loc.GetString("apiary-ui-syrup-hint"),
+        };
         _water = new WorkshopGauge(Loc.GetString("apiary-ui-water"), Color.FromHex("#80B8D4"));
         _minerals = new WorkshopGauge(Loc.GetString("apiary-ui-minerals"), Amber);
-        suppliesBody.AddChild(_nectar); suppliesBody.AddChild(_water); suppliesBody.AddChild(_minerals); suppliesBody.AddChild(_environment);
+        _environment.MouseFilter = _frame.MouseFilter = MouseFilterMode.Pass;
+        suppliesBody.AddChild(_nectar); suppliesBody.AddChild(_syrup); suppliesBody.AddChild(_water);
+        suppliesBody.AddChild(_minerals); suppliesBody.AddChild(_environment);
         var frameRow = Row(); frameRow.AddChild(_frame);
         _removeFrame = Button(Loc.GetString("apiary-ui-remove-frame"), () => OnAction?.Invoke(ApiaryAction.RemoveFrame));
         _removeFrame.MinWidth = _removeFrame.MaxWidth = 60; _removeFrame.MinHeight = 28;
@@ -79,7 +88,11 @@ public sealed class ApiaryWindow : FancyWindow
 
         var right = Column(); right.VerticalExpand = true; family.AddChild(right);
         var cycle = Card(Loc.GetString("apiary-ui-cycle"), out var cycleBody);
-        cycleBody.AddChild(_progress); cycleBody.AddChild(_time); cycleBody.AddChild(_forage); right.AddChild(cycle);
+        _forage.MouseFilter = _specialComb.MouseFilter = MouseFilterMode.Pass;
+        _forage.ToolTip = Loc.GetString("apiary-ui-forage-yield-hint");
+        _specialComb.ToolTip = Loc.GetString("garden-apiary-forage-hint");
+        cycleBody.AddChild(_progress); cycleBody.AddChild(_time); cycleBody.AddChild(_forage); cycleBody.AddChild(_specialComb);
+        right.AddChild(cycle);
         var outputCard = Card(Loc.GetString("apiary-ui-output"), out var outputBody); outputCard.VerticalExpand = true;
         outputBody.AddChild(_outputCount);
         var products = new ScrollContainer { HScrollEnabled = false, VerticalExpand = true };
@@ -107,18 +120,28 @@ public sealed class ApiaryWindow : FancyWindow
         _queen.Text = state.ActiveQueen ? state.Queen : Loc.GetString("apiary-ui-no-queen");
         _age.Text = state.ActiveQueen ? Loc.GetString("apiary-ui-age", ("generation", state.Generation), ("minutes", MathF.Round(state.LineageMinutes, 1)))
             : Loc.GetString("apiary-ui-choose-parents");
-        _nectar.Apply(state.Nectar, 200); _water.Apply(state.Water, 200); _minerals.Apply(state.Minerals, 50);
+        _nectar.Apply(state.Nectar, ApiaryComponent.ReservoirCapacity);
+        _syrup.Apply(state.Syrup, ApiaryComponent.SyrupCapacity);
+        _water.Apply(state.Water, ApiaryComponent.ReservoirCapacity);
+        _minerals.Apply(state.Minerals, 50);
         _environment.Text = Loc.GetString("apiary-ui-environment", ("temperature", MathF.Round(state.Temperature - 273.15f, 1)), ("pressure", MathF.Round(state.Pressure)));
+        _environment.ToolTip = state.ControlledClimate
+            ? Loc.GetString("apiary-ui-regulated-climate")
+            : state.ActiveQueen
+                ? Loc.GetString("apiary-ui-colony-climate", ("minimum", MathF.Round(state.MinTemperature - 273.15f, 1)),
+                    ("maximum", MathF.Round(state.MaxTemperature - 273.15f, 1)))
+                : Loc.GetString("apiary-ui-pressure-range");
         _frame.Text = state.Frame > 0 ? Loc.GetString("apiary-ui-frame", ("frame", Loc.GetString($"apiary-frame-{state.FrameKind.ToLowerInvariant()}")), ("cycles", state.Frame)) : Loc.GetString("apiary-ui-no-frame");
         _frame.ToolTip = _frame.Text + "\n" + Loc.GetString($"apiary-frame-description-{state.FrameKind.ToLowerInvariant()}") + "\n"
             + (state.SmokeSeconds > 0 ? Loc.GetString("apiary-ui-smoke", ("seconds", MathF.Ceiling(state.SmokeSeconds))) : Loc.GetString("apiary-ui-protection"));
         _progress.Value = Math.Clamp(state.Progress, 0, 1);
         _time.Text = state.ActiveQueen ? Loc.GetString("workshop-time-left", ("seconds", MathF.Ceiling(state.SecondsRemaining))) : Loc.GetString("apiary-ui-cycle-idle");
         _forage.Visible = state.ActiveQueen;
-        _forage.Text = state.ForageComb is { } comb
+        _forage.Text = Loc.GetString("apiary-ui-forage-yield", ("count", state.ExpectedCombs), ("maximum", state.MaxCombs));
+        _specialComb.Visible = state.ActiveQueen;
+        _specialComb.Text = state.ForageComb is { } comb
             ? Loc.GetString("apiary-ui-forage-comb", ("comb", comb))
             : Loc.GetString("apiary-ui-forage-waiting");
-        _forage.ToolTip = Loc.GetString("garden-apiary-forage-hint");
         _toggle.Text = Loc.GetString(state.Enabled ? "apiary-action-pause" : state.ActiveQueen ? "apiary-ui-resume" : "apiary-ui-start");
         _toggle.Disabled = !state.ActiveQueen && state.ParentSlots.Length < 2;
         _analyse.Disabled = !state.ActiveQueen && state.ParentSlots.Length == 0;

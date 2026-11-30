@@ -97,8 +97,8 @@
         children:
         - id: MedicatedSuture
         - id: RegenerativeMesh
-        - id: Bloodpack
-          amount: 2
+        - id: EclipsePackedCellsONeg
+        - id: EclipseRingersPack
 
 - type: entity
   id: MedkitCombatFilled

@@ -87,7 +87,7 @@
   - type: HumanoidProfile
     species: Anthropomorph
   - type: Inventory
-    speciesId: anthropomorph
+    speciesId: anthro
     displacements:
       jumpsuit:
         sizeMaps:
@@ -198,6 +198,10 @@
 - type: entity
   parent: [ OrganBaseTorsoSexed, OrganBaseTorso, OrganAnthropomorphExternal ]
   id: OrganAnthropomorphTorso
+  components:
+  - type: VisualOrganMarkings
+    hideableLayers:
+    - enum.HumanoidVisualLayers.Tail
 
 - type: entity
   parent: [ OrganBaseHeadSexed, OrganBaseHead, OrganAnthropomorphExternal ]

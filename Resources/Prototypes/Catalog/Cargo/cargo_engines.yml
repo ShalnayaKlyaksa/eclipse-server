@@ -9,12 +9,22 @@
   group: market
 
 - type: cargoProduct
-  id: EngineSingularityGenerator
+  id: EngineAmeShielding
   icon:
-    sprite: Structures/Power/Generation/Singularity/generator.rsi
-    state: icon
-  product: CrateEngineeringSingularityGenerator
-  cost: 4000
+    sprite: Structures/Power/Generation/ame.rsi
+    state: shield_0
+  product: CrateEngineeringAMEShielding
+  cost: 3000
+  category: cargoproduct-category-name-engineering
+  group: market
+
+- type: cargoProduct
+  id: EngineAmeControl
+  icon:
+    sprite: Structures/Power/Generation/ame.rsi
+    state: control
+  product: CrateEngineeringAMEControl
+  cost: 2400
   category: cargoproduct-category-name-engineering
   group: market
 
@@ -65,16 +75,6 @@
     state: solar-assembly-part
   product: CrateEngineeringSolar
   cost: 1250
-  category: cargoproduct-category-name-engineering
-  group: market
-
-- type: cargoProduct
-  id: EngineTeslaGenerator
-  icon:
-    sprite: Structures/Power/Generation/Tesla/generator.rsi
-    state: icon
-  product: CrateEngineeringTeslaGenerator
-  cost: 4000
   category: cargoproduct-category-name-engineering
   group: market
 

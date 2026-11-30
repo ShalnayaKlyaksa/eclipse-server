@@ -29,6 +29,7 @@ public abstract partial class SharedIndustrialProcessorSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedPowerReceiverSystem _power = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedToolSystem _tools = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
@@ -311,6 +312,12 @@ public abstract partial class SharedIndustrialProcessorSystem : EntitySystem
         args.PushMarkup(Loc.GetString("industrial-examine-output-buffer",
             ("count", outputCount), ("max", ent.Comp.MaxOutputSlots)));
 
+        if (_appearance.TryGetData<bool>(ent, IndustrialProcessorVisuals.MediumVoltagePowered, out _))
+        {
+            var load = ent.Comp.BasePowerLoad * MachineTierHelper.GetSpecs(ent.Comp.Tier).PowerMultiplier;
+            args.PushText(Loc.GetString("industrial-examine-medium-voltage", ("kilowatts", MathF.Round(load / 1000f, 1))));
+        }
+
         var state = GetState(ent);
         var key = state switch
         {
@@ -432,10 +439,13 @@ public abstract partial class SharedIndustrialProcessorSystem : EntitySystem
         return TryMatchRecipe(ent, out var matched) && matched != null && !HasProcessEnvironment(ent, matched);
     }
 
-    protected bool IsPowered(Entity<IndustrialProcessorComponent> ent)
+    protected virtual bool IsPowered(Entity<IndustrialProcessorComponent> ent)
     {
         if (ent.Comp.CanWorkWithoutPower)
             return true;
+
+        if (_appearance.TryGetData<bool>(ent, IndustrialProcessorVisuals.MediumVoltagePowered, out var powered))
+            return powered;
 
         return _power.IsPowered(ent.Owner);
     }

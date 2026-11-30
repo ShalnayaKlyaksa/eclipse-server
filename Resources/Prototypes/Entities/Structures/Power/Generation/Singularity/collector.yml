@@ -58,6 +58,7 @@
     state: static
   - type: RadiationCollector
     chargeModifier: 15000
+    maximumSupply: 150000
     radiationReactiveGases:
       - reactantPrototype: Plasma
         powerGenerationEfficiency: 1

@@ -5,10 +5,7 @@
     <BoxContainer Orientation="Vertical" SeparationOverride="0" Margin="1">
         <PanelContainer StyleClasses="GuidebookHeader">
             <BoxContainer SeparationOverride="18">
-                <BoxContainer Orientation="Vertical" MinWidth="225" SeparationOverride="2">
-                    <Label Text="{Loc 'guidebook-station-library'}" StyleClasses="GuidebookMuted"/>
-                    <Label Text="{Loc 'guidebook-crew-handbook'}" StyleClasses="GuidebookBrand"/>
-                </BoxContainer>
+                <Label Text="{Loc 'guidebook-crew-handbook'}" StyleClasses="GuidebookBrand" VerticalAlignment="Center"/>
                 <LineEdit Name="SearchBar" HorizontalExpand="True" VerticalAlignment="Center" PlaceHolder="{Loc 'guidebook-global-search'}"/>
                 <Button Name="ClearSearchButton" Text="×" ToolTip="{Loc 'guidebook-clear-search'}" VerticalAlignment="Center" Visible="False"/>
                 <Button Name="ExpandButton" Text="□" ToolTip="{Loc 'guidebook-expand'}" VerticalAlignment="Center"/>
@@ -27,7 +24,6 @@
                     <ScrollContainer HScrollEnabled="False" VerticalExpand="True">
                         <BoxContainer Name="BranchList" Orientation="Vertical" SeparationOverride="3"/>
                     </ScrollContainer>
-                    <Label Name="EntryCount" StyleClasses="GuidebookMuted"/>
                 </BoxContainer>
             </PanelContainer>
             <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="0">
@@ -45,9 +41,6 @@
                 <ScrollContainer Name="Scroll" HScrollEnabled="False" HorizontalExpand="True" VerticalExpand="True">
                     <BoxContainer Name="EntryContainer" Orientation="Vertical" Margin="22 18 22 22" SeparationOverride="12"/>
                 </ScrollContainer>
-                <PanelContainer StyleClasses="GuidebookFooter">
-                    <Label Name="Footer" Text="{Loc 'guidebook-single-article'}" StyleClasses="GuidebookMuted"/>
-                </PanelContainer>
             </BoxContainer>
         </BoxContainer>
     </BoxContainer>

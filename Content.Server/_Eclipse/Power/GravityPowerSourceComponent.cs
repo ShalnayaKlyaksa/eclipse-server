@@ -6,6 +6,7 @@ public sealed partial class GravityPowerSourceComponent : Component
 {
     [DataField] public float HarvestRange = 21;
     [DataField] public float MinimumHarvestRange = 3;
+    [DataField] public float MaximumExport = 1250000;
     public float PendingPower;
     public float FuelPower;
     public float AvailablePower;

@@ -39,7 +39,6 @@ public sealed partial class GuidebookWindow
             E<PanelContainer>().Class("GuidebookHeader").Panel(Panel("#202020", Border, 14)),
             E<PanelContainer>().Class("GuidebookSidebar").Panel(Panel("#141414", Border, 12)),
             E<PanelContainer>().Class("GuidebookToolbar").Panel(Panel("#202020", Border, 8)),
-            E<PanelContainer>().Class("GuidebookFooter").Panel(Panel(Background, Border, 7)),
             E<ContainerButton>().Box(Panel("#202020", Border, 7)).Modulate(Color.White),
             E<ContainerButton>().PseudoHovered().Box(Panel("#303030", Accent, 7)).Modulate(Color.White),
             E<ContainerButton>().PseudoPressed().Box(Panel("#33251B", Accent, 7)).Modulate(Color.White),

@@ -1,27 +1,19 @@
 - type: entity
   parent: BaseItem
-  id: AdvancedBandage
-  name: bandage roll
-  description: A roll of sterile gauze that reduces external bleeding. Wind it around a wound in the health screen.
+  id: AdvancedPressureBandage
+  name: pressure bandage
+  description: A sterile compression dressing for heavy external bleeding.
   components:
   - type: Sprite
-    sprite: Objects/Specific/Medical/medical.rsi
-    state: gauze
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: pressure-bandage
   - type: Item
-    heldPrefix: gauze
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: pressure-bandage
     size: Small
   - type: AdvancedBandageRoll
     durability: 100
     maxDurability: 100
-  - type: AdvancedTreatment
-    treatment: Bandage
-    effectiveness: 1
-    delay: 3
-
-- type: entity
-  parent: AdvancedBandage
-  id: AdvancedPressureBandage
-  components:
   - type: AdvancedTreatment
     treatment: PressureBandage
     effectiveness: 1
@@ -29,29 +21,15 @@
 
 - type: entity
   parent: BaseItem
-  id: AdvancedTourniquet
-  name: combat tourniquet
-  components:
-  - type: Sprite
-    sprite: Objects/Specific/Medical/medical.rsi
-    state: tourniquet
-  - type: Item
-    heldPrefix: tourniquet
-    size: Tiny
-  - type: AdvancedTreatment
-    treatment: Tourniquet
-    effectiveness: 1
-    delay: 2
-
-- type: entity
-  parent: BaseItem
   id: AdvancedSplint
   name: trauma splint
   components:
   - type: Sprite
-    sprite: Objects/Specific/Medical/medical.rsi
-    state: cast
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: trauma-splint
   - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: trauma-splint
     size: Small
   - type: AdvancedTreatment
     treatment: Splint
@@ -64,10 +42,11 @@
   name: hemostatic powder
   components:
   - type: Sprite
-    sprite: Objects/Specific/Medical/medical.rsi
-    state: ointment
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: hemostatic-powder
   - type: Item
-    heldPrefix: ointment
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: hemostatic-powder
     size: Tiny
   - type: AdvancedTreatment
     treatment: Hemostatic
@@ -76,37 +55,18 @@
 
 - type: entity
   parent: BaseItem
-  id: AdvancedSutureKit
-  name: suture kit
-  components:
-  - type: Sprite
-    sprite: Objects/Specific/Medical/medical.rsi
-    state: medicated-suture
-  - type: Item
-    heldPrefix: medicated-suture
-    size: Small
-  - type: AdvancedTreatment
-    treatment: Suture
-    effectiveness: 1
-    delay: 6
-
-- type: entity
-  parent: BaseItem
   id: AdvancedForcepsPack
   name: forceps
   components:
   - type: Sprite
-    sprite: Objects/Specific/Medical/medical.rsi
-    state: brutepack
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: forceps
   - type: Item
-    heldPrefix: brutepack
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: forceps
     size: Small
   - type: AdvancedTreatment
     treatment: ForeignBodyRemoval
     reusable: true
     effectiveness: 1
     delay: 7
-
-- type: entity
-  parent: HandheldHealthAnalyzer
-  id: BasicMedScanner

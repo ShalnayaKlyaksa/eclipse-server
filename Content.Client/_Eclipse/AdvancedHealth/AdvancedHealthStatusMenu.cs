@@ -2274,10 +2274,16 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             _conditionRows.Add(("foreign", Loc.GetString("advanced-health-cond-foreign-count",
                     ("count", Math.Max(part.ForeignBodyCount, part.Wounds.Count(wound => wound.HasForeignBody)))),
                 Loc.GetString("advanced-health-chip-foreign-detail"), HealthMenuStyle.Amber));
-        if (part.IsBandageDirty)
-            Condition("bandage", "advanced-health-window-status-dirty-bandage", "advanced-health-chip-dirty-bandage-detail", HealthMenuStyle.Amber);
-        else if (part.HasBandage)
-            Condition("bandage", "advanced-health-window-status-bandaged", "advanced-health-chip-bandage-detail", beneficial);
+        if (part.HasBandage)
+        {
+            var material = Loc.GetString($"advanced-health-dressing-material-{part.BandageMaterial.ToString().ToLowerInvariant()}");
+            _conditionRows.Add(("bandage",
+                Loc.GetString(part.IsBandageDirty ? "advanced-health-dressing-dirty" : "advanced-health-dressing-clean", ("material", material)),
+                Loc.GetString(part.IsBandageDirty ? "advanced-health-chip-dirty-bandage-detail" : "advanced-health-chip-clean-bandage-detail"),
+                part.IsBandageDirty ? HealthMenuStyle.Amber : beneficial));
+        }
+        if (part.HasInfectionWarning)
+            Condition("wound-infection-risk", "advanced-health-wound-infection-warning", "advanced-health-wound-infection-warning-detail", HealthMenuStyle.Amber);
         if (part.Wounds.Any(wound => wound.IsSutured))
             Condition("suture", "advanced-health-wound-flag-sutured", "advanced-health-chip-suture-detail", beneficial);
         if (part.IsSplinted)
@@ -2290,6 +2296,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             Condition("surgical-prepared", "advanced-health-surgical-prepared", "advanced-health-surgical-prepared-desc", beneficial);
         if (part.LocalAnesthesia > 0f)
             Condition("local-anesthesia", "advanced-health-local-anesthesia", "advanced-health-local-anesthesia-desc", beneficial);
+        if (part.IsSurgicallyRetracted)
+            Condition("surgical-retraction", "advanced-health-surgical-retraction", "advanced-health-surgical-retraction-desc", beneficial);
         if (part.Wounds.Any(wound => wound.Type == WoundType.Fracture && wound.IsBoneFixed))
             Condition("bone-fixed", "advanced-health-bone-fixed", "advanced-health-bone-fixed-desc", beneficial);
 

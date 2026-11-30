@@ -1,4 +1,3 @@
-guidebook-station-library = ECLIPSE / STATION KNOWLEDGE BASE
 guidebook-crew-handbook = Crew handbook
 guide-entry-eclipse-research-terminal = R&D terminal
 guide-entry-eclipse-clinical-recipes = Clinical drug recipes
@@ -14,10 +13,8 @@ guidebook-forward = Forward in history
 guidebook-add-bookmark = Bookmark
 guidebook-bookmarked = Bookmarked
 guidebook-article-filter = Find an item, reagent or recipe in this article…
-guidebook-single-article = One article open
 guidebook-all-sections = All sections
 guidebook-section-overview = Section overview
-guidebook-entry-count = Topics in catalog: {$count}
 guidebook-catalog-hint = Section → topic → article. Search covers all sections at once.
 guidebook-no-bookmarks = Open an article and select Bookmark to save it.
 guidebook-search-results = Search results

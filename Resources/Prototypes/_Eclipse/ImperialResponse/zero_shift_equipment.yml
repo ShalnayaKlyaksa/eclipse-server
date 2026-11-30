@@ -1,0 +1,401 @@
+- type: entity
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitBase ]
+  id: ClothingOuterZeroPotential
+  name: zero potential exoskeleton
+  description: A black assault exoskeleton issued to Zero Shift's Juggernaut.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/zero_potential.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/zero_potential.rsi
+  - type: PressureProtection
+    highPressureMultiplier: 0.02
+    lowPressureMultiplier: 1000
+  - type: TemperatureProtection
+    heatingCoefficient: 0.001
+    coolingCoefficient: 0.001
+  - type: ExplosionResistance
+    damageCoefficient: 0.2
+  - type: FireProtection
+    reduction: 0.8
+  - type: StaminaResistance
+    damageCoefficient: 0.15
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.1
+        Slash: 0.1
+        Piercing: 0.1
+        Heat: 0.1
+        Radiation: 0.1
+        Caustic: 0.1
+  - type: ClothingSpeedModifier
+    walkModifier: 1.0
+    sprintModifier: 1.0
+  - type: HeldSpeedModifier
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadZeroPotential
+
+- type: entity
+  parent: [ BaseCentcommContraband, ClothingHeadHardsuitBase, ClothingHeadSuitWithLightBase ]
+  id: ClothingHeadZeroPotential
+  name: zero potential helmet
+  description: A sealed black helmet with a slitted red visor.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Head/Hardsuits/zero_potential.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Head/Hardsuits/zero_potential.rsi
+  - type: BreathMask
+  - type: PointLight
+    color: "#ff262e"
+  - type: PressureProtection
+    highPressureMultiplier: 0.08
+    lowPressureMultiplier: 1000
+  - type: FireProtection
+    reduction: 0.2
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.80
+        Slash: 0.80
+        Piercing: 0.80
+        Heat: 0.80
+        Radiation: 0.80
+        Caustic: 0.95
+
+- type: entity
+  parent: ClothingOuterHardsuitSecurityRed
+  id: ClothingOuterZeroPotentialRaven
+  name: zero potential flight exoskeleton
+  description: An armored flight suit for Zero Shift's Raven.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/zero_potential_raven.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/zero_potential_raven.rsi
+  - type: ClothingSpeedModifier
+    walkModifier: 1.0
+    sprintModifier: 1.0
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadZeroPotentialRaven
+
+- type: entity
+  parent: ClothingHeadHelmetHardsuitSecurityRed
+  id: ClothingHeadZeroPotentialRaven
+  name: zero potential flight helmet
+  description: A pilot helmet with a red chevron visor.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Head/Hardsuits/zero_potential_raven.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Head/Hardsuits/zero_potential_raven.rsi
+  - type: PointLight
+    color: "#ff262e"
+
+- type: entity
+  parent: ClothingBackpackERTSecurity
+  id: ClothingBackpackZeroPotential
+  name: zero potential backpack
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Back/Backpacks/zero_potential.rsi
+  - type: Storage
+    grid:
+    - 0,0,7,6
+
+- type: entity
+  parent: ClothingUniformBase
+  id: ClothingUniformZeroPotential
+  name: zero potential uniform
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Uniforms/Jumpsuit/zero_potential.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Uniforms/Jumpsuit/zero_potential.rsi
+
+- type: entity
+  parent: ClothingMaskGasERT
+  id: ClothingMaskZeroPotential
+  name: zero potential respirator
+  description: A compact sealed filter that mounts over the mouth beneath a helmet.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Mask/zero_potential.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Mask/zero_potential.rsi
+  - type: HideLayerClothing
+    slots: [ Snout ]
+    hideOnToggle: true
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.80
+        Slash: 0.80
+        Piercing: 0.90
+        Heat: 0.90
+
+- type: entity
+  parent: ClothingHandsGlovesCombat
+  id: ClothingHandsZeroPotential
+  name: zero potential combat gloves
+
+- type: entity
+  parent: ClothingShoesBootsMagAdv
+  id: ClothingShoesZeroPotential
+  name: zero potential magboots
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Shoes/Boots/zero_potential.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Shoes/Boots/zero_potential.rsi
+
+- type: entity
+  parent: EnergyShield
+  id: EnergyShieldZeroPotential
+  name: zero potential energy shield
+  description: An emitter that projects a faceted crimson barrier.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_shield.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_shield.rsi
+  - type: PointLight
+    color: "#ff263e"
+
+- type: entity
+  parent: EnergySword
+  id: EnergySwordZeroPotential
+  name: zero potential energy sword
+  description: A short emitter with a broad, crimson plasma blade.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_sword.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_sword-inhands.rsi
+  - type: EnergySword
+    colorOptions: []
+    activatedColor: white
+  - type: ItemTogglePointLight
+    toggleableVisualsColorModulatesLights: false
+  - type: PointLight
+    color: "#ff3045"
+  - type: ItemToggleMeleeWeapon
+    activatedDamage:
+      types:
+        Slash: 24
+        Heat: 26
+        Structural: 35
+
+- type: entity
+  parent: WeaponPulseRifle
+  id: WeaponZeroPotential
+  name: zero potential pulse repeater
+  description: A heavy repeating pulse weapon with a dedicated capacitor and a hull-breaching discharge.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/pulse_rifle.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/pulse_rifle.rsi
+  - type: Clothing
+    sprite: _Eclipse/Objects/ImperialResponse/pulse_rifle.rsi
+  - type: Gun
+    fireRate: 3
+    availableModes: [ SemiAuto, FullAuto ]
+  - type: BatteryAmmoProvider
+    proto: ZeroPotentialPulse
+  - type: Battery
+    maxCharge: 45000
+    startingCharge: 45000
+
+- type: entity
+  parent: RedHeavyLaser
+  id: ZeroPotentialPulse
+  name: zero potential pulse
+  components:
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 40
+        Structural: 20
+
+- type: entity
+  parent: ClothingEyesHudSecurity
+  id: ClothingEyesZeroPotential
+  name: zero potential tactical visor
+
+- type: entity
+  parent: WeaponPulsePistol
+  id: WeaponSidearmZeroPotential
+  name: zero potential pulse sidearm
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/pulse_pistol.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/pulse_pistol.rsi
+  - type: Clothing
+    sprite: _Eclipse/Objects/ImperialResponse/pulse_pistol.rsi
+  - type: BatteryAmmoProvider
+    proto: ZeroPotentialSidearmPulse
+
+- type: entity
+  parent: RedHeavyLaser
+  id: ZeroPotentialSidearmPulse
+  name: zero potential sidearm pulse
+  components:
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 35
+
+- type: radioChannel
+  id: ZeroShift
+  name: chat-radio-zero-shift
+  keycode: 'я'
+  frequency: 1739
+  color: "#fb6265"
+  longRange: true
+
+- type: entity
+  parent: EncryptionKey
+  id: EncryptionKeyZeroPotential
+  name: zero potential encryption key
+  components:
+  - type: EncryptionKey
+    channels: [ ZeroShift ]
+    defaultChannel: ZeroShift
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_cyphers.rsi
+    state: icon
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_cyphers.rsi
+
+- type: entity
+  parent: ClothingHeadsetAlt
+  id: ClothingHeadsetZeroPotential
+  name: zero potential headset
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots: [ EncryptionKeyZeroPotential ]
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Ears/Headsets/zero_potential.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Ears/Headsets/zero_potential.rsi
+
+- type: entity
+  parent: BaseComputer
+  id: ComputerZeroShiftRaven
+  name: zero potential operations console
+  description: A hardened console for surveillance, airlock control and the shuttle's pulse battery.
+  components:
+  - type: Sprite
+    layers:
+    - map: [ computerLayerBody ]
+      state: computer
+    - map: [ computerLayerKeyboard ]
+      state: generic_keyboard
+    - map: [ computerLayerScreen ]
+      state: cameras
+    - map: [ computerLayerKeys ]
+      state: legion_key
+    - map: [ enum.WiresVisualLayers.MaintenancePanel ]
+      state: generic_panel_open
+  - type: ZeroShiftConsole
+
+- type: entity
+  parent: StationAiHolo
+  id: ZeroShiftCameraEye
+  name: zero potential camera eye
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Interface/ImperialResponse/camera_eye.rsi
+
+- type: entity
+  parent: BaseStructure
+  id: ShuttleGunZeroPotential
+  name: zero potential pulse battery
+  description: The shuttle's hull-mounted pulse weapon.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Shuttles/laser.rsi
+    state: lse-1200c
+  - type: Gun
+    fireRate: 0.4
+    useKey: false
+    soundGunshot: /Audio/Weapons/Guns/Gunshots/ship_perforator.ogg
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Electronic
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ Destruction ]
+  - type: BatteryAmmoProvider
+    proto: ZeroPotentialShuttlePulse
+    fireCost: 1000
+  - type: Battery
+    maxCharge: 40000
+    startingCharge: 40000
+
+- type: entity
+  parent: RedShuttleLaser
+  id: ZeroPotentialShuttlePulse
+  name: zero potential shuttle pulse
+  components:
+  - type: HitscanBasicRaycast
+    maxDistance: 135
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 70
+        Structural: 85
+
+- type: entity
+  parent: BaseAction
+  id: ActionZeroShiftExit
+  name: Leave camera view
+  description: Return to your seat at the Zero Shift console.
+  components:
+  - type: Action
+    raiseOnUser: true
+    icon: { sprite: Interface/Actions/actions_ai.rsi, state: ai_core }
+  - type: InstantAction
+    event: !type:ZeroShiftExitEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionZeroShiftBolt
+  name: Toggle airlock bolts
+  description: Raise or lower the bolts of an airlock visible through the cameras.
+  components:
+  - type: Action
+    raiseOnUser: true
+    icon: { sprite: Interface/Actions/actions_ai.rsi, state: bolt_door }
+  - type: TargetAction
+    checkCanAccess: false
+    range: 0
+    repeat: true
+  - type: EntityTargetAction
+    whitelist:
+      components: [ DoorBolt ]
+    event: !type:ZeroShiftBoltEvent
+
+- type: entity
+  parent: BaseAction
+  id: ActionZeroShiftFire
+  name: Fire pulse battery
+  description: Fire the shuttle battery towards a point visible through the station cameras.
+  components:
+  - type: Action
+    raiseOnUser: true
+    icon: { sprite: Objects/Weapons/Guns/Shuttles/laser.rsi, state: lse-1200c }
+  - type: TargetAction
+    checkCanAccess: false
+    range: 0
+    repeat: true
+  - type: WorldTargetAction
+    event: !type:ZeroShiftFireEvent

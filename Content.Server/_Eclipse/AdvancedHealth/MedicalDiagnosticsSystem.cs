@@ -20,6 +20,7 @@ using Robust.Shared.Timing;
 using Robust.Shared.Player;
 using Robust.Shared.Utility;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 
 namespace Content.Server._Eclipse.AdvancedHealth;
 
@@ -36,9 +37,11 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
     [Dependency] private readonly DamageableSystem _damage = default!;
+    [Dependency] private readonly IRobustRandom _random = default!;
 
     internal const float XRayDuration = 7f;
     private static readonly ProtoId<DamageTypePrototype> Radiation = "Radiation";
+    private int _nextAssay;
 
     public override void Initialize()
     {
@@ -46,6 +49,7 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
         SubscribeLocalEvent<ClinicalBloodAnalyzerComponent, AnchorStateChangedEvent>(OnAnalyzerUnanchored);
         SubscribeLocalEvent<ClinicalBloodAnalyzerComponent, PowerChangedEvent>(OnAnalyzerPowerChanged);
         SubscribeLocalEvent<ClinicalBloodAnalyzerComponent, ClinicalAnalysisDoAfterEvent>(OnAnalysisComplete);
+        SubscribeNetworkEvent<ClinicalBloodAssaySubmittedEvent>(OnAssaySubmitted);
         SubscribeLocalEvent<MedicalScannerComponent, GetVerbsEvent<Verb>>(OnScannerVerbs);
         SubscribeLocalEvent<MedicalScannerComponent, MedicalXRayDoAfterEvent>(OnXRayComplete);
     }
@@ -145,6 +149,7 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
     {
         var analysis = analyzer.Analysis;
         analyzer.Analysis = null;
+        analyzer.Calibration = null;
         if (_doAfter.IsRunning(analysis))
             _doAfter.Cancel(analysis);
     }
@@ -157,7 +162,7 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
 
         args.Handled = true;
         var error = !IsReady(ent) ? "diagnostic-analyzer-unavailable"
-            : _doAfter.IsRunning(ent.Comp.Analysis) ? "diagnostic-analyzer-busy"
+            : _doAfter.IsRunning(ent.Comp.Analysis) || CalibrationActive(ent, ent.Comp.Calibration) ? "diagnostic-analyzer-busy"
             : !_blood.IsFresh(sample) ? "diagnostic-sample-invalid"
             : null;
         if (error != null)
@@ -183,35 +188,106 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
 
         if (!IsReady(ent))
             _popup.PopupEntity(Loc.GetString("diagnostic-analyzer-unavailable"), ent, args.User);
-        else if (!AnalyzeSample(tube, args.User, ent))
+        else if (!TryComp<ClinicalBloodSampleComponent>(tube, out var sample) || !_blood.IsFresh(sample))
             _popup.PopupEntity(Loc.GetString("diagnostic-sample-invalid"), ent, args.User);
+        else if (TryComp<ActorComponent>(args.User, out var actor))
+            StartCalibration(ent, args.User, tube, actor);
+        else
+            AnalyzeSample(tube, args.User, ent, ent.Comp.Method);
         args.Handled = true;
     }
 
-    /// <summary>Uses the contents-validated sample snapshot, including after the patient's death.</summary>
-    public bool AnalyzeSample(EntityUid tube, EntityUid? user = null, EntityUid? analyzer = null)
+    private bool CalibrationActive(EntityUid analyzer, PendingClinicalAssay? assay)
+        => assay is { } && _timing.CurTime < assay.Expires && Exists(assay.User) && Exists(assay.Tube)
+            && CanReachAnalyzer(assay.User, analyzer, assay.Tube);
+
+    private void StartCalibration(Entity<ClinicalBloodAnalyzerComponent> ent, EntityUid user, EntityUid tube, ActorComponent actor)
     {
+        var pass = _random.Next(4);
+        var channels = new List<ClinicalAssayChannel>(4);
+        for (var i = 0; i < 4; i++)
+        {
+            var positive = i == pass || i == (pass + 1) % 4 ? _random.Next(80, 101) : _random.Next(40, 80);
+            var blank = i == pass || i == (pass + 2) % 4 ? _random.Next(0, 21) : _random.Next(21, 61);
+            channels.Add(new ClinicalAssayChannel(positive, blank));
+        }
+        var assay = new PendingClinicalAssay(++_nextAssay, user, tube, _timing.CurTime + TimeSpan.FromSeconds(45), channels);
+        ent.Comp.Calibration = assay;
+        RaiseNetworkEvent(new ClinicalBloodAssayOpenedEvent(GetNetEntity(ent), assay.Id, channels, ent.Comp.Method),
+            Filter.SinglePlayer(actor.PlayerSession));
+    }
+
+    private void OnAssaySubmitted(ClinicalBloodAssaySubmittedEvent message, EntitySessionEventArgs args)
+    {
+        if (args.SenderSession.AttachedEntity is not { } user || !TryGetEntity(message.Analyzer, out var analyzer)
+            || analyzer is not { } machine || !TryComp<ClinicalBloodAnalyzerComponent>(machine, out var component)
+            || component.Calibration is not { } assay || assay.Id != message.AssayId || assay.User != user)
+            return;
+
+        component.Calibration = null;
+        if (message.Channel == -1) return;
+        var error = !IsReady(machine) ? "diagnostic-analyzer-unavailable"
+            : !CalibrationActive(machine, assay) ? "diagnostic-calibration-expired"
+            : !ControlsPass(assay.Channels, component.Method, message.Channel, message.Background)
+                ? "diagnostic-calibration-failed"
+            : !AnalyzeSample(assay.Tube, user, machine, component.Method) ? "diagnostic-sample-invalid"
+            : null;
+        if (error != null) _popup.PopupEntity(Loc.GetString(error), machine, user);
+    }
+
+    private static bool ControlsPass(IReadOnlyList<ClinicalAssayChannel> channels, ClinicalTest method, int channel, int background)
+    {
+        if (channel < 0 || channel >= channels.Count)
+            return false;
+
+        if (method != ClinicalTest.Microbiology)
+            return channels[channel].Passes;
+
+        return background >= 0 && background < channels.Count
+            && channels[channel].Positive >= ClinicalAssayChannel.MinimumPositive
+            && channels[background].Blank <= ClinicalAssayChannel.MaximumBlank;
+    }
+
+    /// <summary>Uses the contents-validated sample snapshot, including after the patient's death.</summary>
+    public bool AnalyzeSample(EntityUid tube, EntityUid? user = null, EntityUid? analyzer = null, ClinicalTest method = ClinicalTest.Blood)
+    {
+        if (method is not (ClinicalTest.Blood or ClinicalTest.Microbiology)) return false;
         if (!TryComp<ClinicalBloodSampleComponent>(tube, out var sample) || !_blood.IsFresh(sample)) return false;
+        var microbiology = method == ClinicalTest.Microbiology;
         var report = new MedicalDiagnosticReport
         {
-            Kind = MedicalDiagnosticKind.Blood, Slot = BodyPartSlot.Chest,
+            Kind = microbiology ? MedicalDiagnosticKind.Microbiology : MedicalDiagnosticKind.Blood, Slot = BodyPartSlot.Chest,
             CollectedAt = sample.CollectedAt, PatientName = sample.PatientName, PatientIdentity = sample.PatientIdentity,
             BloodGroup = sample.BloodType, BodyFluid = sample.BodyFluid,
-            Readings = new(sample.LaboratoryReadings) { ["glucose"] = sample.Glucose },
+            DetectedConditions = new(microbiology ? sample.MicrobiologyConditions : sample.BloodTestConditions),
         };
-        report.Findings.Add(sample.LaboratoryReadings.Count > 0 ? "diagnostic-human-laboratory" : "diagnostic-no-laboratory-reference");
+        if (microbiology)
+            report.Findings.Add(report.DetectedConditions.Count == 0 ? "diagnostic-microbiology-clear" : "diagnostic-microbiology-detected");
+        else
+        {
+            report.Readings = new(sample.LaboratoryReadings) { ["glucose"] = sample.Glucose };
+            if (sample.LaboratoryReadings.Count == 0)
+            {
+                report.Readings["oxygen-capacity"] = sample.OxygenCarryingCapacity * 100;
+                report.Readings["toxins"] = sample.ToxinLoad;
+                report.Readings["kidneys"] = sample.KidneyFunction * 100;
+                report.Readings["liver"] = sample.LiverFunction * 100;
+            }
+            report.Medications = new(sample.Medications);
+            report.Findings.Add(sample.LaboratoryReadings.Count > 0 ? "diagnostic-human-laboratory" : "diagnostic-no-laboratory-reference");
+        }
         // Never attach a report to a different body just because its name matches the label.
         if (sample.Patient is { } patient && Exists(patient)
             && TryComp<AdvancedHealthComponent>(patient, out var health) && health.MedicalIdentity == sample.PatientIdentity)
         {
             Remember(patient, report);
-            if (!health.BloodTypeConfirmed && health.BodyFluid == sample.BodyFluid && health.BloodType == sample.BloodType)
+            if (!microbiology && !health.BloodTypeConfirmed && health.BodyFluid == sample.BodyFluid && health.BloodType == sample.BloodType)
             {
                 health.BloodTypeConfirmed = true;
                 Dirty(patient, health);
             }
 
-            EntityManager.System<AdvancedDiseaseSystem>().Diagnose(patient, ClinicalTest.Blood, sample.BloodTestConditions);
+            EntityManager.System<AdvancedDiseaseSystem>().Diagnose(patient, method, report.DetectedConditions);
         }
         Print(analyzer ?? tube, report);
         Show(user, report);
@@ -301,13 +377,16 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
                 lines.Add(Loc.GetString("diagnostic-medication", ("drug", _prototypes.Index<ReagentPrototype>(drug).LocalizedName),
                     ("value", quantity.ToString("0.##", CultureInfo.InvariantCulture))));
         }
-        else
+        else if (report.Kind != MedicalDiagnosticKind.Microbiology)
         {
             lines.Add(Loc.GetString("advanced-health-part-" + report.Slot.ToString().ToLowerInvariant()));
             foreach (var (key, value) in report.Readings)
                 lines.Add(Loc.GetString("diagnostic-reading-" + key, ("value", ClinicalLaboratoryModel.FormatValue(value))));
         }
         foreach (var finding in report.Findings) lines.Add(Loc.GetString(finding));
+        foreach (var id in report.DetectedConditions)
+            if (_prototypes.TryIndex<AdvancedDiseasePrototype>(id, out var condition))
+                lines.Add(Loc.GetString("diagnostic-condition-detected", ("condition", Loc.GetString(condition.Name))));
         var paper = Spawn("Paper", Transform(source).Coordinates);
         _paper.SetContent(paper, string.Join("\n", lines));
     }

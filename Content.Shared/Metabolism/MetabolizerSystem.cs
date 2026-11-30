@@ -262,8 +262,12 @@ public sealed class MetabolizerSystem : EntitySystem
             // TODO: We should have to do this with metabolism. ReagentEffect struct needs refactoring and so does metabolism!
             void ApplyEffect(EntityEffect effect)
             {
-                // Impurities weaken healing while overdose and other adverse effects retain their strength.
                 var effectScale = scale;
+                // Fluid replenishment uses the consumed quantity instead of the normalized tick fraction.
+                if (effect is ModifyBloodLevel { AdvancedVolumePerUnit: not null } && HasComp<AdvancedHealthComponent>(actualEntity))
+                    effectScale = mostToRemove.Float();
+
+                // Impurities weaken healing while overdose and other adverse effects retain their strength.
                 if (effect is HealthChange health && health.Damage.DamageDict.Values.All(value => value <= 0)
                     || effect is EvenHealthChange even && even.Damage.Values.All(value => value <= 0)
                     || effect is DistributedHealthChange distributed && distributed.Damage.Values.All(value => value <= 0))

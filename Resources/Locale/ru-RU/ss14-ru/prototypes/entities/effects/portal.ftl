@@ -1,8 +1,8 @@
-ent-BasePortal = блюспейс портал
+ent-BasePortal = портал
     .desc = Выглядит как приключение на 5 минут!
-ent-PortalRed = { ent-BasePortal }
-    .desc = Этот больше похож на редспейс портал.
-ent-PortalBlue = { ent-BasePortal }
+ent-PortalRed = редспейс-портал
+    .desc = Ведёт к другому порталу.
+ent-PortalBlue = солумбритовый портал
     .desc = { ent-BasePortal.desc }
 ent-PortalArtifact = { ent-BasePortal }
     .desc = { ent-BasePortal.desc }

@@ -2,6 +2,7 @@
   id: CorporateLaw
   name: guide-entry-corporate-law
   text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/CorporateLaw.xml"
+  openArticleFromCatalog: true
   children:
   - CLOPRS
   - CLCrimeList
@@ -34,6 +35,7 @@
   id: CLCrimeList
   name: guide-entry-cl-crime-list
   text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/CrimeList.xml"
+  openArticleFromCatalog: true
   children:
   - CLChapter11
   - CLChapter12
@@ -41,11 +43,24 @@
   - CLChapter14
   - CLChapter21
   - CLChapter22
+  - CLChapter23
+  - CLChapter24
   - CLChapter31
   - CLChapter32
+  - CLChapter33
+  - CLChapter34
   - CLChapter41
   - CLChapter42
   - CLChapter43
+  - CLChapter44
+  - CLChapter51
+  - CLChapter52
+  - CLChapter53
+  - CLChapter54
+  - CLChapter61
+  - CLChapter62
+  - CLChapter63
+  - CLChapter64
 
 # Список глав со списками статьей
 - type: guideEntry
@@ -102,3 +117,68 @@
   id: CLChapter43
   name: guide-entry-cl-chapter-43
   text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter43.xml"
+
+- type: guideEntry
+  id: CLChapter23
+  name: guide-entry-cl-chapter-23
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter23.xml"
+
+- type: guideEntry
+  id: CLChapter24
+  name: guide-entry-cl-chapter-24
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter24.xml"
+
+- type: guideEntry
+  id: CLChapter33
+  name: guide-entry-cl-chapter-33
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter33.xml"
+
+- type: guideEntry
+  id: CLChapter34
+  name: guide-entry-cl-chapter-34
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter34.xml"
+
+- type: guideEntry
+  id: CLChapter44
+  name: guide-entry-cl-chapter-44
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter44.xml"
+
+- type: guideEntry
+  id: CLChapter51
+  name: guide-entry-cl-chapter-51
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter51.xml"
+
+- type: guideEntry
+  id: CLChapter52
+  name: guide-entry-cl-chapter-52
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter52.xml"
+
+- type: guideEntry
+  id: CLChapter53
+  name: guide-entry-cl-chapter-53
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter53.xml"
+
+- type: guideEntry
+  id: CLChapter54
+  name: guide-entry-cl-chapter-54
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter54.xml"
+
+- type: guideEntry
+  id: CLChapter61
+  name: guide-entry-cl-chapter-61
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter61.xml"
+
+- type: guideEntry
+  id: CLChapter62
+  name: guide-entry-cl-chapter-62
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter62.xml"
+
+- type: guideEntry
+  id: CLChapter63
+  name: guide-entry-cl-chapter-63
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter63.xml"
+
+- type: guideEntry
+  id: CLChapter64
+  name: guide-entry-cl-chapter-64
+  text: "/ServerInfo/Corvax/Guidebook/CorporateLaw/Chapter64.xml"

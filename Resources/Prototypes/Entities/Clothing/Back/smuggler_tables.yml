@@ -530,7 +530,7 @@
     - id: SyringeInaprovaline
     - id: SyringeEphedrine
     - id: Gauze
-    - id: Bloodpack
+    - id: EclipsePackedCellsONeg
     - id: RegenerativeMesh
     - id: MedicatedSuture
     - id: EmergencyMedipen
@@ -578,9 +578,6 @@
     - id: AnomalyCoreLiquid
       amount: !type:RangeNumberSelector
         range: 1, 3
-    - id: AnomalyCoreBluespace
-      amount: !type:RangeNumberSelector
-        range: 1, 3
     - id: AnomalyCoreElectricity
       amount: !type:RangeNumberSelector
         range: 1, 3
@@ -623,7 +620,6 @@
     - id: HolofanProjector
     - id: HoloprojectorField
     - id: HoloprojectorSecurity
-    - id: DeviceQuantumSpinInverter
       amount: !type:ConstantNumberSelector
         value: 2
     - id: SpectralLocator

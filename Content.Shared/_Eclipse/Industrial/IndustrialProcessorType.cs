@@ -36,4 +36,5 @@ public enum IndustrialProcessorType : byte
     FuelCartridgeAssembler,
     RollingMill,
     StampingPress,
+    MilitaryAssembler,
 }

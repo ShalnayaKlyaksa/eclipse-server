@@ -1,4 +1,3 @@
-guidebook-station-library = ECLIPSE / БАЗА ЗНАНИЙ СТАНЦИИ
 guidebook-crew-handbook = Руководство экипажа
 guide-entry-eclipse-research-terminal = Терминал НИО
 guide-entry-eclipse-clinical-recipes = Рецепты клинических препаратов
@@ -14,10 +13,8 @@ guidebook-forward = Вперёд по истории
 guidebook-add-bookmark = В закладки
 guidebook-bookmarked = В закладках
 guidebook-article-filter = Найти предмет, реагент или рецепт в этой статье…
-guidebook-single-article = Открыта одна статья
 guidebook-all-sections = Все разделы
 guidebook-section-overview = Обзор раздела
-guidebook-entry-count = Тем в каталоге: {$count}
 guidebook-catalog-hint = Раздел → тема → статья. Поиск работает сразу по всем разделам.
 guidebook-no-bookmarks = Откройте нужную статью и нажмите «В закладки».
 guidebook-search-results = Результаты поиска

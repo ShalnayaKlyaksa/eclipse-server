@@ -6,10 +6,15 @@ using Content.Server.Cargo.Components;
 using Content.Server.Cargo.Systems;
 using Content.Server.Nutrition.Components;
 using Content.Server.Nutrition.EntitySystems;
+using Content.Server.Station.Systems;
+using Content.Shared._Eclipse.Industrial;
+using Content.Shared._Eclipse.Industrial.Prototypes;
+using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Prototypes;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Prototypes;
 using Content.Shared.Stacks;
+using Content.Shared.Station.Components;
 using Content.Shared.Whitelist;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -25,6 +30,45 @@ public sealed class CargoTest : GameTest
         // This is ignored because it is explicitly intended to be able to sell for more than it costs.
         new("FunCrateGambling")
     ];
+
+    [Test]
+    public async Task StationMarketExcludesArmoryCratesAndRestrictedIndustrialSupplies()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var station = SEntMan.SpawnEntity(null, map.GridCoords);
+            SEntMan.AddComponent<StationDataComponent>(station);
+            SEntMan.AddComponent<StationCargoOrderDatabaseComponent>(station);
+            Server.System<StationSystem>().AddGridToStation(station, map.Grid.Owner);
+            var console = SEntMan.SpawnEntity("ComputerCargoOrders", map.GridCoords);
+            var products = Server.System<CargoSystem>()
+                .GetAvailableProducts((console, SEntMan.GetComponent<CargoOrderConsoleComponent>(console)));
+
+            Assert.That(products, Does.Contain(new ProtoId<CargoProductPrototype>("IndustrialSupplyWrench")));
+            var militaryOutputs = Server.ProtoMan.EnumeratePrototypes<IndustrialRecipePrototype>()
+                .Where(recipe => recipe.Processor == IndustrialProcessorType.MilitaryAssembler)
+                .SelectMany(recipe => recipe.Outputs.Keys)
+                .ToHashSet();
+            Assert.That(militaryOutputs, Is.Not.Empty);
+            foreach (var id in products)
+                Assert.That(militaryOutputs, Does.Not.Contain(Server.ProtoMan.Index(id).Product.Id), id.Id);
+
+            var armoryProducts = new[] { "ArmorySmg", "ArmoryShotgun", "ArmoryPistol", "ArmoryRifle", "ArmoryLaser",
+                "SecurityRiot", "SecurityNonLethal" };
+            foreach (var id in armoryProducts)
+            {
+                var product = Server.ProtoMan.Index<CargoProductPrototype>(id);
+                Assert.That(products, Does.Not.Contain(new ProtoId<CargoProductPrototype>(product.ID)));
+            }
+
+            foreach (var id in new[] { "IndustrialSupplyBluespaceBeaker", "IndustrialSupplySyringeBluespace",
+                         "IndustrialSupplyClothingBackpackHolding" })
+                Assert.That(products, Does.Not.Contain(new ProtoId<CargoProductPrototype>(id)));
+
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
 
     [Test]
     public async Task NoCargoOrderArbitrage()

@@ -15,11 +15,16 @@ public sealed partial class BeeSpecimenComponent : Component
 [RegisterComponent]
 public sealed partial class ApiaryComponent : Component
 {
+    public const int ReservoirCapacity = 200;
+    public const int SyrupCapacity = 40;
+
     [DataField] public BeeGenome? Mother;
     [DataField] public BeeGenome? Father;
     [DataField] public float Progress;
     [DataField] public float CycleSeconds;
     [DataField] public float Nectar;
+    [DataField] public float Syrup;
+    [DataField] public float ForageNectar;
     [DataField] public float Water;
     [DataField] public int Minerals;
     [DataField] public int FrameDurability;
@@ -34,6 +39,8 @@ public sealed partial class ApiaryComponent : Component
     public string Status = "apiary-status-idle";
     public float Temperature = 293.15f;
     public float Pressure;
+    public float AggressionSeconds;
+    public EntityUid? Aggressor;
 }
 
 [RegisterComponent] public sealed partial class BeekeeperProtectionComponent : Component;
@@ -85,6 +92,12 @@ public sealed class ApiaryState(string status, string queen, string parents, str
     public float LineageMinutes;
     public float Temperature;
     public float Pressure;
+    public float Syrup;
+    public int ExpectedCombs;
+    public int MaxCombs;
+    public bool ControlledClimate;
+    public float MinTemperature;
+    public float MaxTemperature;
     public string? ForageComb;
 }
 

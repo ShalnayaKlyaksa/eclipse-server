@@ -52,7 +52,6 @@
     - id: ClothingBeltUtilityFilled
     - id: UndeterminedWeaponShaftMiner
     - id: SurvivalKnife
-    - id: LavalandJaunter
     - !type:NestedSelector
       tableId: FillGeneralMiningExploration
 

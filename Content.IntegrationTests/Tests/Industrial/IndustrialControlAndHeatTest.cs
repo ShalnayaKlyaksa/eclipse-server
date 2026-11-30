@@ -194,7 +194,8 @@ public sealed class IndustrialControlAndHeatTest : GameTest
             {
                 var resource = cache.GetResource<RSIResource>(new ResPath($"/Textures/_Eclipse/Structures/Machines/industrial_{name}.rsi"));
                 Assert.That(resource.RSI.TryGetState("icon", out _), Is.True, name);
-                Assert.That(resource.RSI.TryGetState("building", out _), Is.True, name);
+                var activeState = name == "smelter" ? "power_on" : "building";
+                Assert.That(resource.RSI.TryGetState(activeState, out _), Is.True, name);
                 if (name is not ("heat_buffer" or "workbench"))
                     Assert.That(resource.RSI.TryGetState("paused", out _), Is.True, name);
             }
@@ -373,8 +374,8 @@ public sealed class IndustrialControlAndHeatTest : GameTest
             var machine = SEntMan.SpawnEntity("BasicIndustrialThermalCentrifuge", Tile(2, 1));
             var bend = SEntMan.SpawnEntity("IndustrialHeatPipe", bendPosition);
             var end = SEntMan.SpawnEntity("IndustrialHeatPipe", endPosition);
-            Assert.That(transform.AnchorEntity(bend), Is.True);
-            Assert.That(transform.AnchorEntity(end), Is.True);
+            Assert.That(SEntMan.GetComponent<TransformComponent>(bend).Anchored || transform.AnchorEntity(bend), Is.True);
+            Assert.That(SEntMan.GetComponent<TransformComponent>(end).Anchored || transform.AnchorEntity(end), Is.True);
             var networks = Server.System<NodeGroupSystem>();
             networks.ForceUpdate();
             Assert.That(SEntMan.GetComponent<IndustrialProcessorComponent>(machine).GetFacePort(Direction.West), Is.EqualTo(FacePortState.HeatInput));

@@ -39,6 +39,10 @@ namespace Content.Shared.Throwing
         [DataField, ViewVariables(VVAccess.ReadWrite), AutoNetworkedField]
         public bool Landed;
 
+        /// <summary>Whether physics sleep stops the throw before its landing time.</summary>
+        [AutoNetworkedField]
+        public bool StopOnSleep = true;
+
         /// <summary>
         ///     Whether or not to play a sound when the entity lands.
         /// </summary>

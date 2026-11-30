@@ -107,8 +107,8 @@ public sealed partial class NuclearWaterCollectorComponent : Component;
 [RegisterComponent]
 public sealed partial class NuclearWaterTurbineComponent : Component
 {
-    [DataField] public float NominalPower = 600000;
-    [DataField] public float Efficiency = .25f;
+    [DataField] public float NominalPower = 750000;
+    [DataField] public float Efficiency = .3f;
     [DataField] public float MaximumHeatTransfer = 3200000;
     [DataField] public float FlowRate = 12;
 }
@@ -119,9 +119,9 @@ public sealed partial class NuclearSteamOutletComponent : Component;
 [RegisterComponent]
 public sealed partial class NuclearSteamTurbineComponent : Component
 {
-    [DataField] public float NominalPower = 600000;
+    [DataField] public float NominalPower = 950000;
     [DataField] public float Efficiency = .7f;
-    [DataField] public float SteamConductance = .15f;
+    [DataField] public float SteamConductance = .22f;
 }
 
 [RegisterComponent]

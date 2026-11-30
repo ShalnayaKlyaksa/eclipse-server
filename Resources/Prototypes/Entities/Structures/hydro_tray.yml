@@ -1,6 +1,6 @@
 - type: entity
   name: hydroponics tray
-  parent: [ hydroponicsSoil, SmallConstructibleMachine]
+  parent: [ BasePlantBed, SmallConstructibleMachine]
   id: hydroponicsTray
   description: An interstellar-grade space farmplot allowing for rapid growth and selective breeding of crops. Just... keep in mind the space weeds.
   components:
@@ -22,6 +22,10 @@
     layers:
       - sprite: Structures/Hydroponics/containers.rsi
         state: hydrotray3
+      - sprite: _Eclipse/Structures/Botany/bed_conditions.rsi
+        state: tray-weeds
+        map: [ "weed_alert" ]
+        visible: false
       - sprite: Structures/Hydroponics/overlays.rsi
         state: lowhealth3
         map: [ "health_alert" ]
@@ -45,6 +49,10 @@
   - type: Appearance
   - type: GenericVisualizer
     visuals:
+      enum.PlantHolderVisuals.Weeds:
+        weed_alert:
+          True: { visible: true }
+          False: { visible: false }
       enum.PlantHolderVisuals.HealthLight:
         health_alert:
           True: { visible: true }
@@ -108,5 +116,3 @@
   - type: PlantHolder
     waterLevel: 0
     nutritionLevel: 0
-    # for the lights to update immediately
-    updateSpriteAfterUpdate: true

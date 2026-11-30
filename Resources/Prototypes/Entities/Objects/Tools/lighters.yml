@@ -464,7 +464,7 @@
   parent: [BaseBrandedLighter, BaseCentcommContraband]
   id: CentCommFlippo
   name: Gilded Eidos Flippo
-  description: "An Ornate, jade embossed and gilded flippo frame containing a bluespace powered jet. The latch is secured by a miniature access reader that only responds to Eidos officials. The nicest lighter known to man."
+  description: "A gilded Flippo with jade inlays and a solumbrite burner. The latch opens only for Eidos officials."
   suffix: DO NOT MAP
   components:
   - type: Sprite

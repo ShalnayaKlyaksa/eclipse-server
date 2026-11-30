@@ -1,5 +1,6 @@
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Body;
+using Content.Shared.Examine;
 using Content.Shared.Rejuvenate;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
@@ -20,6 +21,7 @@ public sealed class AdvancedOrganHealthSystem : EntitySystem
         SubscribeLocalEvent<AdvancedHealthComponent, OrganInsertedIntoEvent>(OnInserted);
         SubscribeLocalEvent<AdvancedHealthComponent, OrganRemovedFromEvent>(OnRemoved);
         SubscribeLocalEvent<AdvancedHealthComponent, AdvancedBrainRepairEvent>(OnBrainRepair);
+        SubscribeLocalEvent<AdvancedOrganHealthComponent, ExaminedEvent>(OnExamine);
     }
 
     private void OnOrganInit(Entity<OrganComponent> ent, ref MapInitEvent args)
@@ -32,7 +34,31 @@ public sealed class AdvancedOrganHealthSystem : EntitySystem
 
     private void OnBodyInit(Entity<AdvancedHealthComponent> ent, ref MapInitEvent args) => RefreshBody(ent);
     private void OnInserted(Entity<AdvancedHealthComponent> ent, ref OrganInsertedIntoEvent args) => RefreshBody(ent);
-    private void OnRemoved(Entity<AdvancedHealthComponent> ent, ref OrganRemovedFromEvent args) => RefreshBody(ent);
+    private void OnRemoved(Entity<AdvancedHealthComponent> ent, ref OrganRemovedFromEvent args)
+    {
+        if (ent.Comp.HasBlood && !string.IsNullOrWhiteSpace(ent.Comp.BloodType)
+            && TryComp<AdvancedOrganHealthComponent>(args.Organ, out var health)
+            && health.DonorBloodType == null && health.GraftRecipientIdentity == null
+            && TryComp<OrganComponent>(args.Organ, out var organ) && organ.Category is { } category
+            && AdvancedOrganAnatomy.IsTransplantable(category.Id))
+        {
+            health.DonorBloodType = ent.Comp.BloodType;
+            health.DonorBodyFluid = ent.Comp.BodyFluid;
+            Dirty(args.Organ, health);
+        }
+        RefreshBody(ent);
+    }
+
+    private void OnExamine(Entity<AdvancedOrganHealthComponent> ent, ref ExaminedEvent args)
+    {
+        if (!TryComp<OrganComponent>(ent, out var organ) || organ.Body != null
+            || organ.Category is not { } category || !AdvancedOrganAnatomy.IsTransplantable(category.Id))
+            return;
+
+        args.PushText(ent.Comp.DonorBloodType is { } type && ent.Comp.DonorBodyFluid is { } fluid
+            ? Loc.GetString("organ-transplant-donor-group", ("group", BloodCompatibility.Format(fluid, type)))
+            : Loc.GetString("organ-transplant-donor-unknown"));
+    }
     private void OnBrainRepair(Entity<AdvancedHealthComponent> ent, ref AdvancedBrainRepairEvent args)
     {
         foreach (var organ in Organs(ent))
@@ -196,6 +222,7 @@ public sealed class AdvancedOrganHealthSystem : EntitySystem
         {
             organ.Comp.Integrity = 100;
             organ.Comp.SurgicallyStabilized = false;
+            organ.Comp.RejectionDelay = 0f;
             organ.Comp.Conditions.Clear();
             organ.Comp.Discovered.Clear();
             organ.Comp.ExaminedIntegrity = null;

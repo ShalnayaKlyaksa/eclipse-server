@@ -4,13 +4,22 @@ using Content.Shared._Eclipse.AdvancedHealth;
 namespace Content.Client._Eclipse.AdvancedHealth;
 
 /// <summary>Procedure coordinates are independent of window size and UI scale.</summary>
-internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType mode, float pain, bool hasTool, int maxSegments = 0)
+internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treatment, float pain, bool hasTool, int maxSegments = 0)
 {
     public static readonly Vector2 Canvas = new(640, 380);
     public static readonly Vector2 Center = new(320, 190);
-    public const int StitchCount = 4;
     public const float SegmentAngle = MathF.Tau / 8;
-    public readonly AdvancedTreatmentType Mode = mode;
+    public readonly AdvancedTreatmentType Treatment = treatment;
+    public readonly AdvancedTreatmentType Mode = treatment switch
+    {
+        AdvancedTreatmentType.SurgicalClosure or AdvancedTreatmentType.OrganImplantation => AdvancedTreatmentType.Suture,
+        AdvancedTreatmentType.BoneFixation => AdvancedTreatmentType.Splint,
+        AdvancedTreatmentType.OrganExtraction => AdvancedTreatmentType.ForeignBodyRemoval,
+        AdvancedTreatmentType.ThoracicDrain or AdvancedTreatmentType.SourceControl => AdvancedTreatmentType.InternalHemostasis,
+        AdvancedTreatmentType.OrganRepair or AdvancedTreatmentType.ChestBurnGraft => AdvancedTreatmentType.Suture,
+        _ => treatment,
+    };
+    public int StitchCount { get; } = treatment is AdvancedTreatmentType.SurgicalClosure or AdvancedTreatmentType.OrganImplantation ? 3 : 4;
     public bool IsExtraction => Mode == AdvancedTreatmentType.ForeignBodyRemoval;
     public event Action<float>? OnInjury;
     public int ExtractionMistakes { get; private set; }
@@ -35,7 +44,8 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType mode,
     public Vector2 IncisionPoint(float progress) => new(180 + 280 * progress, 190 + MathF.Sin(progress * MathF.PI) * 25);
     public Vector2 VesselPoint(int index) => new(210 + 110 * index, 180 + MathF.Sin(index * 2.1f) * 35);
     public Vector2 CurrentVessel => VesselPoint(Math.Min(2, ClampedVessels));
-    public int CompletedSegments => Math.Min(maxSegments, (int) (_wrapAngle / SegmentAngle + 0.0001f));
+    public float UnwoundBandagePercent => Math.Min(maxSegments, _wrapAngle / SegmentAngle);
+    public int CompletedSegments => Math.Min(maxSegments, (int) (UnwoundBandagePercent + 0.0001f));
     public Vector2 Cursor { get; private set; }
     public Vector2 BoneOffset { get; private set; } = new(58, -26);
     public float Tension { get; private set; }
@@ -58,9 +68,14 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType mode,
     private float _lastAngle;
     private Vector2 _itemGripOffset;
     private float _windlassTurn;
+    public float RetractionOpening { get; private set; }
+    public static Vector2 RetractorRest => Center + new Vector2(0, 47);
+    public static Vector2 RetractorStop => RetractorRest + new Vector2(0, 78);
+    public Vector2 RetractorGrip => Vector2.Lerp(RetractorRest, RetractorStop, RetractionOpening);
 
     public Vector2 ExtractionPoint(float progress) => new(320, 196 - progress * ExtractionDistance);
-    public Vector2 StitchPoint(int index, bool end) => new(224 + index * 64, (end ? 242 : 194) + MathF.Sin(index * 1.7f) * 12);
+    public Vector2 StitchPoint(int index, bool end) => new(Center.X + (index - (StitchCount - 1) / 2f) * 64,
+        (end ? 242 : 194) + MathF.Sin(index * 1.7f) * 12);
     public float WrapRadius(float angle) => 154;
 
     public void Move(Vector2 point)
@@ -121,6 +136,10 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType mode,
                 Engaged = Vector2.Distance(Cursor, Center + BoneOffset) <= 32;
                 _itemGripOffset = Center + BoneOffset - Cursor;
                 break;
+            case AdvancedTreatmentType.SurgicalRetraction:
+                Engaged = Vector2.Distance(Cursor, RetractorGrip) <= 28;
+                _itemGripOffset = RetractorGrip - Cursor;
+                break;
             case AdvancedTreatmentType.Bandage:
             case AdvancedTreatmentType.PressureBandage:
                 Engaged = Vector2.Distance(Cursor, WrapSpoolPosition) <= 64;
@@ -151,6 +170,8 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType mode,
         if (IsExtraction && Engaged && Progress >= 1)
             Complete();
         if (Mode == AdvancedTreatmentType.SurgicalAccess && Engaged && Progress >= 0.99f)
+            Complete();
+        if (Mode == AdvancedTreatmentType.SurgicalRetraction && Engaged && Progress >= 1)
             Complete();
         if (Mode == AdvancedTreatmentType.InternalHemostasis && Engaged)
         {
@@ -198,6 +219,17 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType mode,
         {
             case AdvancedTreatmentType.SurgicalAccess:
                 // The blade must actually follow the incision; holding still cannot make a cut.
+                break;
+            case AdvancedTreatmentType.SurgicalRetraction:
+                var grip = Cursor + _itemGripOffset;
+                if (!Engaged || MathF.Abs(grip.X - Center.X) > 30)
+                {
+                    RetractionOpening = Math.Max(0, RetractionOpening - dt * 4);
+                    Progress = 0;
+                    break;
+                }
+                RetractionOpening = Math.Clamp((grip.Y - RetractorRest.Y) / (RetractorStop.Y - RetractorRest.Y), 0f, 1f);
+                Progress = RetractionOpening >= 0.92f ? Math.Min(1, Progress + dt / 0.7f) : 0;
                 break;
             case AdvancedTreatmentType.InternalHemostasis:
                 if (Engaged)
@@ -281,6 +313,9 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType mode,
             case AdvancedTreatmentType.Injection:
                 UpdateSyringe(dt);
                 break;
+            case AdvancedTreatmentType.WoundCleaning:
+                UpdateIrrigation(dt);
+                break;
             default:
                 var inside = Vector2.Distance(Cursor, HoldTarget) <= 22;
                 Progress = Math.Clamp(Progress + dt * (Held && inside ? 1 / 3.6f : -0.18f), 0, 1);
@@ -295,12 +330,38 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType mode,
         if (Strain >= 1) TreatmentSlip();
     }
 
+    public const int IrrigationSpots = 4;
+    public int CleanedSpots { get; private set; }
+    public float Wetting { get; private set; }
+
+    public Vector2 IrrigationPoint(int index) => new(212 + index * 72, 190 + MathF.Sin(index * 1.2f) * 15);
+
+    private void UpdateIrrigation(float delta)
+    {
+        if (!Held || Vector2.DistanceSquared(Cursor, IrrigationPoint(CleanedSpots)) > 27 * 27)
+            return;
+
+        Wetting += delta / 0.6f;
+        if (Wetting >= 1)
+        {
+            Wetting = 0;
+            CleanedSpots++;
+        }
+
+        Progress = (CleanedSpots + Wetting) / IrrigationSpots;
+        if (CleanedSpots >= IrrigationSpots)
+            Complete();
+    }
+
     private void TreatmentSlip()
     {
         Strain = 0.25f;
         Errors = Math.Min(1, Errors + 0.15f);
-        InjuryFlash = 1;
         CancelGrip();
+        if (IsWrap)
+            return;
+
+        InjuryFlash = 1;
         OnInjury?.Invoke(0.6f);
     }
 

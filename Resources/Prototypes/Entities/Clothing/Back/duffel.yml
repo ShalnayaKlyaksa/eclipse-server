@@ -235,8 +235,8 @@
 - type: entity
   parent: ClothingBackpackDuffel
   id: ClothingBackpackDuffelHolding
-  name: duffelbag of holding
-  description: A duffelbag that opens into a localized pocket of bluespace.
+  name: solumbrite duffel bag
+  description: A duffel bag that uses a solumbrite core to open a pocket in space.
   components:
   - type: Sprite
     sprite: Clothing/Back/Duffels/holding.rsi

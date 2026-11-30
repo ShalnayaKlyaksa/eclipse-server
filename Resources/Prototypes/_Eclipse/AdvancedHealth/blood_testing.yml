@@ -5,6 +5,10 @@
   description: A dated blood sample for laboratory testing. Apply it to a blood pack for a compatibility test.
   components:
   - type: ClinicalBloodSample
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/diagnostic_tube.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/diagnostic_tube.rsi
 
 - type: entity
   parent: BaseHealingItem
@@ -13,9 +17,17 @@
   description: Apply to a donor to collect 250 ml of whole blood. Collection takes time and reduces the donor's blood volume.
   components:
   - type: Sprite
-    state: bloodpack
+    layers:
+    - state: bloodpack-empty
+    - state: bloodpack-liquid-1
+      map: ["enum.SolutionContainerLayers.Fill"]
+      visible: false
   - type: Item
     heldPrefix: bloodpack
+  - type: Appearance
+  - type: SolutionContainerVisuals
+    maxFillLevels: 5
+    fillBaseName: bloodpack-liquid-
   - type: EmptyBloodBag
 
 - type: entity

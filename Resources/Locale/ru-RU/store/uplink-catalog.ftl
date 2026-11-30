@@ -204,7 +204,7 @@ uplink-legionmov-law-desc = Диверсионный свод законов, к
 
 # Implants
 uplink-storage-implanter-name = Имплантер "Хранилище"
-uplink-storage-implanter-desc = Прячьте предметы внутри себя благодаря новой блюспейс-технологии!
+uplink-storage-implanter-desc = Солумбритовый имплант для скрытого хранения предметов.
 
 uplink-freedom-implanter-name = Имплантер "Свобода"
 uplink-freedom-implanter-desc = Сбегите от этих противных сотрудников СБ при помощи этого импланта, который можно использовать аж три раза!

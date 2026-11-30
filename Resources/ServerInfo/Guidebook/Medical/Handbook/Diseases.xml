@@ -1,0 +1,307 @@
+<Document>
+# Карточки заболеваний
+
+Найдите карточку по виду пациента, симптомам или пути заражения. В каждой карточке указан способ подтверждения. Если признаки подходят сразу нескольким заболеваниям, откройте [textlink="разбор сложных случаев" link="EclipseClinicalMedicine"]. Порядок забора и проверки пробы описан в [textlink="руководстве по анализам" link="EclipseHandbookLaboratory"].
+
+## Видоспецифические заболевания
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Имперский риносиндром | Имперцы[/bold][/color]
+
+Кашель, заложенность носа и лихорадка. Передаётся воздушно-капельным путём. Подтверждение микробиологическим анализом. Препарат выбора — виростатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Пылевая лихорадка молеев | Молеи[/bold][/color]
+
+Кашель, одышка и лихорадка. Передаётся воздушно-капельным путём. Подтверждение микробиологическим анализом. Препарат выбора — фунгистатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Каменная колика | Дворфы[/bold][/color]
+
+Боль в животе и тошнота. Незаразна. Диагноз ставят при осмотре. Препарат выбора — антифлогин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Шлаковый гастрит | Лавриты[/bold][/color]
+
+Боль в желудке, тошнота, при ухудшении рвота с кровью. Незаразен. Диагноз ставят при осмотре. Препарат выбора — антифлогин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Чешуйчатая лихорадка | Кобольды[/bold][/color]
+
+Лихорадка и боль. Передаётся с донорской кровью. Подтверждение анализом крови. Препарат выбора — бактериостатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Саурианская гемолихорадка | Саурианы[/bold][/color]
+
+Лихорадка, слабость и снижение давления. Передаётся с донорской кровью. Подтверждение анализом крови. Препарат выбора — виростатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Териантский ринит | Терианты[/bold][/color]
+
+Заложенность носа и кашель. Передаётся воздушно-капельным путём. Подтверждение микробиологическим анализом. Препарат выбора — бактериостатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Резонансная дисгликемия | Арканы[/bold][/color]
+
+Повышенная глюкоза и тошнота. Незаразна. Подтверждение анализом крови. Введите инсулиноподобный препарат и контролируйте глюкозу.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Сумеречная нейропатия | Шадоукины[/bold][/color]
+
+Боль, слабость и нарушения координации. Передаётся с донорской кровью. Подтверждение анализом крови. Препарат выбора — виростатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Микоз воздушных мешков | Авианы[/bold][/color]
+
+Кашель и одышка. Передаётся воздушно-капельным путём. Подтверждение микробиологическим анализом. Препарат выбора — фунгистатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Элирский сосудистый спазм | Элиры[/bold][/color]
+
+Боль и снижение давления. Незаразен. Диагноз ставят при осмотре. Препарат выбора — антифлогин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Гелевая лихорадка | Слаймолюди[/bold][/color]
+
+Слабость, лихорадка и тошнота. Передаётся с донорской биологической жидкостью. Подтверждение анализом крови. Препарат выбора — бактериостатин.
+</Box>
+</ColorBox>
+
+## Инфекции и воспалительные заболевания
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Космический грипп[/bold][/color]
+
+Кашель, заложенность носа, слабость и лихорадка. Передаётся воздушно-капельным путём. Подтверждение микробиологическим анализом. Наблюдайте за состоянием пациента до выздоровления.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Раневая лихорадка[/bold][/color]
+
+Боль в области раны, лихорадка и слабость после длительного загрязнения. Подтверждение микробиологическим анализом. Снимите загрязнённую повязку, очистите рану и начните лечение бактериостатином. Следите за формированием абсцесса.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Бактериальная пневмония[/bold][/color]
+
+Кашель, высокая температура и ухудшение дыхания. Подтверждение микробиологическим анализом. Препарат выбора — бактериостатин. Контролируйте риск сепсиса.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Вирусный бронхит[/bold][/color]
+
+Кашель, лихорадка и умеренное ухудшение дыхания. Передаётся воздушно-капельным путём. Подтверждение микробиологическим анализом. Проводите поддерживающее лечение и следите за дыханием.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Грибковая пневмония[/bold][/color]
+
+Кашель, лихорадка и снижение функции лёгких. Подтверждение микробиологическим анализом. Препарат выбора — фунгистатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Инфекция мягких тканей[/bold][/color]
+
+Местная боль и лихорадка. Диагноз ставят при осмотре. Препарат выбора — бактериостатин. При ухудшении ищите абсцесс.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Абсцесс[/bold][/color]
+
+Усиливающаяся местная боль и лихорадка. Диагноз ставят при осмотре. Обработайте очаг хирургически и примените бактериостатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Сепсис[/bold][/color]
+
+Лихорадка и падение давления на фоне инфекции. Подтверждение анализом крови. Примените бактериостатин и поддерживайте кровообращение.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Септический шок[/bold][/color]
+
+Выраженное падение давления и нарастающий шок. Подтверждение анализом крови. Стабилизируйте пациента и примените бактериостатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Аппендицит[/bold][/color]
+
+Боль в животе и лихорадка. Подтверждение клинической визуализацией. Обработайте очаг хирургически и примените бактериостатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Перитонит[/bold][/color]
+
+Выраженная боль в животе, лихорадка и падение давления. Подтверждение клинической визуализацией. Обработайте очаг и примените бактериостатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Пиелонефрит[/bold][/color]
+
+Лихорадка и снижение функции почек. Подтверждение анализом крови. Препарат выбора — бактериостатин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Гепатит[/bold][/color]
+
+Боль и снижение функции печени. Передаётся с донорской кровью. Подтверждение анализом крови. Проводите поддерживающее лечение до восстановления функций.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Гастроэнтерит[/bold][/color]
+
+Тошнота, рвота, боль в животе и лихорадка. Подтверждение микробиологическим анализом. Следите за питанием, запасом жидкости и динамикой симптомов.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Герпес[/bold][/color]
+
+Местная боль. Подтверждение микробиологическим анализом. Препарат выбора — виростатин.
+</Box>
+</ColorBox>
+
+## Другие клинические состояния
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Бронхоспазм[/bold][/color]
+
+Резкое ухудшение дыхания. Диагноз ставят при осмотре. Препарат выбора — бронхолин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Аллергия[/bold][/color]
+
+Заложенность носа и дискомфорт. Диагноз ставят при осмотре. Препарат выбора — гистаблок.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Анафилаксия[/bold][/color]
+
+Тяжёлое нарушение дыхания и быстрое падение давления. Диагноз ставят при осмотре. Введите адреналин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Диабет[/bold][/color]
+
+Устойчивый рост глюкозы. Подтверждение анализом крови. Введите инсулиноподобный препарат и регулярно проверяйте глюкозу.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Гипогликемия[/bold][/color]
+
+Низкая глюкоза, слабость и возможная потеря сознания. Подтверждение анализом крови. Введите раствор глюкозы и повторите измерение.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Кетоацидоз[/bold][/color]
+
+Падение давления и нарастание шока на фоне нарушения обмена. Подтверждение анализом крови. Введите инсулиноподобный препарат и контролируйте глюкозу.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Судороги[/bold][/color]
+
+Приступ и временное нарушение функции мозга. Диагноз ставят при осмотре. Препарат выбора — нейростабилин.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Пневмоторакс[/bold][/color]
+
+Ухудшение дыхания после повреждения грудной клетки. Подтверждение клинической визуализацией. Выполните дренирование.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Напряжённый пневмоторакс[/bold][/color]
+
+Тяжёлое расстройство дыхания и падение давления. Диагноз ставят при осмотре. Выполните срочное дренирование.
+</Box>
+</ColorBox>
+
+<ColorBox Color="#23221f" OutlineColor="#4d4030" Margin="4">
+<Box Orientation="Vertical" HorizontalAlignment="Stretch" Margin="8">
+[color=#e0a770][bold]Гемоторакс[/bold][/color]
+
+Одышка и падение давления после травмы груди. Подтверждение клинической визуализацией. Остановите внутреннее кровотечение и выполните дренирование.
+</Box>
+</ColorBox>
+</Document>

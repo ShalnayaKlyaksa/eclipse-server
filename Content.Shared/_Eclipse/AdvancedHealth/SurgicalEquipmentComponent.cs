@@ -25,8 +25,13 @@ public sealed partial class InstrumentSterilizationDoAfterEvent : SimpleDoAfterE
 public sealed partial class ClinicalBloodAnalyzerComponent : Component
 {
     [DataField] public float Delay = 8;
+    [DataField] public ClinicalTest Method = ClinicalTest.Blood;
     public DoAfterId? Analysis;
+    public PendingClinicalAssay? Calibration;
 }
+
+public sealed record PendingClinicalAssay(int Id, EntityUid User, EntityUid Tube, TimeSpan Expires,
+    List<ClinicalAssayChannel> Channels);
 
 [Serializable, NetSerializable]
 public sealed partial class ClinicalAnalysisDoAfterEvent : SimpleDoAfterEvent;
@@ -57,13 +62,14 @@ public sealed partial class MedicalDiagnosticReport
     [DataField] public string PatientIdentity = "";
     [DataField] public Dictionary<string, float> Readings = new();
     [DataField] public List<string> Findings = new();
+    [DataField] public List<string> DetectedConditions = new();
     [DataField] public string BloodGroup = "";
     [DataField] public string BodyFluid = "";
     [DataField] public Dictionary<string, float> Medications = new();
 }
 
 [Serializable, NetSerializable]
-public enum MedicalDiagnosticKind : byte { Blood, XRay, Ecg }
+public enum MedicalDiagnosticKind : byte { Blood, XRay, Ecg, Microbiology }
 
 [Serializable, NetSerializable]
 public sealed class MedicalDiagnosticResultEvent(MedicalDiagnosticReport report) : EntityEventArgs

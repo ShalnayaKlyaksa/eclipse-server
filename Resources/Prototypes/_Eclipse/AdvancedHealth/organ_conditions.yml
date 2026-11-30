@@ -23,3 +23,9 @@
   name: advanced-organ-malnutrition
   description: advanced-organ-malnutrition-desc
   functionMultiplier: 0.7
+
+- type: medicalCondition
+  id: AdvancedGraftRejection
+  name: organ-transplant-rejection
+  description: organ-transplant-rejection-desc
+  functionMultiplier: 0.1

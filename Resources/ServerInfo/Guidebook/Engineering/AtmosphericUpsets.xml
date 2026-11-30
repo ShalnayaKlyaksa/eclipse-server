@@ -1,22 +1,13 @@
-﻿<Document>
-  # Atmospheric Upsets
-  Atmospheric upsets are deviations from the normal atmospheric conditions that should be maintained on the station.
+<Document>
+# Аварии с воздухом
 
-  These upsets can be caused by a variety of factors, such as [textlink="fires" link="Fires"], [textlink="spacing" link="Spacing"], or other events that can quickly spread throughout the station and make the atmosphere uninhabitable for the crew.
+Для жилого отсека ориентир — около 101 кПа и 20 °C. Проверьте состав: нормальный воздух станции состоит в основном из азота и кислорода. Опасная смесь может иметь привычное давление.
 
-  For reference, the normal atmospheric conditions on the station are 101.3 kPa of pressure and 293.15 K (20°C) of temperature.
-  The standard station mix is also 78% nitrogen, 22% oxygen.
+1. Предупредите экипаж и изолируйте помещение. Открывайте пожарный шлюз только для прохода с подготовленным временным барьером.
+2. Проверьте отсек [textlink="газоанализатором" link="AtmosTools"]. Низкое давление указывает на потерю воздуха. Высокая температура или непривычный состав требуют отдельной проверки.
+3. Устраните причину и осмотрите соседние отсеки. Проверьте показания перед снятием ограждения.
 
-  ## Damage Control
-  For all atmospheric emergencies, it's important to act quickly to prevent the spread of dangerous conditions, and to contain the spread as much as possible.
-
-  Opening [textlink="firelocks" link="FireAndGasControl"] to the exposed area will often lead to you having to fix [italic]two[/italic] problems instead of one.
-
-  Be sure to use your [textlink="holofan projector" link="AtmosTools"] to prevent the spread of dangerous conditions between [textlink="firelock buffers" link="FireAndGasControl"].
-
-  <Box>
-    <GuideEntityEmbed Entity="HolofanProjector"/>
-    <GuideEntityEmbed Entity="HoloFan"/>
-  </Box>
-
+- [textlink="Разгерметизация" link="Spacing"] — найти пробоину и восстановить воздух.
+- [textlink="Пожар" link="Fires"] — локализовать горение и очистить воздух.
+- [textlink="Перепад давления" link="DeltaPressure"] — защитить стёкла при испытании и заполнении отсека.
 </Document>

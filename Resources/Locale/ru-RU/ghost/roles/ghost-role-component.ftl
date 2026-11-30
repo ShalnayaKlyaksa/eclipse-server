@@ -165,7 +165,7 @@ ghost-role-information-cerberus-name = Цербер, злой фамильяр
 ghost-role-information-cerberus-description = Слушайте своего хозяина. Сейте хаос.
 
 ghost-role-information-ert-leader-name = ИКР Лидер
-ghost-role-information-ert-leader-description = Руководите командой специалистов для решения проблем станции.
+ghost-role-information-ert-leader-description = Возглавьте отряд ИКР и помогите станции справиться с чрезвычайной ситуацией. После выполнения задачи отряд может остаться на станции.
 
 ghost-role-information-ert-chaplain-name = ИКР Священник
 ghost-role-information-ert-chaplain-description = Оказывайте помощь в разрешении моральных проблем экипажа станции.
@@ -200,9 +200,6 @@ ghost-role-information-behonker-description = Вы — антагонист, н�
 ghost-role-information-hellspawn-name = Адское отродье
 ghost-role-information-hellspawn-description = Несите смерть всем, кто не повинуется великой богине Нар'Си.
 
-ghost-role-information-Death-Squad-name = Оперативник Эскадрона смерти
-ghost-role-information-Death-Squad-description = Один из лучших агентов внутренних дел ВИШ. Ожидайте приказов от Эйдосской империи или представителя Эйдосской империи.
-ghost-role-information-Death-Squad-rules = Вы обязаны подчиняться приказам своего командира, вы фактически его [color={ role-type-familiar-color }][bold]{ role-type-familiar-name }[/bold][/color].
 
 ghost-role-information-LegionCat-name = ЛегионКот
 ghost-role-information-LegionCat-description = Вы — верный дрессированный питомец Легиона пепла с микробомбой. Служите своему хозяину до самой смерти!

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Liquid mask derived from Objects/Specific/Medical/medical.rsi bloodpack (redrawn by Ubaser), originally at https://github.com/tgstation/tgstation/blob/623290915c2292b56da11048deb62d758e1e3fb4/icons/obj/bloodpack.dmi",
+  "states": [
+    {
+      "name": "liquid"
+    }
+  ]
+}

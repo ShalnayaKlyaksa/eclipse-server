@@ -14,6 +14,9 @@ namespace Content.Client._Eclipse.AdvancedHealth;
 /// <summary>A completed examination is a snapshot; the schematic never polls the patient's live health.</summary>
 public sealed class MedicalDiagnosticReportWindow : DefaultWindow
 {
+    private const float ReferenceWidth = 110f;
+    private const float ReferenceGap = 16f;
+
     public MedicalDiagnosticReportWindow(MedicalDiagnosticReport report)
     {
         Title = Loc.GetString("diagnostic-report-title-" + report.Kind.ToString().ToLowerInvariant());
@@ -28,7 +31,7 @@ public sealed class MedicalDiagnosticReportWindow : DefaultWindow
         Contents.AddChild(root);
         root.AddChild(new Label { Text = Loc.GetString("diagnostic-report-patient", ("patient", report.PatientName)), ClipText = true });
         root.AddChild(new Label { Text = Loc.GetString("diagnostic-report-time", ("time", report.CollectedAt.ToString(@"hh\:mm\:ss"))), ClipText = true });
-        if (report.Kind != MedicalDiagnosticKind.Blood)
+        if (report.Kind is MedicalDiagnosticKind.XRay or MedicalDiagnosticKind.Ecg)
         {
             root.AddChild(new Label { Text = Loc.GetString("advanced-health-part-" + report.Slot.ToString().ToLowerInvariant()) });
             root.AddChild(report.Kind == MedicalDiagnosticKind.XRay
@@ -46,23 +49,32 @@ public sealed class MedicalDiagnosticReportWindow : DefaultWindow
             foreach (var (key, value) in report.Readings)
                 AddText(content, Loc.GetString("diagnostic-reading-" + key, ("value", ClinicalLaboratoryModel.FormatValue(value))));
         foreach (var finding in report.Findings) AddText(content, Loc.GetString(finding));
+        var prototypes = IoCManager.Resolve<IPrototypeManager>();
+        foreach (var id in report.DetectedConditions)
+            if (prototypes.TryIndex<AdvancedDiseasePrototype>(id, out var condition))
+                AddText(content, Loc.GetString("diagnostic-condition-detected", ("condition", Loc.GetString(condition.Name))));
         var close = new Button { Text = Loc.GetString("diagnostic-close") };
         close.OnPressed += _ => Close();
         root.AddChild(close);
     }
 
-    private static void AddText(BoxContainer parent, string value, Color? color = null)
+    private static RichTextLabel AddText(Control parent, string value, Color? color = null)
     {
         var text = new RichTextLabel { HorizontalExpand = true };
         var message = new FormattedMessage();
         message.AddText(value);
         text.SetMessage(message, color ?? Color.FromHex("#cccfc5"));
         parent.AddChild(text);
+        return text;
     }
 
     private static void AppendLaboratory(BoxContainer parent, MedicalDiagnosticReport report)
     {
-        AddText(parent, Loc.GetString("diagnostic-blood-group", ("group", report.BloodGroup), ("fluid", report.BodyFluid)));
+        var prototypes = IoCManager.Resolve<IPrototypeManager>();
+        var fluid = prototypes.TryIndex<ReagentPrototype>(report.BodyFluid, out var reagent)
+            ? reagent.LocalizedName
+            : report.BodyFluid;
+        AddText(parent, Loc.GetString("diagnostic-blood-group", ("group", report.BloodGroup), ("fluid", fluid)));
         foreach (var (name, markers) in ClinicalLaboratoryModel.Sections)
         {
             if (!markers.Any(report.Readings.ContainsKey)) continue;
@@ -74,23 +86,24 @@ public sealed class MedicalDiagnosticReportWindow : DefaultWindow
             foreach (var marker in markers)
             {
                 if (!report.Readings.TryGetValue(marker, out var value)) continue;
-                var row = new BoxContainer { HorizontalExpand = true, SeparationOverride = 16 };
                 var phrase = Loc.GetString("diagnostic-reading-" + marker, ("value", ClinicalLaboratoryModel.FormatValue(value)));
                 var reference = report.Readings.ContainsKey("hemoglobin")
                     ? ClinicalLaboratoryModel.FormatReference(marker, value) : null;
                 var abnormal = reference is not null && (reference.StartsWith('↓') || reference.StartsWith('↑'));
-                row.AddChild(new Label
-                {
-                    Text = phrase, HorizontalExpand = true, ClipText = true, ToolTip = phrase,
-                    FontColorOverride = abnormal ? Color.FromHex("#e4ae77") : Color.FromHex("#dddcd3"),
-                });
+                var color = abnormal ? Color.FromHex("#e4ae77") : Color.FromHex("#dddcd3");
+                var row = new Control { HorizontalExpand = true };
+                var reading = AddText(row, phrase, color);
                 if (reference != null)
+                {
+                    reading.Margin = new Thickness(0, 0, ReferenceWidth + ReferenceGap, 0);
                     row.AddChild(new Label
                     {
-                        Text = reference,
-                        FontColorOverride = abnormal ? Color.FromHex("#e4ae77") : Color.FromHex("#7e8980"), MinWidth = 110,
+                        Text = reference, SetWidth = ReferenceWidth,
+                        HorizontalAlignment = HAlignment.Right, VerticalAlignment = VAlignment.Top,
+                        FontColorOverride = abnormal ? color : Color.FromHex("#7e8980"),
                         ToolTip = Loc.GetString("diagnostic-reference"),
                     });
+                }
                 parent.AddChild(row);
             }
         }
@@ -98,7 +111,6 @@ public sealed class MedicalDiagnosticReportWindow : DefaultWindow
             return;
 
         parent.AddChild(new Label { Text = Loc.GetString("diagnostic-section-medications"), Margin = new Thickness(0,12,0,3), FontColorOverride = Color.FromHex("#b4c4b1") });
-        var prototypes = IoCManager.Resolve<IPrototypeManager>();
         foreach (var (drug, quantity) in report.Medications)
             AddText(parent, Loc.GetString("diagnostic-medication", ("drug", prototypes.Index<ReagentPrototype>(drug).LocalizedName), ("value", ClinicalLaboratoryModel.FormatValue(quantity))));
     }

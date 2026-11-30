@@ -11,6 +11,8 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Standing;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 
@@ -84,6 +86,8 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
             Assert.That(right.IsSurgicalSitePrepared, Is.False, "Changing aim during work must not retarget the procedure.");
         });
         await Use("AdvancedRegionalAnesthetic");
+        await Use("Scalpel", starts: false);
+        await Server.WaitAssertion(() => Assert.That(SEntMan.System<StandingStateSystem>().Down(patient, force: true), Is.True));
         await Use("Scalpel");
         await Server.WaitAssertion(() => Assert.That(part.IsSurgicalOpen, Is.True));
         await Use("AdvancedSurgicalClosureKit", starts: false);
@@ -125,6 +129,7 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
             var burn = new DamageSpecifier();
             burn.DamageDict["Heat"] = FixedPoint2.New(200);
             SEntMan.System<DamageableSystem>().TryChangeDamage(patient, burn, ignoreResistances: true);
+            Assert.That(SEntMan.System<StandingStateSystem>().Down(patient, force: true), Is.True);
             Assert.That(chest.IsDestroyed, Is.True);
             Assert.That(AdvancedTreatmentRules.CanGraftChestBurn(chest), Is.True);
             organBeforeGraft = chest.OrganIntegrity;
@@ -165,8 +170,9 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
         });
     }
 
-    [Test]
-    public async Task TransplantMovesAnActualOrganThroughSurgicalPreparationAndRecovery()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task TransplantMovesAnActualOrganThroughSurgicalPreparationAndRecovery(bool onTable)
     {
         var map = await Pair.CreateTestMap();
         EntityUid doctor = default, patient = default, clamp = default, donorLiver = default, oldLiver = default;
@@ -184,18 +190,35 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
         {
             doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
             patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
-            var table = SEntMan.SpawnEntity("OperatingTable", map.MapCoords);
+            var donor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
             var health = SEntMan.GetComponent<AdvancedHealthComponent>(patient);
+            health.BloodType = "AB+";
+            SEntMan.GetComponent<AdvancedHealthComponent>(donor).BloodType = "A-";
             SEntMan.GetComponent<AdvancedHealthComponent>(doctor).NeedsOxygen = false;
             health.NeedsOxygen = false;
             abdomen = health.BodyParts[BodyPartSlot.Abdomen];
             var organs = SEntMan.System<AdvancedOrganHealthSystem>();
             oldLiver = organs.Organs(patient).Single(organ => SEntMan.GetComponent<OrganComponent>(organ).Category?.Id == "Liver");
-            donorLiver = SEntMan.SpawnEntity("OrganHumanLiver", map.MapCoords);
-            organs.Damage((donorLiver, SEntMan.GetComponent<AdvancedOrganHealthComponent>(donorLiver)), 10f);
+            donorLiver = organs.Organs(donor).Single(organ => SEntMan.GetComponent<OrganComponent>(organ).Category?.Id == "Liver");
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(donor, BodyComponent.ContainerID, out var donorBody), Is.True);
+            Assert.That(containers.Remove(donorLiver, donorBody), Is.True);
+            var graft = SEntMan.GetComponent<AdvancedOrganHealthComponent>(donorLiver);
+            Assert.That(graft.DonorBloodType, Is.EqualTo("A-"));
+            organs.Damage((donorLiver, graft), 10f);
 
             SEntMan.EnsureComponent<AimTargetComponent>(doctor).SurgicalOrgan = SurgicalOrganTarget.Liver;
-            Assert.That(SEntMan.System<SharedBuckleSystem>().TryBuckle(patient, doctor, table), Is.True);
+            if (onTable)
+            {
+                var table = SEntMan.SpawnEntity("OperatingTable", map.MapCoords);
+                Assert.That(SEntMan.System<SharedBuckleSystem>().TryBuckle(patient, doctor, table), Is.True);
+            }
+            else
+                Assert.That(SEntMan.System<StandingStateSystem>().Down(patient, force: true), Is.True);
+
+            var position = SEntMan.System<SharedSurgicalPositionSystem>();
+            Assert.That(position.CanOperateOn((patient, health)), Is.True);
+            Assert.That(position.OperationDelayMultiplier(patient), Is.EqualTo(onTable ? 1f : 1.25f));
         });
 
         Task Use(string prototype) => UseTreatment(doctor, patient, map.MapCoords, BodyPartTarget.Abdomen, prototype, true, false);
@@ -204,11 +227,13 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
         await Server.WaitAssertion(() => Assert.That(abdomen.OrganTransplantPlanned, Is.True));
         await Use("AdvancedRegionalAnesthetic");
         await Use("Scalpel");
+        await Use("Retractor");
         await Server.WaitAssertion(() =>
         {
             Assert.That(abdomen.IsSurgicalOpen, Is.True);
+            Assert.That(abdomen.IsSurgicallyRetracted, Is.True);
             Assert.That(abdomen.OrganTransplantPlanned, Is.False);
-            clamp = SEntMan.SpawnEntity("AdvancedSterileHemostat", map.MapCoords);
+            clamp = SEntMan.SpawnEntity("Hemostat", map.MapCoords);
             Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, clamp), Is.True);
             SEntMan.GetComponent<AimTargetComponent>(doctor).CurrentTarget = BodyPartTarget.Abdomen;
             var interaction = new AfterInteractEvent(doctor, clamp, patient,
@@ -216,6 +241,10 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
             SEntMan.EventBus.RaiseLocalEvent(clamp, interaction);
             Assert.That(interaction.Handled, Is.True);
             Assert.That(SEntMan.GetComponent<OrganComponent>(oldLiver).Body, Is.EqualTo(patient));
+            var extraction = SEntMan.GetComponent<DoAfterComponent>(doctor).DoAfters.Values
+                .Single(action => action.Args.Event is OrganTransplantDoAfterEvent && !action.Cancelled);
+            var work = SEntMan.System<SharedAdvancedExertionSystem>().WorkDurationMultiplier(doctor, PhysicalWorkClass.Medium);
+            Assert.That(extraction.Args.Delay.TotalSeconds, Is.EqualTo(6f * 0.75f * (onTable ? 1f : 1.25f) * work).Within(0.001f));
         });
         await Pair.RunTicksSync(420);
         await Server.WaitAssertion(() =>
@@ -229,7 +258,7 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
                 Assert.That(hands.TryDrop(doctor, oldLiver), Is.True);
             SEntMan.DeleteEntity(clamp);
         });
-        await Use("AdvancedSterileHemostat");
+        await Use("Hemostat");
         await Server.WaitAssertion(() =>
         {
             var hands = SEntMan.System<SharedHandsSystem>();
@@ -251,13 +280,64 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
             var donorHealth = SEntMan.GetComponent<AdvancedOrganHealthComponent>(donorLiver);
             Assert.That(donorHealth.Integrity, Is.EqualTo(90f));
             Assert.That(donorHealth.KnownConditions.Any(condition => condition.Prototype.Id == "AdvancedOrganTrauma"), Is.True);
+            Assert.That(donorHealth.DonorBloodType, Is.EqualTo("A-"));
+            Assert.That(donorHealth.RejectionDelay, Is.Zero);
             Assert.That(abdomen.PostoperativeRecovery, Is.True);
         });
         await Use("AdvancedSurgicalClosureKit");
         await Server.WaitAssertion(() =>
         {
             Assert.That(abdomen.IsSurgicalOpen, Is.False);
+            Assert.That(abdomen.IsSurgicallyRetracted, Is.False);
             Assert.That(SEntMan.System<AdvancedOrganHealthSystem>().Function(patient, "Liver"), Is.GreaterThan(0f));
+            var containers = SEntMan.System<SharedContainerSystem>();
+            Assert.That(containers.TryGetContainer(patient, BodyComponent.ContainerID, out var body), Is.True);
+            Assert.That(containers.Remove(donorLiver, body), Is.True);
+            Assert.That(SEntMan.GetComponent<AdvancedOrganHealthComponent>(donorLiver).DonorBloodType, Is.EqualTo("A-"));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [TestCase("Blood", "AB+", "Blood", "A-", 0f)]
+    [TestCase("Blood", "O+", "Blood", "A-", 0.5f)]
+    [TestCase("Blood", "A-", "Blood", "A+", 0.5f)]
+    [TestCase("Blood", "A+", "OtherFluid", "A+", 0.7f)]
+    [TestCase("Hemolymph", "M-A", "Hemolymph", "M-O", 0f)]
+    [TestCase("Blood", "O-", null, null, 0f)]
+    public async Task GraftRiskUsesRecipientBloodCompatibility(string recipientFluid, string recipientType,
+        string donorFluid, string donorType, float expected)
+    {
+        await Server.WaitAssertion(() =>
+        {
+            var recipient = new AdvancedHealthComponent { HasBlood = true, BodyFluid = recipientFluid, BloodType = recipientType };
+            var graft = new AdvancedOrganHealthComponent { DonorBodyFluid = donorFluid, DonorBloodType = donorType };
+            Assert.That(SEntMan.System<AdvancedOrganTransplantSystem>().GetRejectionRisk(recipient, graft), Is.EqualTo(expected));
+        });
+    }
+
+    [Test]
+    public async Task GraftRejectionStartsAfterDelayAndReducesFunction()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var health = SEntMan.GetComponent<AdvancedHealthComponent>(patient);
+            var organs = SEntMan.System<AdvancedOrganHealthSystem>();
+            var graft = organs.Organs(patient).Single(organ => SEntMan.GetComponent<OrganComponent>(organ).Category?.Id == "Liver");
+            graft.Comp.GraftRecipientIdentity = health.MedicalIdentity;
+            graft.Comp.RejectionDelay = 2f;
+            var disease = SEntMan.System<AdvancedDiseaseSystem>();
+
+            disease.Advance((patient, health), 1f);
+            Assert.That(graft.Comp.KnownConditions.Any(condition => condition.Prototype.Id == "AdvancedGraftRejection"), Is.False);
+            Assert.That(graft.Comp.Function, Is.EqualTo(1f));
+            disease.Advance((patient, health), 1f);
+            Assert.That(graft.Comp.KnownConditions.Any(condition => condition.Prototype.Id == "AdvancedGraftRejection"), Is.True);
+            var onsetFunction = graft.Comp.Function;
+            disease.Advance((patient, health), 8f);
+            Assert.That(graft.Comp.Function, Is.LessThan(onsetFunction));
+            Assert.That(health.ClinicalFever, Is.GreaterThan(0));
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

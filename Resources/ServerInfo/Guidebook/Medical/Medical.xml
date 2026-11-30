@@ -1,19 +1,11 @@
 <Document>
-# Медблок
+# Медицина
 
-При поступлении пациента проверьте, дышит ли он, и остановите сильное кровотечение. Затем осмотрите раны и сверяйтесь со сканером. Внутренние повреждения, переломы и потерю крови придётся разбирать отдельно.
+[textlink="Открыть медицинский справочник" link="EclipseMedicalHandbook"]
 
-<Box>
-  <GuideEntityEmbed Entity="HandheldHealthAnalyzer"/>
-  <GuideEntityEmbed Entity="Gauze"/>
-  <GuideEntityEmbed Entity="Bloodpack"/>
-</Box>
+- [textlink="Неотложная помощь" link="EclipseHandbookEmergency"] — остановить кровь, начать СЛР, подключить капельницу.
+- [textlink="Приём пациента" link="MedicalDoctor"] — открыть медицинский чип, оценить состояние и выбрать обследование.
+- [textlink="Работа химика" link="Chemist"] — смешать реагенты, изготовить лекарство и подписать дозу.
 
-- [textlink="Травмы и первая помощь" link="EclipseTraumaCare"] — кровотечение, переломы, ожоги и обработка ран.
-- [textlink="Клиническая медицина" link="EclipseClinicalMedicine"] — симптомы, состояния и наблюдение за пациентом.
-- [textlink="Кровь и переливания" link="EclipseBloodMedicine"] — анализ группы крови, совместимость и восполнение потери.
-- [textlink="Диагностика и хирургия" link="EclipseSurgicalDiagnostics"] — обследование и подготовка к операциям.
-- [textlink="Химик" link="Chemist"] — рабочее место, раздатчик и фасовка.
-- [textlink="Медицинский синтез" link="EclipseMedicalChemistry"] — бикаридин, дермалин, дексалин и чистота партии.
-- [textlink="Клинические препараты" link="EclipseClinicalRecipes"] — рецепты прекурсоров для фармацевтической лаборатории.
+Если вы впервые работаете в медблоке, начните с приёма пациента.
 </Document>

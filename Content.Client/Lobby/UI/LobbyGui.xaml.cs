@@ -242,7 +242,7 @@ namespace Content.Client.Lobby.UI
 
             _storeItems =
             [
-                new StoreItem("КОСТЮМ ECLIPSE", "Уникальный костюм", "Косметика • Одежда", 600, StoreCurrency.Shards, "/Textures/Clothing/OuterClothing/Hardsuits/deathsquad.rsi/icon.png", "РЕКОМЕНДУЕМОЕ"),
+                new StoreItem("КОСТЮМ ECLIPSE", "Уникальный костюм", "Косметика • Одежда", 600, StoreCurrency.Shards, "/Textures/_Eclipse/Clothing/OuterClothing/Hardsuits/zero_potential.rsi/icon.png", "РЕКОМЕНДУЕМОЕ"),
                 new StoreItem("ФОРМА КАПИТАНА", "Парадный образ", "Косметика • Одежда", 1500, StoreCurrency.Merits, "/Textures/Clothing/Uniforms/Jumpsuit/captain.rsi/icon.png", "НОВОЕ"),
                 new StoreItem("РАМКА «ОРБИТА»", "Профильная рамка", "Косметика • Профиль", 750, StoreCurrency.Merits, "/Textures/Eclipse/MainMenu/news/news-update.png", "НОВОЕ"),
                 new StoreItem("ЧАСЫ ЗАТМЕНИЯ", "Лобби-украшение", "Косметика • Лобби", 250, StoreCurrency.Shards, "/Textures/Interface/VerbIcons/clock.svg.192dpi.png", "РЕДКОЕ"),

@@ -12,7 +12,7 @@ namespace Content.Server._Eclipse.Power;
 public sealed partial class NuclearReactorSystem
 {
     // Game-scale phase model: one reagent unit of water becomes this many atmos moles.
-    private const float SteamMolesPerUnit = 50;
+    internal const float SteamMolesPerUnit = 100;
     private const float PhaseTemperature = 400;
     private const float PhaseEnergyPerUnit = 250000;
 
@@ -78,7 +78,7 @@ public sealed partial class NuclearReactorSystem
         if (water.Volume > 0)
             _solutions.SetTemperature(tank, PhaseTemperature + sensibleHeat / (water.Volume.Float() * WaterHeatCapacity));
         else
-            packet.Temperature += sensibleHeat / _atmosphere.GetHeatCapacity(packet, true);
+            packet.Temperature += sensibleHeat / _atmosphere.GetHeatCapacity(packet, applyScaling: false);
         _atmosphere.Merge(steam, packet);
         return units;
     }
@@ -134,7 +134,8 @@ public sealed partial class NuclearReactorSystem
         if (packet.TotalMoles <= 0)
             return 0;
 
-        var capacity = _atmosphere.GetHeatCapacity(packet, true);
+        // This phase model accounts for vapor heat in the same units as the reactor's water and latent heat.
+        var capacity = _atmosphere.GetHeatCapacity(packet, applyScaling: false);
         var availableWork = capacity * MathF.Max(0, packet.Temperature - 310) *
                             Math.Clamp(pressureDrop / pressure, 0, 1);
         var electrical = supplier.Net is { IsConnectedNetwork: true }
@@ -162,9 +163,9 @@ public sealed partial class NuclearReactorSystem
         var coldLimit = MathF.Min(PhaseTemperature, steam.Temperature);
         var sink = MathF.Min(condenser.MaximumHeatTransfer * dt,
             capacity * MathF.Max(0, coldLimit - condensateTemperature));
+        var vaporHeatCapacity = _atmosphere.GasMolarHeatCapacities[(int) Gas.WaterVapor] * _atmosphere.HeatScale;
         var heatPerUnit = PhaseEnergyPerUnit + WaterHeatCapacity * (PhaseTemperature - condensateTemperature) +
-                          _atmosphere.GasMolarHeatCapacities[(int) Gas.WaterVapor] * SteamMolesPerUnit *
-                          (steam.Temperature - PhaseTemperature);
+                          vaporHeatCapacity * SteamMolesPerUnit * (steam.Temperature - PhaseTemperature);
         var available = MathF.Min(steam.GetMoles(Gas.WaterVapor) / SteamMolesPerUnit, water.AvailableVolume.Float());
         if (heatPerUnit > 0)
             available = MathF.Min(available, sink / heatPerUnit);

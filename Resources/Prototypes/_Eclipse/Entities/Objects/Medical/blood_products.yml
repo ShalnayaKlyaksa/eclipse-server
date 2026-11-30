@@ -8,9 +8,17 @@
   description: A pack of whole blood for transfusion. Verify the blood type before use.
   components:
   - type: Sprite
-    state: bloodpack
+    layers:
+    - &bloodPackFrame
+      state: bloodpack
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: "#ad2131"
   - type: Item
     heldPrefix: bloodpack
+  - type: Tag
+    tags:
+    - Bloodpack
   - type: BloodProduct
     productType: WholeBlood
     volume: 500
@@ -45,6 +53,12 @@
   id: EclipseBloodPackANeg
   suffix: A-
   components:
+  - type: Sprite
+    layers: &bloodPackA
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: "#bf3741"
   - type: BloodProduct
     productType: WholeBlood
     bloodGroup: A
@@ -56,6 +70,8 @@
   id: EclipseBloodPackAPos
   suffix: A+
   components:
+  - type: Sprite
+    layers: *bloodPackA
   - type: BloodProduct
     productType: WholeBlood
     bloodGroup: A
@@ -67,6 +83,12 @@
   id: EclipseBloodPackBNeg
   suffix: B-
   components:
+  - type: Sprite
+    layers: &bloodPackB
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: "#a52c50"
   - type: BloodProduct
     productType: WholeBlood
     bloodGroup: B
@@ -78,6 +100,8 @@
   id: EclipseBloodPackBPos
   suffix: B+
   components:
+  - type: Sprite
+    layers: *bloodPackB
   - type: BloodProduct
     productType: WholeBlood
     bloodGroup: B
@@ -89,6 +113,12 @@
   id: EclipseBloodPackABNeg
   suffix: AB-
   components:
+  - type: Sprite
+    layers: &bloodPackAB
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: "#941d34"
   - type: BloodProduct
     productType: WholeBlood
     bloodGroup: AB
@@ -100,6 +130,8 @@
   id: EclipseBloodPackABPos
   suffix: AB+
   components:
+  - type: Sprite
+    layers: *bloodPackAB
   - type: BloodProduct
     productType: WholeBlood
     bloodGroup: AB
@@ -115,8 +147,11 @@
   description: A universal crystalloid. Restores blood volume and pressure, but carries no oxygen and dilutes the blood.
   components:
   - type: Sprite
-    state: bloodpack
-    color: "#7fd0e0ff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: "#7fd0e0ff"
   - type: BloodProduct
     productType: Ringers
     volume: 600
@@ -128,8 +163,11 @@
   description: 0.9% sodium chloride. Restores blood volume and pressure, but carries no oxygen and dilutes the blood.
   components:
   - type: Sprite
-    state: bloodpack
-    color: "#cfe8ffff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: "#cfe8ffff"
   - type: BloodProduct
     productType: Saline
     volume: 550
@@ -142,31 +180,47 @@
   suffix: M-A
   components:
   - type: Sprite
-    color: "#a7bdc8ff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintMA "#a7bdc8"
   - type: BloodProduct
     bodyFluid: Hemolymph
     bloodType: "M-A"
-    fluidColor: "#a7bdc8"
+    fluidColor: *bloodTintMA
 
 - type: entity
   parent: EclipseHemolymphPackMA
   id: EclipseHemolymphPackMB
   suffix: M-B
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintMB "#7facac"
   - type: BloodProduct
     bodyFluid: Hemolymph
     bloodType: "M-B"
-    fluidColor: "#a7bdc8"
+    fluidColor: *bloodTintMB
 
 - type: entity
   parent: EclipseHemolymphPackMA
   id: EclipseHemolymphPackMO
   suffix: M-O
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintMO "#c0b0c9"
   - type: BloodProduct
     bodyFluid: Hemolymph
     bloodType: "M-O"
-    fluidColor: "#a7bdc8"
+    fluidColor: *bloodTintMO
 
 - type: entity
   parent: EclipseBloodProductBase
@@ -174,31 +228,47 @@
   suffix: D-I
   components:
   - type: Sprite
-    color: "#650000ff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintDI "#650000"
   - type: BloodProduct
     bodyFluid: DenseBlood
     bloodType: "D-I"
-    fluidColor: "#650000"
+    fluidColor: *bloodTintDI
 
 - type: entity
   parent: EclipseDenseBloodPackDI
   id: EclipseDenseBloodPackDII
   suffix: D-II
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintDII "#8a2024"
   - type: BloodProduct
     bodyFluid: DenseBlood
     bloodType: "D-II"
-    fluidColor: "#650000"
+    fluidColor: *bloodTintDII
 
 - type: entity
   parent: EclipseDenseBloodPackDI
   id: EclipseDenseBloodPackDIII
   suffix: D-III
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintDIII "#5b1939"
   - type: BloodProduct
     bodyFluid: DenseBlood
     bloodType: "D-III"
-    fluidColor: "#650000"
+    fluidColor: *bloodTintDIII
 
 - type: entity
   parent: EclipseBloodProductBase
@@ -206,31 +276,47 @@
   suffix: L-Ash
   components:
   - type: Sprite
-    color: "#340000ff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintLAsh "#340000"
   - type: BloodProduct
     bodyFluid: Thermoblood
     bloodType: "L-Ash"
-    fluidColor: "#340000"
+    fluidColor: *bloodTintLAsh
 
 - type: entity
   parent: EclipseThermobloodPackAsh
   id: EclipseThermobloodPackEmber
   suffix: L-Ember
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintLEmber "#641d00"
   - type: BloodProduct
     bodyFluid: Thermoblood
     bloodType: "L-Ember"
-    fluidColor: "#641d00"
+    fluidColor: *bloodTintLEmber
 
 - type: entity
   parent: EclipseThermobloodPackAsh
   id: EclipseThermobloodPackSlag
   suffix: L-Slag
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintLSlag "#2a0d0d"
   - type: BloodProduct
     bodyFluid: Thermoblood
     bloodType: "L-Slag"
-    fluidColor: "#2a0d0d"
+    fluidColor: *bloodTintLSlag
 
 - type: entity
   parent: EclipseBloodProductBase
@@ -238,61 +324,143 @@
   suffix: K-A
   components:
   - type: Sprite
-    color: "#174f20ff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintKA "#174f20"
   - type: BloodProduct
     bodyFluid: ReptileBlood
     bloodType: "K-A"
-    fluidColor: "#174f20"
+    fluidColor: *bloodTintKA
 
 - type: entity
   parent: EclipseReptileBloodPackKA
   id: EclipseReptileBloodPackKB
   suffix: K-B
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintKB "#2a7456"
   - type: BloodProduct
     bodyFluid: ReptileBlood
     bloodType: "K-B"
-    fluidColor: "#174f20"
+    fluidColor: *bloodTintKB
 
 - type: entity
   parent: EclipseReptileBloodPackKA
   id: EclipseReptileBloodPackKO
   suffix: K-O
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintKO "#47672b"
   - type: BloodProduct
     bodyFluid: ReptileBlood
     bloodType: "K-O"
-    fluidColor: "#174f20"
+    fluidColor: *bloodTintKO
 
 - type: entity
-  parent: EclipseReptileBloodPackKA
+  parent: EclipseBloodProductBase
   id: EclipseReptileBloodPackSA
+  suffix: SK-A
+  components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintSKA "#3f5f21"
+  - type: BloodProduct
+    bodyFluid: ReptileBlood
+    bloodType: "SK-A"
+    fluidColor: *bloodTintSKA
+
+- type: entity
+  parent: EclipseReptileBloodPackSA
+  id: EclipseReptileBloodPackSB
+  suffix: SK-B
+  components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintSKB "#656b30"
+  - type: BloodProduct
+    bodyFluid: ReptileBlood
+    bloodType: "SK-B"
+    fluidColor: *bloodTintSKB
+
+- type: entity
+  parent: EclipseReptileBloodPackSA
+  id: EclipseReptileBloodPackSO
+  suffix: SK-O
+  components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintSKO "#738542"
+  - type: BloodProduct
+    bodyFluid: ReptileBlood
+    bloodType: "SK-O"
+    fluidColor: *bloodTintSKO
+
+- type: entity
+  parent: EclipseBloodProductBase
+  id: EclipseShadowkinBloodPackSA
   suffix: S-A
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintSA "#24152f"
   - type: BloodProduct
-    bodyFluid: ReptileBlood
+    bodyFluid: Blood
     bloodType: "S-A"
-    fluidColor: "#3f5f21"
+    fluidColor: *bloodTintSA
 
 - type: entity
-  parent: EclipseReptileBloodPackKA
-  id: EclipseReptileBloodPackSB
+  parent: EclipseShadowkinBloodPackSA
+  id: EclipseShadowkinBloodPackSB
   suffix: S-B
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintSB "#4a244b"
   - type: BloodProduct
-    bodyFluid: ReptileBlood
+    bodyFluid: Blood
     bloodType: "S-B"
-    fluidColor: "#3f5f21"
+    fluidColor: *bloodTintSB
 
 - type: entity
-  parent: EclipseReptileBloodPackKA
-  id: EclipseReptileBloodPackSO
+  parent: EclipseShadowkinBloodPackSA
+  id: EclipseShadowkinBloodPackSO
   suffix: S-O
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintSO "#2c3159"
   - type: BloodProduct
-    bodyFluid: ReptileBlood
+    bodyFluid: Blood
     bloodType: "S-O"
-    fluidColor: "#3f5f21"
+    fluidColor: *bloodTintSO
 
 - type: entity
   parent: EclipseBloodProductBase
@@ -300,31 +468,47 @@
   suffix: T-A
   components:
   - type: Sprite
-    color: "#d05a18ff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintTA "#d05a18"
   - type: BloodProduct
     bodyFluid: Blood
     bloodType: "T-A"
-    fluidColor: "#d05a18"
+    fluidColor: *bloodTintTA
 
 - type: entity
   parent: EclipseTherianBloodPackTA
   id: EclipseTherianBloodPackTB
   suffix: T-B
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintTB "#a94024"
   - type: BloodProduct
     bodyFluid: Blood
     bloodType: "T-B"
-    fluidColor: "#d05a18"
+    fluidColor: *bloodTintTB
 
 - type: entity
   parent: EclipseTherianBloodPackTA
   id: EclipseTherianBloodPackTO
   suffix: T-O
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintTO "#e67932"
   - type: BloodProduct
     bodyFluid: Blood
     bloodType: "T-O"
-    fluidColor: "#d05a18"
+    fluidColor: *bloodTintTO
 
 - type: entity
   parent: EclipseBloodProductBase
@@ -332,31 +516,47 @@
   suffix: A-Spark
   components:
   - type: Sprite
-    color: "#4b174fff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintASpark "#4b174f"
   - type: BloodProduct
     bodyFluid: Ichor
     bloodType: "A-Spark"
-    fluidColor: "#4b174f"
+    fluidColor: *bloodTintASpark
 
 - type: entity
   parent: EclipseIchorPackSpark
   id: EclipseIchorPackAsh
   suffix: A-Ash
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintAAsh "#2a0d0d"
   - type: BloodProduct
     bodyFluid: Ichor
     bloodType: "A-Ash"
-    fluidColor: "#2a0d0d"
+    fluidColor: *bloodTintAAsh
 
 - type: entity
   parent: EclipseIchorPackSpark
   id: EclipseIchorPackVoid
   suffix: A-Void
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintAVoid "#1c1028"
   - type: BloodProduct
     bodyFluid: Ichor
     bloodType: "A-Void"
-    fluidColor: "#1c1028"
+    fluidColor: *bloodTintAVoid
 
 - type: entity
   parent: EclipseBloodProductBase
@@ -364,31 +564,47 @@
   suffix: V-A
   components:
   - type: Sprite
-    color: "#d88418ff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintVA "#d88418"
   - type: BloodProduct
     bodyFluid: LightBlood
     bloodType: "V-A"
-    fluidColor: "#d88418"
+    fluidColor: *bloodTintVA
 
 - type: entity
   parent: EclipseLightBloodPackVA
   id: EclipseLightBloodPackVB
   suffix: V-B
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintVB "#edb44c"
   - type: BloodProduct
     bodyFluid: LightBlood
     bloodType: "V-B"
-    fluidColor: "#d88418"
+    fluidColor: *bloodTintVB
 
 - type: entity
   parent: EclipseLightBloodPackVA
   id: EclipseLightBloodPackVO
   suffix: V-O
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintVO "#a87724"
   - type: BloodProduct
     bodyFluid: LightBlood
     bloodType: "V-O"
-    fluidColor: "#d88418"
+    fluidColor: *bloodTintVO
 
 - type: entity
   parent: EclipseBloodProductBase
@@ -396,31 +612,47 @@
   suffix: E-Light
   components:
   - type: Sprite
-    color: "#c9a7a7ff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintELight "#c9a7a7"
   - type: BloodProduct
     bodyFluid: RefinedBlood
     bloodType: "E-Light"
-    fluidColor: "#c9a7a7"
+    fluidColor: *bloodTintELight
 
 - type: entity
   parent: EclipseRefinedBloodPackLight
   id: EclipseRefinedBloodPackShade
   suffix: E-Shade
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintEShade "#958080"
   - type: BloodProduct
     bodyFluid: RefinedBlood
     bloodType: "E-Shade"
-    fluidColor: "#958080"
+    fluidColor: *bloodTintEShade
 
 - type: entity
   parent: EclipseRefinedBloodPackLight
   id: EclipseRefinedBloodPackLineage
   suffix: E-Lineage
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintELineage "#ba9a82"
   - type: BloodProduct
     bodyFluid: RefinedBlood
     bloodType: "E-Lineage"
-    fluidColor: "#c9a7a7"
+    fluidColor: *bloodTintELineage
 
 - type: entity
   parent: EclipseBloodProductBase
@@ -428,11 +660,15 @@
   suffix: P-Neutral
   components:
   - type: Sprite
-    color: "#70d5ffff"
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintPNeutral "#70d5ff"
   - type: BloodProduct
     bodyFluid: Plasma
     bloodType: "P-Neutral"
-    fluidColor: "#70d5ff"
+    fluidColor: *bloodTintPNeutral
     oxygenCarryFactor: 0.65
 
 - type: entity
@@ -440,10 +676,16 @@
   id: EclipsePlasmaPackCryo
   suffix: P-Cryo
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintPCryo "#9ee8ff"
   - type: BloodProduct
     bodyFluid: Plasma
     bloodType: "P-Cryo"
-    fluidColor: "#9ee8ff"
+    fluidColor: *bloodTintPCryo
     oxygenCarryFactor: 1
 
 - type: entity
@@ -451,10 +693,16 @@
   id: EclipsePlasmaPackElectro
   suffix: P-Electro
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintPElectro "#e7b72d"
   - type: BloodProduct
     bodyFluid: Plasma
     bloodType: "P-Electro"
-    fluidColor: "#e7b72d"
+    fluidColor: *bloodTintPElectro
     oxygenCarryFactor: 1
 
 - type: entity
@@ -462,10 +710,16 @@
   id: EclipsePlasmaPackAcid
   suffix: P-Acid
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintPAcid "#4fbf4f"
   - type: BloodProduct
     bodyFluid: Plasma
     bloodType: "P-Acid"
-    fluidColor: "#4fbf4f"
+    fluidColor: *bloodTintPAcid
     oxygenCarryFactor: 1
 
 - type: entity
@@ -473,8 +727,14 @@
   id: EclipsePlasmaPackNeuro
   suffix: P-Neuro
   components:
+  - type: Sprite
+    layers:
+    - *bloodPackFrame
+    - sprite: _Eclipse/Objects/Medical/bloodpack_liquid.rsi
+      state: liquid
+      color: &bloodTintPNeuro "#a35dce"
   - type: BloodProduct
     bodyFluid: Plasma
     bloodType: "P-Neuro"
-    fluidColor: "#a35dce"
+    fluidColor: *bloodTintPNeuro
     oxygenCarryFactor: 1

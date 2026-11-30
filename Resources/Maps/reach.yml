@@ -2226,7 +2226,7 @@ entities:
       accessListsOriginal: []
     - type: DeviceLinkSink
       invokeCounter: 1
-- proto: BluespaceBeaker
+- proto: LargeBeaker
   entities:
   - uid: 93
     components:

@@ -891,7 +891,7 @@
   parent: PosterBase
   id: PosterLegitEnlist
   name: "Enlist"
-  description: "Enlist in the VISH Deathsquadron reserves today!"
+  description: "Enlist in the Imperial Response Corps reserves today!"
   components:
   - type: Sprite
     state: poster29_legit

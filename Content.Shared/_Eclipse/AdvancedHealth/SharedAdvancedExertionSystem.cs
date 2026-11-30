@@ -1,5 +1,7 @@
 using Content.Shared.Alert;
+using Content.Shared.Bed.Components;
 using Content.Shared.Bed.Sleep;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mobs;
@@ -7,6 +9,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Standing;
 using Robust.Shared.GameStates;
 using Robust.Shared.Network;
 using Robust.Shared.Physics.Components;
@@ -26,6 +29,7 @@ public sealed class SharedAdvancedExertionSystem : EntitySystem
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly SharedMedicalConditionSystem _functions = default!;
     [Dependency] private readonly AlertsSystem _alerts = default!;
+    [Dependency] private StandingStateSystem _standing = default!;
     private float _accumulator;
 
     public override void Initialize()
@@ -191,10 +195,20 @@ public sealed class SharedAdvancedExertionSystem : EntitySystem
             ent.Comp.Reserve -= ((nutrition.FoodDepleted ? 0.12f : 0) + (nutrition.WaterDepleted ? 0.2f : 0)
                 + nutrition.Malnutrition * 0.1f + nutrition.DehydrationStrain * 0.15f) * seconds;
         if (!working && ent.Comp.RecoveryDelay <= 0)
-            ent.Comp.Reserve += (sleeping ? ent.Comp.RestRecovery * 1.5f : moving
-                ? ent.Comp.WalkingRecovery * (ent.Comp.CalmWalking ? 1.3f : 1f) : ent.Comp.RestRecovery)
+        {
+            var recoveryRate = ent.Comp.RestRecovery;
+            if (sleeping)
+                recoveryRate *= 3f;
+            else if (moving)
+                recoveryRate = ent.Comp.WalkingRecovery * (ent.Comp.CalmWalking ? 1.3f : 1f);
+            else if (_standing.IsDown(ent.Owner))
+                recoveryRate *= TryComp<BuckleComponent>(ent, out var buckle) && HasComp<HealOnBuckleComponent>(buckle.BuckledTo)
+                    ? 2f : 1.5f;
+
+            ent.Comp.Reserve += recoveryRate
                 * (1 - Math.Clamp(ent.Comp.SleepDebt / 100f, 0, 1) * 0.45f) * nutritionRecovery
                 * (1 + (food?.Recovery ?? 0) * 0.25f) * recoverySeconds * (1 - running);
+        }
         ent.Comp.Reserve = Math.Clamp(ent.Comp.Reserve, 0, ent.Comp.ReserveCapacity);
         ent.Comp.RecoveryLoad = Math.Clamp(ent.Comp.RecoveryLoad + (targetEffort > 0.2f
             ? targetEffort * 0.05f : -0.06f) * seconds, 0, 1);

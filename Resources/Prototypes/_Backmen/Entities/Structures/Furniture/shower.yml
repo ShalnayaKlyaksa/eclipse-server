@@ -1,7 +1,7 @@
 - type: entity
   id: Shower
   name: shower
-  description: A shower, complete with bluespace water.
+  description: A shower for washing off grime after a long shift.
   placement:
     mode: SnapgridCenter
     snap:

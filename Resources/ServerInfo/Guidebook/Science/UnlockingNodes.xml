@@ -1,48 +1,26 @@
 <Document>
-  # Unlocking Nodes
-  <Box>
-    <GuideEntityEmbed Entity="ComplexXenoArtifact" Caption=""/>
-    <GuideEntityEmbed Entity="ComplexXenoArtifactItem" Caption=""/>
-  </Box>
+# Открытие узлов артефакта
 
-  To activate and unlock nodes on an artifact, you should:
-  - Check a node on the [bold]Analysis Console[/bold] to check its triggers and effects.
-  - Perform the [bold]triggers[/bold] listed in the console. Some require direct interaction with the artifact, while others may only need the correct environment or a specific action performed nearby.
-  - Once a trigger is successfully performed, the artifact will respond with the message: [italic]"It begins to shift in strange ways..."[/italic]. The [bold]Node Scanner[/bold] will then indicate which specific nodes are being triggered.
+<GuideEntityEmbed Entity="NodeScanner"/>
 
-  Artifacts enter an unlocking state after the first trigger is met. During this state, any remaining triggers must be completed. The unlocking window initially lasts a few seconds and resets each time a new trigger is activated. This window grows longer with each additional node unlocked, giving more time to complete further triggers.
+## Подготовить попытку
 
-  Once all required triggers are completed successfully, the artifact will trigger it's effect and a popup will appear saying: [italic]"It slows down, visibly changed."[/italic], and the node will appear as [bold][color=plum]Active[/color][/bold] on the Console.
+1. Откройте [textlink="аналитическую консоль" link="AnalysisConsole"] и выберите узел, который хотите открыть. Проверьте, какие узлы ведут к нему, и выпишите их стимуляторы.
+2. Примените сканер узлов к артефакту. Он покажет состояние артефакта и номера узлов, на которые подействовали ваши действия.
+3. Выполните стимуляторы целевого узла и предшествующих ему узлов. После первого совпадения артефакт начнёт меняться. Успейте выполнить остальные действия, пока он резонирует. Каждый новый стимулятор продлевает попытку.
 
-  If an artifact fails to activate, it will stop resonating and display the message: [italic]"It slows down before uneventfully stopping."[/italic] After this, it enters a cooldown period before it can be activated again.
+Порядок стимуляторов может быть любым. Лучше начинать с действия, которое относится только к нужной цепочке. Лишний сработавший узел может сорвать попытку.
 
-  The order of trigger activation [bold]does not matter[/bold] for individual nodes. [italic]However[/italic], some triggers affect multiple nodes. As a rule of thumb, start with a trigger that is unique to the node you want to unlock. Activating a trigger for a different node during this phase prevents the target node from unlocking until the artifact’s cooldown ends.
+## Проверить результат
 
-  <GuideReagentEmbed Reagent="Artifexium"/>
+Если попытка удалась, артефакт изменится, эффект нового узла сработает, а на схеме узел станет активным. Если артефакт остановился без изменений, дождитесь окончания паузы. Сканер подскажет, когда можно начинать снова.
 
-  ## Active Nodes
-  Once unlocked, a node is considered active. Only the highest unlocked nodes in a tree’s layer are activatable, lower nodes in the same tree cannot be triggered anymore once a higher node has been activated.
+Артифексиум может заменить один недостающий стимулятор, если остальные выполнены. [bold]Ручная активация[/bold] запускает эффекты всех активных узлов и расходует их прочность. В каждой ветке остаются активны открытые узлы, у которых нет открытых продолжений. В разных ветках эффекты могут сработать одновременно.
 
-  Artifacts often have multiple trees. Layer precedence applies within each tree, but different trees operate independently. This means nodes in different trees can be activated simultaneously as long as they are the highest unlocked nodes in their respective trees.
+<GuideReagentEmbed Reagent="Artifexium"/>
+<GuideReagentEmbed Reagent="ArtifactGlue"/>
 
-  [bold]Manual activation triggers all unlocked nodes at once and consumes durability.[/bold]
+## Что может вызвать реакцию
 
-  <GuideReagentEmbed Reagent="ArtifactGlue"/>
-
-  ## Triggers
-  Examples include:
-  - Examining the artifact
-  - Playing an instrument
-  - Damaging or throwing it
-  - Exposing it to gases (plasma, tritium, etc.)
-  - Changing pressure or temperature
-  - Using tools (screwdriver, multitool, crowbar, wrench)
-  - Splashing reagents (blood, water, ammonia, etc.)
-  - Killing something nearby
-
-  ## Effects
-  Effects can be:
-  - [color=green]Harmless:[/color] producing plants, animals, or junk
-  - [color=#00ccff]Helpful:[/color] charging batteries, creating instruments or money
-  - [color=red]Hazardous:[/color] anomalies, radiation, explosions, hostile fauna
+В консоли встречаются осмотр, игра на инструменте, бросок, удар, изменение газа, температуры или давления, применение инструмента и попадание реагента. Некоторые стимуляторы действуют рядом с артефактом. Эффекты бывают разными, от зарядки батарей до появления аномалий и враждебных существ. Работайте на подготовленной площадке.
 </Document>

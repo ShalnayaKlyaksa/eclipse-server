@@ -11,7 +11,8 @@ public sealed partial class AdvancedDiseaseSystem
 {
     [Dependency] private readonly VomitSystem _vomit = default!;
 
-    private ClinicalSymptoms AdvanceOrganSymptoms(Entity<AdvancedHealthComponent> body, float seconds)
+    private ClinicalSymptoms AdvanceOrganSymptoms(Entity<AdvancedHealthComponent> body, float seconds,
+        float diseaseNausea = 0, float diseaseBleeding = 0)
     {
         var kidneys = _organs.Function(body, "Kidneys", excludeNutritionalDeficits: true);
         var liver = _organs.Function(body, "Liver", excludeNutritionalDeficits: true);
@@ -29,7 +30,8 @@ public sealed partial class AdvancedDiseaseSystem
         var nausea = Math.Max(Math.Max(1 - stomach, (1 - intestines) * 0.8f),
             Math.Max(body.Comp.ToxinLoad / 100, Math.Max(0, 0.6f - liver)));
         var gastrointestinalBleeding = HasGastrointestinalBleeding(body);
-        var gastricBlood = AdvanceGastricBlood(body, gastrointestinalBleeding, seconds);
+        var gastricBlood = AdvanceGastricBlood(body, gastrointestinalBleeding, diseaseBleeding, seconds);
+        nausea = Math.Max(nausea, diseaseNausea);
         if (gastrointestinalBleeding) nausea = Math.Max(nausea, 0.8f);
         if (nausea < 0.25f && !HasComp<AdvancedDiseaseComponent>(body)) return ClinicalSymptoms.None;
         var state = EnsureComp<AdvancedDiseaseComponent>(body);
@@ -42,7 +44,7 @@ public sealed partial class AdvancedDiseaseSystem
         {
             state.NauseaExposure = 0;
             // Empty-stomach retching must not keep producing liquid or charging resource loss.
-            var expelled = _vomit.Vomit(body.Owner, thirstAdded: -12, hungerAdded: -8);
+            var expelled = _vomit.Vomit(body.Owner, thirstAdded: -12, hungerAdded: -8, bloody: gastricBlood);
             state.VomitCooldown = expelled ? 90 : 180;
             state.VomitSymptomsRemaining = expelled ? 10 : 0;
             state.VomitWasBloody = expelled && gastricBlood;
@@ -61,16 +63,20 @@ public sealed partial class AdvancedDiseaseSystem
             && (_organs.Function(body, "Stomach", excludeNutritionalDeficits: true) < 0.8f
                 || _organs.Function(body, "Intestines", excludeNutritionalDeficits: true) < 0.8f);
 
-    private bool AdvanceGastricBlood(Entity<AdvancedHealthComponent> body, bool bleeding, float seconds)
+    private bool AdvanceGastricBlood(Entity<AdvancedHealthComponent> body, bool bleeding, float diseaseBleeding, float seconds)
     {
         if (!TryComp<BloodstreamComponent>(body, out var stream)) return false;
         var reference = new Solution(stream.BloodReferenceSolution.Contents);
         if (reference.Volume <= 0) return false;
         // Internal wound loss is already charged by physiology in ml. Convert that actual loss
         // to reagent units and hold it in the stomach, rather than inventing blood on vomiting.
-        var loss = bleeding ? Math.Min(body.Comp.BloodVolume,
+        var woundLoss = bleeding ? Math.Min(body.Comp.BloodVolume,
             body.Comp.BodyParts[BodyPartSlot.Abdomen].Wounds.Sum(wound => Math.Max(0, wound.InternalBleedingRate)) * seconds) : 0;
-        var volume = loss / Math.Max(1, body.Comp.MaxBloodVolume) * reference.Volume.Float();
+        var diseaseLoss = body.Comp.HasBlood ? Math.Min(Math.Max(0, body.Comp.BloodVolume - woundLoss), diseaseBleeding * seconds) : 0;
+        var volumePerMl = reference.Volume.Float() / Math.Max(1, body.Comp.MaxBloodVolume);
+        var woundVolume = woundLoss * volumePerMl;
+        var volume = woundVolume + diseaseLoss * volumePerMl;
+        var stored = 0f;
         var bloody = false;
         foreach (var organ in _organs.Organs(body))
         {
@@ -81,10 +87,19 @@ public sealed partial class AdvancedDiseaseSystem
             {
                 var blood = new Solution(reference.Contents);
                 blood.ScaleSolution(added / blood.Volume.Float());
-                _solutions.TryAddSolution(entity.Value, blood);
-                volume -= added;
+                if (_solutions.TryAddSolution(entity.Value, blood))
+                {
+                    var transferred = blood.Volume.Float();
+                    volume = Math.Max(0, volume - transferred);
+                    stored += transferred;
+                }
             }
             bloody |= contents.Contents.Any(reagent => reference.ContainsPrototype(reagent.Reagent.Prototype));
+        }
+        if (stored > woundVolume)
+        {
+            body.Comp.BloodVolume = Math.Max(0, body.Comp.BloodVolume - (stored - woundVolume) / volumePerMl);
+            Dirty(body);
         }
         return bloody;
     }

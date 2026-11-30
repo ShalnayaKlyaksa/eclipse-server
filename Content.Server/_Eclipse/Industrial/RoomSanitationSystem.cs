@@ -19,6 +19,8 @@ public sealed class RoomSanitationSystem : EntitySystem
     [Dependency] private readonly AtmosphereSystem _atmos = default!;
     private float _elapsed;
     private readonly Dictionary<(EntityUid, Vector2i), (int Grade, float Cleanliness)> _rooms = new();
+    private readonly HashSet<(EntityUid, Vector2i)> _spills = new();
+    private const float CleanBaseline = 65f;
 
     public override void Initialize()
     {
@@ -27,10 +29,16 @@ public sealed class RoomSanitationSystem : EntitySystem
     }
 
     private void OnExamine(Entity<CleanroomControllerComponent> ent, ref ExaminedEvent args)
-        => args.PushMarkup(Loc.GetString("industrial-cleanroom-reading", ("grade", ent.Comp.Grade), ("cleanliness", (int) ent.Comp.Cleanliness)));
+    {
+        var reading = GetReading(ent);
+        args.PushMarkup(Loc.GetString("industrial-cleanroom-reading", ("grade", reading.Grade), ("cleanliness", (int) reading.Cleanliness)));
+    }
 
     private void OnReading(Entity<RoomSanitationComponent> ent, ref ExaminedEvent args)
-        => args.PushMarkup(Loc.GetString("industrial-cleanroom-reading", ("grade", ent.Comp.Grade), ("cleanliness", (int) ent.Comp.Cleanliness)));
+    {
+        if (ent.Comp.ReportOnExamine && !HasComp<CleanroomControllerComponent>(ent))
+            args.PushMarkup(Loc.GetString("industrial-cleanroom-reading", ("grade", ent.Comp.Grade), ("cleanliness", (int) ent.Comp.Cleanliness)));
+    }
 
     public override void Update(float frameTime)
     {
@@ -40,6 +48,14 @@ public sealed class RoomSanitationSystem : EntitySystem
         var step = MathF.Min(_elapsed, 4f);
         _elapsed = 0;
         _rooms.Clear();
+        _spills.Clear();
+        var puddles = EntityQueryEnumerator<PuddleComponent, TransformComponent>();
+        while (puddles.MoveNext(out var puddle, out _, out var puddleXform))
+        {
+            if (puddleXform.GridUid is { } gridUid && TryComp<MapGridComponent>(gridUid, out var grid))
+                _spills.Add((gridUid, _map.TileIndicesFor(gridUid, grid, _transform.GetMapCoordinates(puddle))));
+        }
+
         var controllers = EntityQueryEnumerator<CleanroomControllerComponent, TransformComponent>();
         while (controllers.MoveNext(out var uid, out var controller, out var xform))
         {
@@ -51,44 +67,63 @@ public sealed class RoomSanitationSystem : EntitySystem
             }
             var origin = _map.TileIndicesFor(gridUid, grid, _transform.GetMapCoordinates(uid));
             var enclosed = TryGetRoom(gridUid, grid, origin, controller.MaximumTiles, out var tiles);
-            var air = _atmos.GetContainingMixture(uid);
-            var breathable = air != null && air.Pressure >= 60 && air.Pressure <= 140 &&
-                air.Temperature >= 285 && air.Temperature <= 305 &&
-                air.GetMoles(Gas.Plasma) < 0.01f && air.GetMoles(Gas.Tritium) < 0.01f;
-            var dirty = false;
-            var puddles = EntityQueryEnumerator<PuddleComponent, TransformComponent>();
-            while (puddles.MoveNext(out var puddle, out _, out var puddleXform))
-            {
-                if (puddleXform.GridUid == gridUid && tiles.Contains(_map.TileIndicesFor(gridUid, grid, _transform.GetMapCoordinates(puddle))))
-                {
-                    dirty = true;
-                    break;
-                }
-            }
+            var canPurify = enclosed && HasSafeAir(uid) && !HasSpills(gridUid, tiles);
             controller.Cleanliness = Math.Clamp(controller.Cleanliness + step *
-                (enclosed && breathable && !dirty ? controller.PurificationPerSecond : -8f), 0, 100);
-            if (!enclosed || !breathable || dirty)
+                (canPurify ? controller.PurificationPerSecond : -8f), 0, 100);
+            if (!canPurify)
                 continue;
             var grade = controller.Cleanliness >= (controller.Grade >= 2 ? 95 : 80) ? controller.Grade : 0;
+            var cleanliness = Math.Max(CleanBaseline, controller.Cleanliness);
             foreach (var tile in tiles)
             {
                 var key = (gridUid, tile);
-                if (!_rooms.TryGetValue(key, out var old) || grade > old.Grade || grade == old.Grade && controller.Cleanliness > old.Cleanliness)
-                    _rooms[key] = (grade, controller.Cleanliness);
+                if (!_rooms.TryGetValue(key, out var old) || grade > old.Grade || grade == old.Grade && cleanliness > old.Cleanliness)
+                    _rooms[key] = (grade, cleanliness);
             }
         }
         var readings = EntityQueryEnumerator<RoomSanitationComponent, TransformComponent>();
         while (readings.MoveNext(out var uid, out var reading, out var xform))
         {
-            var value = xform.GridUid is { } gridUid && TryComp<MapGridComponent>(gridUid, out var grid) &&
-                _rooms.TryGetValue((gridUid, _map.TileIndicesFor(gridUid, grid, _transform.GetMapCoordinates(uid))), out var measured)
-                    ? measured : (Grade: 0, Cleanliness: 0f);
+            var value = GetReading(uid, xform);
             if (reading.Grade == value.Grade && MathF.Abs(reading.Cleanliness - value.Cleanliness) < 0.1f)
                 continue;
             reading.Grade = value.Grade;
             reading.Cleanliness = value.Cleanliness;
             Dirty(uid, reading);
+            var changed = new RoomSanitationChangedEvent();
+            RaiseLocalEvent(uid, ref changed);
         }
+    }
+
+    /// <summary>Gets the current room reading shared by medical and industrial equipment.</summary>
+    public (int Grade, float Cleanliness) GetReading(EntityUid uid, TransformComponent? xform = null)
+    {
+        if (!Resolve(uid, ref xform, false) || xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
+            return default;
+
+        var origin = _map.TileIndicesFor(gridUid, grid, _transform.GetMapCoordinates(uid));
+        if (_rooms.TryGetValue((gridUid, origin), out var reading))
+            return reading;
+
+        var enclosed = TryGetRoom(gridUid, grid, origin, 256, out var tiles);
+        reading = (0, !enclosed ? 0f : !HasSafeAir(uid) ? 10f : HasSpills(gridUid, tiles) ? 25f : CleanBaseline);
+        foreach (var tile in tiles)
+            _rooms.TryAdd((gridUid, tile), reading);
+        _rooms.TryAdd((gridUid, origin), reading);
+        return reading;
+    }
+
+    private bool HasSafeAir(EntityUid uid)
+        => _atmos.GetContainingMixture(uid, ignoreExposed: true) is { } air && air.Pressure >= 60 && air.Pressure <= 140
+            && air.Temperature >= 285 && air.Temperature <= 305
+            && air.GetMoles(Gas.Plasma) < 0.01f && air.GetMoles(Gas.Tritium) < 0.01f;
+
+    private bool HasSpills(EntityUid grid, HashSet<Vector2i> tiles)
+    {
+        foreach (var tile in tiles)
+            if (_spills.Contains((grid, tile)))
+                return true;
+        return false;
     }
 
     public bool TryGetRoom(EntityUid uid, MapGridComponent grid, Vector2i origin, int maximum, out HashSet<Vector2i> tiles)

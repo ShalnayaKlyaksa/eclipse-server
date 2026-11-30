@@ -1,0 +1,137 @@
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconZeroShift
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: zero_shift }
+  jobName: job-name-zero-shift
+
+- type: playTimeTracker
+  id: JobImperialLimit
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconImperialLimit
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: ipk }
+  jobName: imperial-response-limit
+
+- type: job
+  id: ImperialLimit
+  name: imperial-response-limit
+  description: imperial-response-limit-desc
+  playTimeTracker: JobImperialLimit
+  startingGear: ImperialLimitGear
+  icon: JobIconImperialLimit
+  setPreference: false
+  canBeAntag: false
+  supervisors: job-supervisors-centcom
+  accessGroups: [ AllAccess ]
+  access: [ CentralCommand ]
+
+- type: entity
+  id: SpawnImperialLimit
+  name: Imperial Limit Contingent operative
+  suffix: Imperial Response
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: ipk
+  - type: RandomHumanoidSpawner
+    settings: ImperialLimitOperator
+
+- type: playTimeTracker
+  id: JobImperialHelios
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconImperialHelios
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: helios }
+  jobName: imperial-response-helios
+
+- type: job
+  id: ImperialHelios
+  name: imperial-response-helios
+  description: imperial-response-helios-desc
+  playTimeTracker: JobImperialHelios
+  startingGear: ImperialHeliosGear
+  icon: JobIconImperialHelios
+  setPreference: false
+  canBeAntag: false
+  supervisors: job-supervisors-centcom
+  accessGroups: [ AllAccess ]
+  access: [ CentralCommand ]
+
+- type: entity
+  id: SpawnImperialHelios
+  name: Helios operative
+  suffix: Imperial Response
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: helios
+  - type: RandomHumanoidSpawner
+    settings: ImperialHeliosOperator
+
+- type: playTimeTracker
+  id: JobImperialAvalon
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconImperialAvalon
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: avalon }
+  jobName: imperial-response-avalon
+
+- type: job
+  id: ImperialAvalon
+  name: imperial-response-avalon
+  description: imperial-response-avalon-desc
+  playTimeTracker: JobImperialAvalon
+  startingGear: ImperialAvalonGear
+  icon: JobIconImperialAvalon
+  setPreference: false
+  canBeAntag: false
+  supervisors: job-supervisors-centcom
+  accessGroups: [ AllAccess ]
+  access: [ CentralCommand ]
+
+- type: entity
+  id: SpawnImperialAvalon
+  name: Avalon operative
+  suffix: Imperial Response
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: avalon
+  - type: RandomHumanoidSpawner
+    settings: ImperialAvalonOperator
+
+- type: playTimeTracker
+  id: JobImperialNetos
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconImperialNetos
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: netos }
+  jobName: imperial-response-netos
+
+- type: job
+  id: ImperialNetos
+  name: imperial-response-netos
+  description: imperial-response-netos-desc
+  playTimeTracker: JobImperialNetos
+  startingGear: ImperialNetosGear
+  icon: JobIconImperialNetos
+  setPreference: false
+  canBeAntag: false
+  supervisors: job-supervisors-centcom
+  accessGroups: [ AllAccess ]
+  access: [ CentralCommand ]
+
+- type: entity
+  id: SpawnImperialNetos
+  name: Netos operative
+  suffix: Imperial Response
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: netos
+  - type: RandomHumanoidSpawner
+    settings: ImperialNetosOperator

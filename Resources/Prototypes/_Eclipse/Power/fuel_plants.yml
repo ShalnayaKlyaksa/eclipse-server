@@ -2,7 +2,7 @@
 - type: entity
   abstract: true
   id: BaseEclipseFuelPlant
-  parent: PortableGeneratorSwitchableBase
+  parent: PortableGeneratorLocalBase
   components:
   - type: Sprite
     layers:
@@ -18,15 +18,11 @@
     supplyRampTolerance: 10000000000
   - type: PowerPlant
   - type: NodeContainer
-    # Node maps replace the parent map; keep both electrical outputs in every override.
+    # Keep the local electrical output alongside the cooling pipes.
     nodes:
-      output_hv:
+      output:
         !type:CableDeviceNode
-        nodeGroupID: HVPower
-      output_mv:
-        !type:CableDeviceNode
-        nodeGroupID: MVPower
-        enabled: false
+        nodeGroupID: Apc
       coolant_in:
         !type:PipeNode
         nodeGroupID: Pipe
@@ -53,6 +49,7 @@
   id: IndustrialCoalGenerator
   parent: BaseEclipseFuelPlant
   name: coal generator
+  description: Burns coal to supply a local low-voltage circuit. Requires ventilation and cooling in sustained use.
   components:
   - type: FuelGenerator
     minTargetPower: 2400
@@ -89,6 +86,7 @@
   id: IndustrialLiquidFuelGenerator
   parent: BaseEclipseFuelPlant
   name: liquid fuel generator
+  description: Supplies a local low-voltage circuit with welding fuel, ethanol or biofuel.
   components:
   - type: FuelGenerator
     minTargetPower: 10000
@@ -135,6 +133,7 @@
   id: IndustrialGasGenerator
   parent: BaseEclipseFuelPlant
   name: gas fuel generator
+  description: Burns plasma and oxygen to supply a local low-voltage circuit.
   components:
   - type: FuelGenerator
     minTargetPower: 16000
@@ -150,15 +149,11 @@
 
   - type: GasFuelGeneratorAdapter
   - type: NodeContainer
-    # Gas and coolant ports must not replace the electrical output nodes.
+    # Keep the local electrical output alongside the gas and coolant ports.
     nodes:
-      output_hv:
+      output:
         !type:CableDeviceNode
-        nodeGroupID: HVPower
-      output_mv:
-        !type:CableDeviceNode
-        nodeGroupID: MVPower
-        enabled: false
+        nodeGroupID: Apc
       coolant_in:
         !type:PipeNode
         nodeGroupID: Pipe
@@ -193,6 +188,7 @@
   id: IndustrialFuelCellGenerator
   parent: BaseEclipseFuelPlant
   name: reagent fuel cell
+  description: Uses hydrogen and oxygen to supply a local low-voltage circuit and produces water.
   components:
   - type: FuelGenerator
     minTargetPower: 1600
@@ -243,6 +239,7 @@
   id: IndustrialGeothermalGenerator
   parent: BaseEclipseFuelPlant
   name: geothermal generator
+  description: Draws heat from a geothermal deposit to supply a local low-voltage circuit.
   components:
   - type: FuelGenerator
     minTargetPower: 6000

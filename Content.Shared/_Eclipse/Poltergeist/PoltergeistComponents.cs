@@ -18,6 +18,7 @@ public sealed partial class PoltergeistComponent : Component
     [ViewVariables] public EntityUid? Host;
     [ViewVariables] public EntityUid? Mind;
     [ViewVariables] public TimeSpan PossessAfter;
+    public TimeSpan NextNudge;
     [ViewVariables] public List<EntityUid> Actions = new();
     // Only components installed by possession are removed when the original object is restored.
     public List<Type> AddedComponents = new();
@@ -42,11 +43,16 @@ public sealed partial class PoltergeistDetectorComponent : Component
 
 public sealed partial class PoltergeistPossessActionEvent : EntityTargetActionEvent;
 public sealed partial class PoltergeistLeaveActionEvent : InstantActionEvent;
-public sealed partial class PoltergeistMoveActionEvent : WorldTargetActionEvent;
 public sealed partial class PoltergeistThrowActionEvent : WorldTargetActionEvent;
 public sealed partial class PoltergeistRotateActionEvent : InstantActionEvent;
 public sealed partial class PoltergeistKnockActionEvent : InstantActionEvent;
 public sealed partial class PoltergeistUseActionEvent : InstantActionEvent;
+
+[Serializable, NetSerializable]
+public enum PoltergeistVisuals : byte
+{
+    Possessed,
+}
 
 [Serializable, NetSerializable]
 public sealed partial class PoltergeistExorciseDoAfterEvent : SimpleDoAfterEvent;

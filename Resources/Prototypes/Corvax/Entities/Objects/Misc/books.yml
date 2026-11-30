@@ -14,7 +14,7 @@
   parent: BookLoreBase
   id: BookExpensiveCrystal
   name: Кристаллы особой ценности
-  description: Данная книга рассказывает о материалах, которые в обиходе было принято называть Блюспейс и Редспейс кристаллами.
+  description: О свойствах солумбрита и редспейс-кристаллов.
   components:
     - type: Sprite
       layers:
@@ -314,8 +314,8 @@
 - type: entity
   parent: BookLoreBase
   id: BookBSS
-  name: Суть Блюспейс-Скачков
-  description: Объяснение механизма Блюспейс скачков, что позволяют нашим космическим кораблям преодалевать немыслимые рассстояния за крохотное время.
+  name: Солумбритовые прыжки
+  description: О том, как экспериментальный солумбритовый двигатель сокращает путь корабля.
   components:
     - type: Sprite
       layers:
@@ -338,7 +338,7 @@
 - type: entity
   parent: BookLoreBase
   id: BookMBS1
-  name: Блюспейс-маяки (ч.1)
+  name: Солумбритовые маяки (ч.1)
   description: Как развивалась БС-технология дальних полётов? Как понять куда ты попадёшь? Об это рассказвается в данной книге.
   components:
     - type: Sprite
@@ -350,7 +350,7 @@
 - type: entity
   parent: BookLoreBase
   id: BookMBS2
-  name: Блюспейс-маяки (ч.2)
+  name: Солумбритовые маяки (ч.2)
   description: Как развивалась БС-технология дальних полётов? Как понять куда ты попадёшь? Об это рассказвается в данной книге.
   components:
     - type: Sprite

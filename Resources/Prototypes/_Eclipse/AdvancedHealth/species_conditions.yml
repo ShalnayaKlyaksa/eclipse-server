@@ -1,0 +1,195 @@
+- type: advancedDisease
+  id: ImperialRhinosyndrome
+  name: clinical-imperial-rhinosyndrome
+  description: clinical-imperial-rhinosyndrome-desc
+  requiredSpecies: Imperial
+  requiredOrgan: Lungs
+  cause: Viral
+  diagnostic: Microbiology
+  sampleOnly: true
+  airborne: true
+  treatment: Antiviral
+  signs: [ Cough, Rhinitis ]
+  fever: 1.8
+  progression: 0.003
+  naturalRecovery: 0.0005
+
+- type: advancedDisease
+  id: MoleiDustFever
+  name: clinical-molei-dust-fever
+  description: clinical-molei-dust-fever-desc
+  requiredSpecies: Molei
+  requiredOrgan: Lungs
+  cause: Fungal
+  diagnostic: Microbiology
+  sampleOnly: true
+  airborne: true
+  treatment: Antifungal
+  signs: [ Cough ]
+  fever: 2.6
+  lungImpairment: 0.65
+  progression: 0.003
+  naturalRecovery: 0.0002
+
+- type: advancedDisease
+  id: DwarfStoneColic
+  name: clinical-dwarf-stone-colic
+  description: clinical-dwarf-stone-colic-desc
+  requiredSpecies: Dwarf
+  region: Abdomen
+  cause: Inflammatory
+  treatment: AntiInflammatory
+  signs: [ Pain ]
+  nausea: 1.2
+  painPerSecond: 0.6
+  progression: 0.0012
+  naturalRecovery: 0.0003
+
+- type: advancedDisease
+  id: LavriteSlagGastritis
+  name: clinical-lavrite-slag-gastritis
+  description: clinical-lavrite-slag-gastritis-desc
+  requiredSpecies: Lavrite
+  requiredOrgan: Stomach
+  region: Abdomen
+  cause: Inflammatory
+  treatment: AntiInflammatory
+  signs: [ Pain ]
+  nausea: 2
+  gastricBleeding: 2.5
+  painPerSecond: 0.55
+  progression: 0.0015
+  naturalRecovery: 0.0002
+
+- type: advancedDisease
+  id: KoboldScaleFever
+  name: clinical-kobold-scale-fever
+  description: clinical-kobold-scale-fever-desc
+  requiredSpecies: Kobold
+  cause: Bacterial
+  diagnostic: Blood
+  sampleOnly: true
+  bloodborne: true
+  treatment: Antibiotic
+  signs: [ Pain ]
+  fever: 3.5
+  painPerSecond: 0.4
+  progression: 0.0035
+  naturalRecovery: 0.0002
+
+- type: advancedDisease
+  id: SaurianHemofever
+  name: clinical-saurian-hemofever
+  description: clinical-saurian-hemofever-desc
+  requiredSpecies: Saurian
+  cause: Viral
+  diagnostic: Blood
+  sampleOnly: true
+  bloodborne: true
+  treatment: Antiviral
+  signs: [ Weakness ]
+  fever: 2.2
+  pressureLoss: 0.65
+  speedModifier: 0.84
+  progression: 0.0035
+  naturalRecovery: 0.0002
+
+- type: advancedDisease
+  id: TherianRhinitis
+  name: clinical-therian-rhinitis
+  description: clinical-therian-rhinitis-desc
+  requiredSpecies: Therian
+  requiredOrgan: Lungs
+  cause: Bacterial
+  diagnostic: Microbiology
+  sampleOnly: true
+  airborne: true
+  treatment: Antibiotic
+  signs: [ Rhinitis, Cough ]
+  lungImpairment: 0.28
+  progression: 0.0025
+  naturalRecovery: 0.0003
+
+- type: advancedDisease
+  id: ArkaneResonantDysglycemia
+  name: clinical-arkane-resonant-dysglycemia
+  description: clinical-arkane-resonant-dysglycemia-desc
+  requiredSpecies: Arkane
+  cause: Metabolic
+  diagnostic: Blood
+  sampleOnly: true
+  treatment: Insulin
+  nausea: 1.15
+  glucoseRise: 0.16
+  progression: 0.0012
+  naturalRecovery: 0.0002
+
+- type: advancedDisease
+  id: ShadowkinTwilightNeuropathy
+  name: clinical-shadowkin-twilight-neuropathy
+  description: clinical-shadowkin-twilight-neuropathy-desc
+  requiredSpecies: Shadowkin
+  region: Head
+  cause: Viral
+  diagnostic: Blood
+  sampleOnly: true
+  bloodborne: true
+  treatment: Antiviral
+  signs: [ Weakness, Pain ]
+  painPerSecond: 0.65
+  speedModifier: 0.82
+  rangedSpread: 5
+  progression: 0.003
+  naturalRecovery: 0.0002
+
+- type: advancedDisease
+  id: AvianAirSacMycosis
+  name: clinical-avian-air-sac-mycosis
+  description: clinical-avian-air-sac-mycosis-desc
+  requiredSpecies: Avian
+  requiredOrgan: Lungs
+  cause: Fungal
+  diagnostic: Microbiology
+  sampleOnly: true
+  airborne: true
+  treatment: Antifungal
+  signs: [ Cough ]
+  lungImpairment: 0.75
+  organImpairment: 0.3
+  progression: 0.003
+  naturalRecovery: 0.00025
+
+- type: advancedDisease
+  id: ElirVascularSpasm
+  name: clinical-elir-vascular-spasm
+  description: clinical-elir-vascular-spasm-desc
+  requiredSpecies: Elir
+  cause: Inflammatory
+  treatment: AntiInflammatory
+  signs: [ Pain ]
+  painPerSecond: 0.45
+  pressureLoss: 0.8
+  progression: 0.0012
+  naturalRecovery: 0.0003
+
+- type: advancedDisease
+  id: SlimefolkGelFever
+  name: clinical-slimefolk-gel-fever
+  description: clinical-slimefolk-gel-fever-desc
+  requiredSpecies: Slimefolk
+  cause: Bacterial
+  diagnostic: Blood
+  sampleOnly: true
+  bloodborne: true
+  treatment: Antibiotic
+  signs: [ Weakness ]
+  nausea: 1.4
+  fever: 2.2
+  speedModifier: 0.78
+  progression: 0.003
+  naturalRecovery: 0.0002
+
+- type: speechVerb
+  id: ClinicalNasalVoice
+  name: clinical-nasal-voice
+  speechVerbStrings: [ clinical-nasal-voice-verb ]

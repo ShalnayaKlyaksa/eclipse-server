@@ -2,6 +2,7 @@
   id: Science
   name: guide-entry-science
   text: "/ServerInfo/Guidebook/Science/Science.xml"
+  openArticleFromCatalog: true
   children:
   - EclipseResearchTerminal
   - Technologies
@@ -24,6 +25,7 @@
   id: AnomalousResearch
   name: guide-entry-anomalous-research
   text: "/ServerInfo/Guidebook/Science/AnomalousResearch.xml"
+  openArticleFromCatalog: true
   children:
   - APE
   - ScannersAndVessels
@@ -42,6 +44,7 @@
   id: Xenoarchaeology
   name: guide-entry-xenoarchaeology
   text: "/ServerInfo/Guidebook/Science/Xenoarchaeology.xml"
+  openArticleFromCatalog: true
   children:
     - AnalysisConsole
     - XenoarchaeologyUnlockingNodes
@@ -60,6 +63,7 @@
   id: Robotics
   name: guide-entry-robotics
   text: "/ServerInfo/Guidebook/Science/Robotics.xml"
+  openArticleFromCatalog: true
   children:
   - Cyborgs
 

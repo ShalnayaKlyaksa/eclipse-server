@@ -31,10 +31,13 @@ using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
+using Robust.Shared.Input;
+using Robust.Shared.Input.Binding;
 using Robust.Shared.Map;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Eclipse.Poltergeist;
@@ -45,6 +48,7 @@ public sealed class PoltergeistSystem : EntitySystem
     [Dependency] private readonly SharedActionsSystem _actions = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly SharedEyeSystem _eye = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
     [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly SharedPhysicsSystem _physics = default!;
@@ -62,17 +66,20 @@ public sealed class PoltergeistSystem : EntitySystem
 
     private static readonly string[] ActionPrototypes =
     [
-        "ActionPoltergeistPossess", "ActionPoltergeistLeave", "ActionPoltergeistMove",
+        "ActionPoltergeistPossess", "ActionPoltergeistLeave",
         "ActionPoltergeistRotate", "ActionPoltergeistKnock", "ActionPoltergeistUse", "ActionPoltergeistThrow",
     ];
 
     public override void Initialize()
     {
+        CommandBinds.Builder
+            .BindBefore(EngineKeyFunctions.Use, new PointerInputCmdHandler(OnWorldClick), typeof(SharedInteractionSystem))
+            .Register<PoltergeistSystem>();
+
         SubscribeLocalEvent<PoltergeistComponent, MapInitEvent>(OnInit);
         SubscribeLocalEvent<PoltergeistComponent, EntityTerminatingEvent>(OnSpiritTerminating, before: [typeof(MindSystem)]);
         SubscribeLocalEvent<PoltergeistComponent, PoltergeistPossessActionEvent>(OnPossess);
         SubscribeLocalEvent<PoltergeistComponent, PoltergeistLeaveActionEvent>(OnLeave);
-        SubscribeLocalEvent<PoltergeistComponent, PoltergeistMoveActionEvent>(OnMove);
         SubscribeLocalEvent<PoltergeistComponent, PoltergeistThrowActionEvent>(OnThrow);
         SubscribeLocalEvent<PoltergeistComponent, PoltergeistRotateActionEvent>(OnRotate);
         SubscribeLocalEvent<PoltergeistComponent, PoltergeistKnockActionEvent>(OnKnock);
@@ -88,6 +95,11 @@ public sealed class PoltergeistSystem : EntitySystem
         SubscribeLocalEvent<PoltergeistDetectorComponent, AfterInteractEvent>(OnSeal);
     }
 
+    public override void Shutdown()
+    {
+        CommandBinds.Unregister<PoltergeistSystem>();
+    }
+
     private void OnInit(Entity<PoltergeistComponent> ent, ref MapInitEvent args)
     {
         foreach (var prototype in ActionPrototypes)
@@ -95,6 +107,27 @@ public sealed class PoltergeistSystem : EntitySystem
             if (_actions.AddAction(ent, prototype) is { } action)
                 ent.Comp.Actions.Add(action);
         }
+        RefreshActions(ent);
+    }
+
+    private void RefreshActions(Entity<PoltergeistComponent> ent)
+    {
+        foreach (var action in ent.Comp.Actions)
+        {
+            var enabled = _actions.GetEvent(action) switch
+            {
+                PoltergeistPossessActionEvent => true,
+                PoltergeistUseActionEvent => ent.Comp.Host is { } host && HasMechanism(host),
+                _ => ent.Comp.Host != null,
+            };
+            _actions.SetEnabled(action, enabled);
+        }
+    }
+
+    private bool HasMechanism(EntityUid host)
+    {
+        return HasComp<EntityStorageComponent>(host) || HasComp<HandheldLightComponent>(host)
+            || HasComp<PoweredLightComponent>(host) || HasComp<RadioMicrophoneComponent>(host);
     }
 
     private void OnPossess(Entity<PoltergeistComponent> ent, ref PoltergeistPossessActionEvent args)
@@ -136,6 +169,8 @@ public sealed class PoltergeistSystem : EntitySystem
         Leave(ent);
         ent.Comp.Energy -= 10;
         ent.Comp.Host = target;
+        ent.Comp.NextNudge = default;
+        _appearance.SetData(ent, PoltergeistVisuals.Possessed, true);
         _blocker.UpdateCanMove(ent);
         _physics.SetLinearVelocity(ent, Vector2.Zero);
         ent.Comp.Mind = mind;
@@ -150,6 +185,7 @@ public sealed class PoltergeistSystem : EntitySystem
         AddTemporary<ActionsComponent>(ent, target);
         foreach (var action in ent.Comp.Actions)
             _actions.AddActionDirect(target, action);
+        RefreshActions(ent);
         _transform.SetCoordinates(ent, Transform(target).Coordinates);
         ent.Comp.Transferring = true;
         _mind.TransferTo(mind, target);
@@ -176,10 +212,12 @@ public sealed class PoltergeistSystem : EntitySystem
         _blocker.UpdateCanMove(ent);
         if (Exists(host))
             _transform.SetCoordinates(ent, _transform.GetMoverCoordinates(host));
-        foreach (var action in ent.Comp.Actions)
+        if (!TerminatingOrDeleted(ent))
         {
-            if (!TerminatingOrDeleted(ent))
+            _appearance.SetData(ent, PoltergeistVisuals.Possessed, false);
+            foreach (var action in ent.Comp.Actions)
                 _actions.AddActionDirect(ent.Owner, action);
+            RefreshActions(ent);
         }
 
         // A mind moved away by an administrator or a different system must not be stolen back.
@@ -216,16 +254,29 @@ public sealed class PoltergeistSystem : EntitySystem
 
     private bool TrySpend(Entity<PoltergeistComponent> ent, EntityUid performer, float cost)
     {
+        if (!CanSpend(ent, performer, cost))
+            return false;
+        Spend(ent, cost);
+        return true;
+    }
+
+    private bool CanSpend(Entity<PoltergeistComponent> ent, EntityUid performer, float cost)
+    {
         if (!IsController(ent, performer) || ent.Comp.Host == null)
             return false;
         if (IsSealed(ent))
             return Failure(performer, "poltergeist-blocked-sealed");
         if (ent.Comp.Energy < cost)
             return Failure(performer, "poltergeist-no-energy");
-        ent.Comp.Energy -= cost;
-        if (TryComp<PoltergeistPossessedComponent>(ent.Comp.Host, out var host))
-            host.RevealedUntil = _timing.CurTime + TimeSpan.FromSeconds(5);
         return true;
+    }
+
+    private void Spend(Entity<PoltergeistComponent> ent, float cost)
+    {
+        ent.Comp.Energy -= cost;
+        var revealUntil = _timing.CurTime + TimeSpan.FromSeconds(5);
+        if (TryComp<PoltergeistPossessedComponent>(ent.Comp.Host, out var host) && host.RevealedUntil < revealUntil)
+            host.RevealedUntil = revealUntil;
     }
 
     private bool Failure(EntityUid user, string message)
@@ -234,30 +285,61 @@ public sealed class PoltergeistSystem : EntitySystem
         return false;
     }
 
-    private bool CanMoveHost(Entity<PoltergeistComponent> ent, float massLimit, out EntityUid host)
+    private bool CanMoveHost(EntityUid host, float massLimit)
     {
-        host = ent.Comp.Host ?? EntityUid.Invalid;
-        return Exists(host) && !Transform(host).Anchored
+        return !TerminatingOrDeleted(host) && !Transform(host).Anchored
             && !_containers.IsEntityOrParentInContainer(host)
             && TryComp<PhysicsComponent>(host, out var physics) && physics.BodyType == BodyType.Dynamic
             && physics.Mass <= massLimit;
     }
 
-    private void OnMove(Entity<PoltergeistComponent> ent, ref PoltergeistMoveActionEvent args)
+    private bool OnWorldClick(ICommonSession? session, EntityCoordinates coords, EntityUid _)
     {
-        if (args.Handled || !CanMoveHost(ent, ent.Comp.MaxMoveMass, out var host)
-            || !_interaction.InRangeUnobstructed(host, args.Target, range: 1.5f)
-            || !TrySpend(ent, args.Performer, 2))
-            return;
-        _throwing.TryThrow(host, args.Target, 2, user: host, pushbackRatio: 0, recoil: false, animated: false, playSound: false, doSpin: false);
-        args.Handled = true;
+        if (session?.AttachedEntity is not { } host || !TryComp<PoltergeistPossessedComponent>(host, out var possessed))
+            return false;
+
+        if (!TryComp<PoltergeistComponent>(possessed.Spirit, out var spirit) || spirit.Host != host
+            || _timing.CurTime < spirit.NextNudge || !coords.IsValid(EntityManager))
+            return true;
+
+        var origin = _transform.GetMapCoordinates(host);
+        var target = _transform.ToMapCoordinates(coords);
+        var delta = target.Position - origin.Position;
+        var length = delta.Length();
+        if (origin.MapId != target.MapId || !float.IsFinite(length) || length < 0.05f)
+            return true;
+
+        spirit.NextNudge = _timing.CurTime + TimeSpan.FromSeconds(0.35);
+        var ent = (possessed.Spirit, spirit);
+        if (!CanSpend(ent, host, 2) || HasComp<ThrownItemComponent>(host))
+            return true;
+        if (!CanMoveHost(host, spirit.MaxMoveMass))
+        {
+            Failure(host, "poltergeist-cannot-move");
+            return true;
+        }
+
+        // Use ordinary ground physics so the object slides without entering the thrown state.
+        var velocity = delta * (MathF.Min(length * 8f, 4f) / length);
+        if (_physics.SetLinearVelocity(host, velocity))
+            Spend(ent, 2);
+        return true;
     }
 
     private void OnThrow(Entity<PoltergeistComponent> ent, ref PoltergeistThrowActionEvent args)
     {
-        if (args.Handled || !CanMoveHost(ent, ent.Comp.MaxThrowMass, out var host)
-            || !_interaction.InRangeUnobstructed(host, args.Target, range: 5)
-            || !TrySpend(ent, args.Performer, 25))
+        if (args.Handled || !IsController(ent, args.Performer) || ent.Comp.Host is not { } host)
+            return;
+        if (!CanMoveHost(host, ent.Comp.MaxThrowMass))
+        {
+            Failure(host, "poltergeist-cannot-throw");
+            return;
+        }
+        var origin = _transform.GetMapCoordinates(host);
+        var target = _transform.ToMapCoordinates(args.Target);
+        if (Vector2.DistanceSquared(origin.Position, target.Position) < 0.0025f
+            || !_interaction.InRangeUnobstructed(host, target, range: 5, popup: true)
+            || !TrySpend(ent, host, 25))
             return;
         _throwing.TryThrow(host, args.Target, 7, user: host, pushbackRatio: 0, recoil: false);
         args.Handled = true;
@@ -265,7 +347,14 @@ public sealed class PoltergeistSystem : EntitySystem
 
     private void OnRotate(Entity<PoltergeistComponent> ent, ref PoltergeistRotateActionEvent args)
     {
-        if (args.Handled || !CanMoveHost(ent, ent.Comp.MaxMoveMass, out var host) || !TrySpend(ent, args.Performer, 1))
+        if (args.Handled || !IsController(ent, args.Performer) || ent.Comp.Host is not { } host)
+            return;
+        if (!CanMoveHost(host, ent.Comp.MaxMoveMass) || Transform(host).NoLocalRotation)
+        {
+            Failure(host, "poltergeist-cannot-rotate");
+            return;
+        }
+        if (!TrySpend(ent, host, 1))
             return;
         _transform.SetLocalRotation(host, Transform(host).LocalRotation + Angle.FromDegrees(90));
         args.Handled = true;
@@ -282,25 +371,38 @@ public sealed class PoltergeistSystem : EntitySystem
 
     private void OnUse(Entity<PoltergeistComponent> ent, ref PoltergeistUseActionEvent args)
     {
-        if (args.Handled || ent.Comp.Host is not { } host
-            || !(HasComp<EntityStorageComponent>(host) || HasComp<HandheldLightComponent>(host)
-                || HasComp<PoweredLightComponent>(host) || HasComp<RadioMicrophoneComponent>(host))
-            || !TrySpend(ent, args.Performer, 5))
+        if (args.Handled || ent.Comp.Host is not { } host || !HasMechanism(host)
+            || !CanSpend(ent, args.Performer, 5))
             return;
+        args.Handled = true;
         if (TryComp<EntityStorageComponent>(host, out var storage))
-            _storage.ToggleOpen(host, host, storage);
+        {
+            var changed = storage.Open ? _storage.TryCloseStorage(host, host) : _storage.TryOpenStorage(host, host);
+            if (!changed)
+            {
+                Failure(host, "poltergeist-mechanism-blocked");
+                return;
+            }
+        }
         else if (TryComp<HandheldLightComponent>(host, out var light))
         {
-            if (light.Activated)
-                _handheldLight.TurnOff((host, light));
-            else
-                _handheldLight.TurnOn(host, (host, light));
+            var changed = light.Activated ? _handheldLight.TurnOff((host, light)) : _handheldLight.TurnOn(host, (host, light));
+            if (!changed)
+                return;
         }
         else if (HasComp<PoweredLightComponent>(host))
             _poweredLight.ToggleLight(host);
-        else
-            _radio.ToggleRadioMicrophone(host, host);
-        args.Handled = true;
+        else if (TryComp<RadioMicrophoneComponent>(host, out var microphone))
+        {
+            var enabled = microphone.Enabled;
+            _radio.ToggleRadioMicrophone(host, host, component: microphone);
+            if (microphone.Enabled == enabled)
+            {
+                Failure(host, "poltergeist-mechanism-blocked");
+                return;
+            }
+        }
+        Spend(ent, 5);
     }
 
     private void OnScan(Entity<PoltergeistDetectorComponent> ent, ref UseInHandEvent args)

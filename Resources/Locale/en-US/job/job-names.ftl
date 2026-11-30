@@ -15,7 +15,6 @@ job-name-chemist = Chemist
 job-name-clown = Clown
 job-name-cluwne = Cluwne
 job-name-cmo = Chief Medical Officer
-job-name-deathsquad = Death Squad
 job-name-detective = Detective
 job-name-doctor = Medical Doctor
 job-name-engineer = Station Engineer

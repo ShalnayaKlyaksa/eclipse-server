@@ -1,8 +1,8 @@
 - type: entity
   id: CargoTelepad
   parent: [ BaseMachinePowered, ConstructibleMachine ]
-  name: cargo telepad
-  description: Beam in the pizzas and dig in.
+  name: solumbrite cargo telepad
+  description: An experimental platform that uses solumbrite to teleport cargo.
   components:
   - type: InteractionOutline
   - type: Physics

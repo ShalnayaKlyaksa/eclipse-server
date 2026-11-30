@@ -103505,7 +103505,7 @@ entities:
       rot: 1.3788101090755203 rad
       pos: 55.475758,56.6203
       parent: 41871
-- proto: BluespaceBeaker
+- proto: LargeBeaker
   entities:
   - uid: 42017
     components:
@@ -223703,7 +223703,7 @@ entities:
       rot: -0.6457718232379019 rad
       pos: 34.132744,70.68666
       parent: 41871
-- proto: OreBagOfHolding
+- proto: OreBag
   entities:
   - uid: 43998
     components:
@@ -243805,7 +243805,7 @@ entities:
   - uid: 26919
     components:
     - type: MetaData
-      desc: Осколок кристалла, переливающегося разными цветами. Он странно теплится у вас в руках. Интересно, что будет если его сжать?
+      desc: Осколок кристалла, переливающегося разными цветами. Он странно теплится у вас в руках.
       name: осколок редспейс кристалла
     - type: Transform
       rot: -1.5707963267948966 rad
@@ -243819,14 +243819,6 @@ entities:
       slope: 1
     - type: RgbLightController
       cycleRate: 0.5
-    - type: HandTeleporter
-      portalCreationDelay: 2
-      clearPortalsSound: !type:SoundPathSpecifier
-        path: /Audio/Effects/radpulse6.ogg
-      newPortalSound: !type:SoundPathSpecifier
-        params:
-          volume: -2
-        path: /Audio/Effects/radpulse12.ogg
 - proto: ShardCrystalBlue
   entities:
   - uid: 49723

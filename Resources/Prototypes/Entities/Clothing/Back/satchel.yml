@@ -183,8 +183,8 @@
 - type: entity
   parent: ClothingBackpackSatchel
   id: ClothingBackpackSatchelHolding
-  name: satchel of holding
-  description: A satchel that opens into a localized pocket of bluespace.
+  name: solumbrite satchel
+  description: A satchel that uses a solumbrite core to open a pocket in space.
   components:
   - type: Sprite
     sprite: Clothing/Back/Satchels/holding.rsi

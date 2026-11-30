@@ -131,6 +131,11 @@ public sealed class GravityPowerTest : GameTest
             Assert.That(source.HarvestedPower, Is.Zero, "The same fuel payment cannot be harvested twice.");
             foreach (var collector in collectors)
                 Assert.That(SEntMan.GetComponent<PowerSupplierComponent>(collector).Enabled, Is.False);
+            SEntMan.EventBus.RaiseLocalEvent(hole, new PortableGeneratorSetTargetPowerMessage(1500));
+            generators.Update(1);
+            gravity.Update(1);
+            Assert.That(source.AvailablePower, Is.EqualTo(1500000).Within(1));
+            Assert.That(source.HarvestedPower, Is.EqualTo(1250000).Within(1));
             generators.Update(1);
             transform.Unanchor(collectors[0]);
             gravity.Update(1);

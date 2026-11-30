@@ -42,7 +42,11 @@ public sealed partial class RoomSanitationComponent : Component
 {
     [DataField, AutoNetworkedField] public int Grade;
     [DataField, AutoNetworkedField] public float Cleanliness;
+    [DataField] public bool ReportOnExamine = true;
 }
+
+[ByRefEvent]
+public readonly record struct RoomSanitationChangedEvent;
 
 [RegisterComponent]
 public sealed partial class CleanroomControllerComponent : Component

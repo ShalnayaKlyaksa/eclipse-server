@@ -4,6 +4,7 @@ using Content.Shared.Atmos.Components;
 using Content.Shared._Eclipse.AdvancedHealth;
 using System.Linq;
 using Content.Server.Body.Components;
+using Content.Server.Body.Systems;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Damage;
@@ -69,7 +70,7 @@ public sealed class AdvancedHealthSystem : EntitySystem
             part.Conditions.Clear();
             part.IsDestroyed = part.IsBleeding = part.IsBandaged = part.IsSplinted = part.HasTourniquet = false;
             part.ForeignBodyCount = 0;
-            part.IsSurgicalOpen = part.IsSurgicalSitePrepared = false;
+            part.IsSurgicalOpen = part.IsSurgicalSitePrepared = part.IsSurgicallyRetracted = false;
             part.LocalAnesthesia = 0f;
             part.ClinicalProcedures.Clear();
             part.DirtyExposure = 0f;
@@ -91,7 +92,9 @@ public sealed class AdvancedHealthSystem : EntitySystem
         health.ArrestTrigger = CardiacArrestTrigger.Unknown;
         health.TimeSinceHeartStopped = health.TimeBelowLethalOxygen = health.HypoxiaExposure = 0f;
         health.Pain = health.Shock = health.TraumaLoad = health.InfectionLoad = health.ToxinLoad = health.RadiationLoad = 0f;
-        health.AdrenalineDrive = health.CprSupport = health.SmoothedConditionBadness = 0f;
+        health.AdrenalineDrive = health.CprSupport = health.PostShockRhythmTime = health.SmoothedConditionBadness = 0f;
+        health.ManualVentilationTime = 0f;
+        health.IsManuallyVentilated = false;
         health.CachedAlertSeverity = 0;
         EntityManager.System<AdvancedOrganHealthSystem>().RejuvenateBody(ent);
         EntityManager.System<AdvancedDiseaseSystem>().Rejuvenate(ent);
@@ -119,6 +122,8 @@ public sealed class AdvancedHealthSystem : EntitySystem
         health.IsInAgonalState = false;
         health.HeartRate = health.RespiratoryRate = health.Consciousness = 0f;
         health.Oxygenation = health.MeanArterialPressure = health.Perfusion = 0f;
+        health.ManualVentilationTime = 0f;
+        health.IsManuallyVentilated = false;
         health.SmoothedConditionBadness = 1f;
         Dirty(ent);
         RefreshConditionAlert(ent, 0f);
@@ -806,6 +811,16 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
             _clinical.Advance((uid, health), elapsed);
             var badnessDirty = temperatureDirty;
 
+            if (health.ManualVentilationTime > 0f)
+                health.ManualVentilationTime = Math.Max(0f, health.ManualVentilationTime - elapsed);
+            var ventilated = health.ManualVentilationTime > 0f && health.HasViableVentilationAirway
+                && EntityManager.System<RespiratorSystem>().HasManualVentilationGas(uid);
+            if (health.IsManuallyVentilated != ventilated)
+            {
+                health.IsManuallyVentilated = ventilated;
+                badnessDirty = true;
+            }
+
             // RespiratorComponent is the authoritative result of atmos/lung gas exchange. Previously
             // AdvancedHealth never read it, so a healthy mob in vacuum hit the simulation early-out
             // with a permanent 100% SpO2. Once the breathing reserve crosses its suffocation
@@ -930,6 +945,12 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
             if (health.AdrenalineDrive > 0f)
                 health.AdrenalineDrive = Math.Max(0f, health.AdrenalineDrive - elapsed * 0.15f);
 
+            if (health.CprSupport > 0f)
+            {
+                health.CprSupport = health.IsHeartStopped ? Math.Max(0f, health.CprSupport - elapsed * 0.22f) : 0f;
+                dirty = true;
+            }
+
             // Marrow slowly regrows oxygen-carrying red cells.
             if (health.OxygenCarryingCapacity < 1f)
             {
@@ -945,7 +966,9 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
             var sympathetic = hypovolemia * 1.1f + painDrive * 0.5f + hypoxiaDrive * 0.7f + health.AdrenalineDrive;
             // Decompensation: only past ~65% volume loss (or severe hypoxia) the heart can no longer keep up.
             var decompensation = Math.Clamp((0.35f - bloodRatio) / 0.35f, 0f, 1f);
-            if (health.Oxygenation < 25f)
+            if (health.PostShockRhythmTime > 0f)
+                health.PostShockRhythmTime = Math.Max(0f, health.PostShockRhythmTime - elapsed);
+            else if (health.Oxygenation < 25f)
                 decompensation = Math.Max(decompensation, (25f - health.Oxygenation) / 25f);
 
             var heartRateTarget = health.IsHeartStopped
@@ -967,7 +990,7 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
             if (health.HeartRate < 40f)
                 cardiacFactor *= Math.Clamp(health.HeartRate / 40f, 0f, 1f);
             var mapTarget = health.IsHeartStopped
-                ? health.BaselinePressure * 0.28f * health.CprSupport
+                ? health.BaselinePressure * 0.30f * health.CprSupport * Math.Clamp(bloodRatio, 0f, 1f)
                 : Math.Clamp(health.BaselinePressure * bloodRatio * cardiacFactor * health.VascularTone
                     * _organs.Function(uid, "Heart") * (1f - health.ClinicalPressureLoss)
                     * (1f - dehydrationPressureLoss), 0f, 150f);
@@ -995,6 +1018,7 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
                     : health.TraumaLoad >= health.InstantDeathTraumaThreshold ? CardiacArrestTrigger.Trauma
                     : health.Oxygenation < 25 ? CardiacArrestTrigger.Hypoxia : CardiacArrestTrigger.Bradycardia;
                 health.IsHeartStopped = true;
+                health.PostShockRhythmTime = 0f;
                 dirty = true;
             }
 
@@ -1008,9 +1032,10 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
             var volumeFactor = health.HasBlood
                 ? Math.Clamp((bloodRatio - 0.15f) / 0.5f, 0f, 1f)
                 : 1f;
+            var respiratoryDepression = health.RespiratoryDepression * (ventilated ? 0.3f : 1f);
             var oxygenTarget = health.NeedsOxygen
                 ? Math.Clamp(
-                    pulmonarySupply * lungCapacity * (1f - health.RespiratoryDepression)
+                    pulmonarySupply * lungCapacity * (1f - respiratoryDepression)
                     * Math.Min(deliverable, volumeFactor) * carrying * 100f,
                     0f,
                     100f)
@@ -1043,7 +1068,10 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
                 respiratoryTarget *= Math.Clamp(respiratoryBrain.OrganFraction * 1.5f, 0.15f, 1f);
             if (health.IsHeartStopped)
                 respiratoryTarget = 0f;
-            respiratoryTarget = Math.Clamp(respiratoryTarget * (1f - health.RespiratoryDepression), 0f, health.MaxRespiratoryRate);
+            respiratoryTarget *= 1f - health.RespiratoryDepression;
+            if (ventilated)
+                respiratoryTarget = Math.Max(respiratoryTarget, health.RestingRespiratoryRate);
+            respiratoryTarget = Math.Clamp(respiratoryTarget, 0f, health.MaxRespiratoryRate);
             var newRespiratoryRate = MoveTowards(health.RespiratoryRate, respiratoryTarget, elapsed * 6f);
             if (Math.Abs(newRespiratoryRate - health.RespiratoryRate) > 0.05f)
             {
@@ -1126,7 +1154,7 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
 
             if (health.IsHeartStopped)
             {
-                health.TimeSinceHeartStopped += elapsed;
+                health.TimeSinceHeartStopped += elapsed * (1f - 0.65f * health.CprSupport);
                 dirty = true;
             }
             else if (health.TimeSinceHeartStopped > 0f)
@@ -1203,7 +1231,7 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
             return true;
         if (health.IsHeartStopped || health.IsUnconscious || health.IsInAgonalState)
             return true;
-        if (health.IsSuffocating || health.HypoxiaExposure > 0.01f)
+        if (health.IsSuffocating || health.IsManuallyVentilated || health.HypoxiaExposure > 0.01f)
             return true;
         if (health.TransfusionReaction > 0) return true;
         if (health.HasBlood && health.BloodVolume < health.MaxBloodVolume - 1f)
@@ -1217,7 +1245,7 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
             return true;
         if (health.Perfusion < 0.995f || health.MeanArterialPressure < health.BaselinePressure - 1f)
             return true;
-        if (health.AdrenalineDrive > 0f || health.CprSupport > 0f)
+        if (health.AdrenalineDrive > 0f || health.CprSupport > 0f || health.PostShockRhythmTime > 0f)
             return true;
         if (health.InfectionLoad > 0.5f || health.ImmuneDefense < 99.5f)
             return true;
@@ -1330,17 +1358,11 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly SharedInteractionSystem _interaction = default!;
-    [Dependency] private readonly TagSystem _tags = default!;
-
-    private static readonly ProtoId<TagPrototype> TourniquetTag = "Tourniquet";
-    private static readonly ProtoId<TagPrototype> OintmentTag = "Ointment";
-
-    /// <summary>External bleeding (ml/s) removed per 1% of bandage durability spent (= 0.01 L/min).</summary>
-    private const float BandageBleedPerSegmentMls = AdvancedBandageRollComponent.BleedPerPercent * 1000f / 60f;
 
     public override void Initialize()
     {
         SubscribeLocalEvent<AdvancedTreatmentComponent, AfterInteractEvent>(OnInteract);
+        SubscribeLocalEvent<AdvancedTreatmentComponent, UseInHandEvent>(OnUseInHand);
         SubscribeLocalEvent<AdvancedBandageRollComponent, ExaminedEvent>(OnBandageExamined);
         SubscribeLocalEvent<AdvancedTreatmentComponent, AdvancedTreatmentDoAfterEvent>(OnDoAfter);
         SubscribeLocalEvent<AdvancedHealthComponent, AdvancedTargetedTreatmentDoAfterEvent>(OnTargetedDoAfter);
@@ -1348,6 +1370,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         SubscribeNetworkEvent<AdvancedHealthTreatmentCompleteEvent>(OnTreatmentComplete);
         SubscribeNetworkEvent<AdvancedHealthTransfusionEvent>(OnTransfusion);
         SubscribeNetworkEvent<AdvancedHealthUseItemOnPartEvent>(OnUseItemOnPart);
+        SubscribeNetworkEvent<AdvancedHealthRemoveDressingEvent>(OnRemoveDressing);
         SubscribeLocalEvent<AfterInteractEvent>(OnAnyItemInteract);
     }
 
@@ -1365,8 +1388,15 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             ("percent", (int) MathF.Round(ent.Comp.Durability))));
     }
 
+    private void OnRemoveDressing(AdvancedHealthRemoveDressingEvent ev, EntitySessionEventArgs args)
+    {
+        if (args.SenderSession.AttachedEntity is { } user && TryGetEntity(ev.Target, out var target))
+            BeginBandageRemoval(user, target.Value, ev.Slot);
+    }
+
     private void OnTreatmentVerbs(Entity<AdvancedHealthComponent> ent, ref GetVerbsEvent<Verb> args)
     {
+        EntityManager.System<AdvancedCprSystem>().AddVerb(ent, ref args);
         if (!args.CanAccess || !args.CanInteract || !HasFreeTreatmentHand(args.User))
             return;
 
@@ -1409,16 +1439,31 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         => _actionBlocker.CanConsciouslyPerformAction(user) && _hands.EnumerateHands(user)
             .Any(hand => _hands.GetHeldItem(user, hand) == null && _functions.CanUseHand(user, hand));
 
+    private static bool IsFirstAid(AdvancedTreatmentType treatment) => treatment is AdvancedTreatmentType.Bandage
+        or AdvancedTreatmentType.PressureBandage or AdvancedTreatmentType.Tourniquet or AdvancedTreatmentType.Splint
+        or AdvancedTreatmentType.BruiseCare or AdvancedTreatmentType.BurnCare or AdvancedTreatmentType.Suture
+        or AdvancedTreatmentType.Hemostatic or AdvancedTreatmentType.WoundCleaning;
+
+    private void OnUseInHand(Entity<AdvancedTreatmentComponent> ent, ref UseInHandEvent args)
+    {
+        if (args.Handled || !IsFirstAid(ent.Comp.Treatment) || !TryComp<AdvancedHealthComponent>(args.User, out var health))
+            return;
+
+        var slot = SelectTreatmentSlot(args.User, health, ent.Comp.Treatment);
+        args.Handled = UseItemOnPart(args.User, args.User, ent, slot);
+    }
+
     private void OnInteract(Entity<AdvancedTreatmentComponent> ent, ref AfterInteractEvent args)
     {
         if (args.Handled || !args.CanReach || args.Target is not { } target ||
             !TryComp<AdvancedHealthComponent>(target, out var health))
             return;
 
-        var slot = TryComp<AimTargetComponent>(args.User, out var aim) && aim.CurrentTarget != BodyPartTarget.Auto
-            ? aim.CurrentTarget.ToSlot() : BodyPartSlot.Chest;
-        args.Handled = EntityManager.System<AdvancedOrganTransplantSystem>().TryUseTool(args.User, (target, health), ent, slot)
-            || UseItemOnPart(args.User, target, ent, slot);
+        var slot = IsFirstAid(ent.Comp.Treatment)
+            ? SelectTreatmentSlot(args.User, health, ent.Comp.Treatment)
+            : TryComp<AimTargetComponent>(args.User, out var aim) && aim.CurrentTarget != BodyPartTarget.Auto
+                ? aim.CurrentTarget.ToSlot() : BodyPartSlot.Chest;
+        args.Handled = UseItemOnPart(args.User, target, ent, slot);
     }
 
     private void OnAnyItemInteract(AfterInteractEvent args)
@@ -1442,19 +1487,32 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         if (!Exists(target) || !Exists(tool) || !_hands.IsHolding(user, tool) || !CanTreat(user, tool)
             || !_actionBlocker.CanInteract(user, target) || user != target && !_interaction.InRangeUnobstructed(user, target)
             || !TryComp<AdvancedHealthComponent>(target, out var health) || !health.BodyParts.TryGetValue(slot, out var part)) return false;
+        if (EntityManager.System<AdvancedOrganTransplantSystem>().TryUseTool(user, (target, health), tool, slot))
+            return true;
         if (HasComp<Content.Shared.Chemistry.Components.InjectorComponent>(tool))
         {
             var injectors = EntityManager.System<InjectorSystem>();
             if (!injectors.TryGetInjectionVolume(tool, out _))
                 return injectors.TryStartTreatmentBloodDraw(tool, user, target, slot);
-            if (!PartNeedsTreatment(part, AdvancedTreatmentType.Injection) || !TryComp<ActorComponent>(user, out var actor)) return false;
+            if (!AdvancedTreatmentRules.IsNeeded(part, AdvancedTreatmentType.Injection) || !TryComp<ActorComponent>(user, out var actor)) return false;
             RaiseNetworkEvent(new AdvancedHealthOpenTreatmentEvent(GetNetEntity(target), GetNetEntity(tool), slot), Filter.SinglePlayer(actor.PlayerSession));
             return true;
         }
         foreach (var treatment in Enum.GetValues<AdvancedTreatmentType>())
         {
-            if (treatment == AdvancedTreatmentType.Injection || !MatchesTreatmentItem(tool, treatment) || !PartNeedsTreatment(part, treatment)) continue;
-            if (treatment is AdvancedTreatmentType.Hemostatic or AdvancedTreatmentType.BloodTest)
+            if (treatment == AdvancedTreatmentType.Injection || !MatchesTreatmentItem(tool, treatment))
+                continue;
+            if (part.IsBandageDirty && treatment is (AdvancedTreatmentType.Bandage or AdvancedTreatmentType.PressureBandage))
+            {
+                _popup.PopupEntity(Loc.GetString("advanced-health-remove-dirty-dressing-first"), target, user);
+                return true;
+            }
+            if (!AdvancedTreatmentRules.IsNeeded(part, treatment, health.IsUnderGeneralAnesthesia))
+                continue;
+            if (AdvancedTreatmentRules.IsOperative(treatment) && !CheckSurgicalPosition(user, (target, health)))
+                return false;
+            if (treatment is AdvancedTreatmentType.Hemostatic or AdvancedTreatmentType.BloodTest
+                or AdvancedTreatmentType.BruiseCare or AdvancedTreatmentType.BurnCare)
                 return BeginTargetedTreatment(target, user, tool, slot, treatment,
                     TryComp<AdvancedTreatmentComponent>(tool, out var timedTool) ? timedTool.Effectiveness : 1f);
             if (!EntityManager.System<SurgicalEquipmentSystem>().CanOperate(user, tool, treatment)) return false;
@@ -1465,6 +1523,9 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             }
             return BeginTargetedTreatment(target, user, tool, slot, treatment, 1);
         }
+
+        if (HasComp<SurgicalInstrumentComponent>(tool))
+            _popup.PopupEntity(Loc.GetString("surgery-target-unready"), target, user);
         return false;
     }
 
@@ -1475,17 +1536,22 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         if (treatment == AdvancedTreatmentType.BloodTest && !EntityManager.System<AdvancedBloodSystem>().CanSample(target))
             return false;
         if (!TryComp<AdvancedHealthComponent>(target, out var health)
-            || !health.BodyParts.TryGetValue(slot, out var part) || !PartNeedsTreatment(part, treatment)
+            || !health.BodyParts.TryGetValue(slot, out var part) || !AdvancedTreatmentRules.IsNeeded(part, treatment, health.IsUnderGeneralAnesthesia)
             || !CanTreat(user, tool) || !_actionBlocker.CanInteract(user, target)
             || !MatchesTreatmentItem(tool, treatment) || !_interaction.InRangeUnobstructed(user, target))
             return false;
-        if (AdvancedTreatmentRules.IsOperative(treatment) && user == target)
-        {
-            _popup.PopupEntity(Loc.GetString("advanced-health-surgery-needs-operator"), target, user);
+        var operative = AdvancedTreatmentRules.IsOperative(treatment);
+        if (operative && !CheckSurgicalPosition(user, (target, health)))
             return false;
+        var delay = GetTreatmentDelay(tool, treatment);
+        if (operative)
+        {
+            delay *= EntityManager.System<SharedSurgicalPositionSystem>().OperationDelayMultiplier(target);
+            if (part.IsSurgicallyRetracted)
+                delay *= 0.75f;
         }
         return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user,
-            GetTreatmentDelay(tool, treatment), new AdvancedTargetedTreatmentDoAfterEvent
+            delay, new AdvancedTargetedTreatmentDoAfterEvent
             {
                 Slot = slot, Treatment = treatment, Effectiveness = effectiveness,
             }, target, target: target, used: tool)
@@ -1496,6 +1562,16 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             WorkClass = PhysicalWorkClass.Medium,
             WorkingHands = 1,
         });
+    }
+
+    private bool CheckSurgicalPosition(EntityUid user, Entity<AdvancedHealthComponent> patient)
+    {
+        if (user != patient.Owner && EntityManager.System<SharedSurgicalPositionSystem>().CanOperateOn(patient))
+            return true;
+
+        _popup.PopupEntity(Loc.GetString(user == patient.Owner
+            ? "advanced-health-surgery-needs-operator" : "advanced-health-surgery-patient-position"), patient, user);
+        return false;
     }
 
     private void OnDoAfter(Entity<AdvancedTreatmentComponent> ent, ref AdvancedTreatmentDoAfterEvent args)
@@ -1522,10 +1598,18 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
                 return;
 
             var part = ent.Comp.BodyParts[args.Slot];
+            var removed = part.IsBandageDirty ? part.BandageMaterial switch
+            {
+                DressingMaterial.Pressure => "AdvancedDirtyPressureDressing",
+                DressingMaterial.Cloth => "AdvancedDirtyClothDressing",
+                DressingMaterial.Silk => "AdvancedDirtySilkDressing",
+                _ => "AdvancedDirtyGauzeDressing",
+            } : "AdvancedUsedDressing";
             foreach (var wound in part.Wounds.Where(wound => wound.IsBandaged))
                 wound.RemoveBandage();
 
             part.RefreshBandageState();
+            SpawnNextToOrDrop(removed, ent);
             part.IsBleeding = part.Wounds.Any(wound => wound.ExternalBleedingRate + wound.InternalBleedingRate > 0.01f);
             Dirty(ent);
             _functions.Refresh((ent.Owner, ent.Comp));
@@ -1602,7 +1686,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             return;
         }
 
-        if (!health.BodyParts.TryGetValue(ev.Slot, out var part) || !PartNeedsTreatment(part, ev.Treatment))
+        if (!health.BodyParts.TryGetValue(ev.Slot, out var part) || !AdvancedTreatmentRules.IsNeeded(part, ev.Treatment, health.IsUnderGeneralAnesthesia))
         {
             _popup.PopupEntity(Loc.GetString("advanced-health-treatment-not-needed"), target, user);
             return;
@@ -1622,7 +1706,8 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             return;
         }
 
-        if (ev.Treatment is AdvancedTreatmentType.Hemostatic or AdvancedTreatmentType.BloodTest)
+        if (ev.Treatment is AdvancedTreatmentType.Hemostatic or AdvancedTreatmentType.BloodTest
+            or AdvancedTreatmentType.BruiseCare or AdvancedTreatmentType.BurnCare)
             return;
 
         var baseEffectiveness = tool != null && TryComp<AdvancedTreatmentComponent>(tool.Value, out var advanced)
@@ -1658,14 +1743,18 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         if (!TryComp<AdvancedHealthComponent>(target, out var health))
             return false;
 
-        var perSegment = treatment == AdvancedTreatmentType.PressureBandage
-            ? BandageBleedPerSegmentMls * 1.6f
-            : BandageBleedPerSegmentMls;
+        if (part.IsBandageDirty)
+        {
+            _popup.PopupEntity(Loc.GetString("advanced-health-remove-dirty-dressing-first"), target, user);
+            return false;
+        }
+
+        var perSegment = roll.GetBleedPerPercent(treatment) / 0.06f;
 
         var bleedMls = part.Wounds.Sum(w => w.ExternalBleedingRate);
         var bleedSegs = (int) MathF.Ceiling(bleedMls / perSegment - 0.0001f);
         var available = (int) MathF.Floor(roll.Durability);
-        var segments = Math.Clamp(requestedSegments, 0, Math.Min(available, bleedSegs));
+        var segments = Math.Clamp(requestedSegments, 0, Math.Max(0, Math.Min(available, bleedSegs)));
 
         if (segments <= 0)
         {
@@ -1676,10 +1765,10 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         if (chargeCompletedWork && !EntityManager.System<SharedAdvancedExertionSystem>().SpendWork(user, PhysicalWorkClass.Medium,
                 Math.Min(3f, segments * 0.1f), 1))
             return false;
+        if (!part.HasBandage)
+            part.BandageMaterial = treatment == AdvancedTreatmentType.PressureBandage ? DressingMaterial.Pressure : roll.Material;
         ApplyBandagePressure(part, segments * perSegment);
         part.RefreshBandageState();
-        if (part.IsBandageDirty || part.Wounds.Any(wound => wound.IsBandaged && wound.IsDirty))
-            part.ContaminateBandage();
 
         part.IsBleeding = part.Wounds.Any(wound => wound.ExternalBleedingRate + wound.InternalBleedingRate > 0.01f);
 
@@ -1707,9 +1796,6 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
 
         return true;
     }
-
-    private static bool PartNeedsTreatment(BodyPartState part, AdvancedTreatmentType treatment)
-        => AdvancedTreatmentRules.IsNeeded(part, treatment);
 
     private bool TryFindTreatmentTool(EntityUid user, AdvancedTreatmentType treatment, out EntityUid tool,
         out float delay, out float effectiveness)
@@ -1752,22 +1838,8 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         if (TryComp<AdvancedTreatmentComponent>(item, out var advanced))
             return advanced.Treatment == treatment;
 
-        if (MetaData(item).EntityPrototype is not { } proto)
-            return false;
-
-        var id = proto.ID;
-        return treatment switch
-        {
-            AdvancedTreatmentType.Bandage or AdvancedTreatmentType.PressureBandage =>
-                HasComp<AdvancedBandageRollComponent>(item),
-            AdvancedTreatmentType.Tourniquet => _tags.HasTag(item, TourniquetTag),
-            AdvancedTreatmentType.Splint => id is "Brutepack" or "Brutepack1",
-            AdvancedTreatmentType.Hemostatic => _tags.HasTag(item, OintmentTag),
-            AdvancedTreatmentType.Suture => id is "MedicatedSuture" or "MedicatedSuture1" or "BrutepackAdvanced1",
-            AdvancedTreatmentType.ForeignBodyRemoval => id is "AdvancedForcepsPack",
-            AdvancedTreatmentType.ClinicalExamination => id is "HandheldHealthAnalyzer" or "BasicMedScanner",
-            _ => false,
-        };
+        return treatment == AdvancedTreatmentType.ClinicalExamination
+            && MetaData(item).EntityPrototype?.ID == "HandheldHealthAnalyzer";
     }
 
     private float GetTreatmentDelay(EntityUid item, AdvancedTreatmentType treatment)
@@ -1806,9 +1878,9 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             return false;
         }
 
-        if (!health.BodyParts.TryGetValue(slot, out var part) || !PartNeedsTreatment(part, treatment))
+        if (!health.BodyParts.TryGetValue(slot, out var part) || !AdvancedTreatmentRules.IsNeeded(part, treatment, health.IsUnderGeneralAnesthesia))
             return false;
-        if (AdvancedTreatmentRules.IsOperative(treatment) && user == target)
+        if (AdvancedTreatmentRules.IsOperative(treatment) && !CheckSurgicalPosition(user, (target, health)))
             return false;
 
         if (!EntityManager.System<SurgicalEquipmentSystem>().CanOperate(user, tool, treatment)
@@ -1827,8 +1899,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
 
         ApplyTreatment(health, part, treatment, effectiveness);
         EntityManager.System<MedicalDiagnosticsSystem>().RecordExamination(target, slot, treatment, user);
-        if (AdvancedTreatmentRules.IsOperative(treatment))
-            EntityManager.System<SurgicalEquipmentSystem>().Contaminate(tool);
+        EntityManager.System<SurgicalEquipmentSystem>().Contaminate(tool);
         var clinical = EntityManager.System<AdvancedDiseaseSystem>();
         var test = treatment switch
         {
@@ -1876,7 +1947,8 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
 
     internal bool CanTreat(EntityUid user, EntityUid? tool)
     {
-        if (!_actionBlocker.CanConsciouslyPerformAction(user))
+        if (!_actionBlocker.CanConsciouslyPerformAction(user)
+            || TryComp<StackComponent>(tool, out var stack) && stack.Count <= 0)
             return false;
         foreach (var hand in _hands.EnumerateHands(user))
         {
@@ -1923,6 +1995,22 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
                 foreach (var wound in part.Wounds)
                     wound.ExternalBleedingRate *= 1f - health.HemostaticEffectiveness * effectiveness;
                 break;
+            case AdvancedTreatmentType.BruiseCare:
+            case AdvancedTreatmentType.BurnCare:
+            {
+                var wound = part.Wounds.Where(wound => AdvancedTreatmentRules.CanTreatTopically(wound, treatment))
+                    .MaxBy(wound => wound.Trauma)!;
+                var burn = treatment == AdvancedTreatmentType.BurnCare;
+                var reduction = Math.Min(wound.Trauma, (burn ? 10f : 8f) * effectiveness);
+                wound.Pain *= 1f - reduction / wound.Trauma;
+                wound.Trauma -= reduction;
+                health.TraumaLoad = Math.Max(0, health.TraumaLoad - reduction);
+                part.SkinIntegrity = Math.Min(part.MaxSkinIntegrity, part.SkinIntegrity + reduction * (burn ? 0.75f : 0.25f));
+                part.MuscleIntegrity = Math.Min(part.MaxMuscleIntegrity, part.MuscleIntegrity + reduction * (burn ? 0.1f : 0.4f));
+                if (wound.Trauma <= 0f)
+                    part.Wounds.Remove(wound);
+                break;
+            }
             case AdvancedTreatmentType.Suture:
                 foreach (var wound in part.Wounds)
                 {
@@ -1980,6 +2068,9 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
                 foreach (var wound in part.Wounds)
                     wound.InternalBleedingRate = 0f;
                 break;
+            case AdvancedTreatmentType.SurgicalRetraction:
+                part.IsSurgicallyRetracted = true;
+                break;
             case AdvancedTreatmentType.BoneFixation:
                 foreach (var wound in part.Wounds.Where(wound => wound.Type == WoundType.Fracture))
                     wound.IsBoneFixed = true;
@@ -1997,7 +2088,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
                 }
                 break;
             case AdvancedTreatmentType.SurgicalClosure:
-                part.IsSurgicalOpen = false;
+                part.IsSurgicalOpen = part.IsSurgicallyRetracted = false;
                 part.IsSurgicalSitePrepared = false;
                 foreach (var wound in part.Wounds.Where(wound => wound.IsSurgicalIncision))
                 {
@@ -2020,9 +2111,9 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
             return aim.CurrentTarget.ToSlot();
 
         return health.BodyParts.Values
-            .Where(x => PartNeedsTreatment(x, treatment))
+            .Where(x => AdvancedTreatmentRules.IsNeeded(x, treatment, health.IsUnderGeneralAnesthesia))
             .Where(x => treatment != AdvancedTreatmentType.Tourniquet || x.Slot.IsLimb())
             .OrderByDescending(x => x.Wounds.Sum(w => w.ExternalBleedingRate + w.InternalBleedingRate + w.Pain * 0.05f))
-            .Select(x => x.Slot).FirstOrDefault();
+            .Select(x => x.Slot).FirstOrDefault(BodyPartSlot.Chest);
     }
 }

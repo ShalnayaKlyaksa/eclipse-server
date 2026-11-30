@@ -223,11 +223,13 @@ public abstract class SharedDefibrillatorSystem : EntitySystem
                 if (viable)
                 {
                     advanced.IsHeartStopped = false;
+                    advanced.CprSupport = 0f;
                     advanced.ArrestTrigger = CardiacArrestTrigger.Unknown;
                     advanced.TimeSinceHeartStopped = 0;
                     advanced.TimeBelowLethalOxygen = 0;
                     advanced.IsInAgonalState = false;
                     // Give circulation enough time to deliver oxygen before hypoxia can cause another arrest.
+                    advanced.PostShockRhythmTime = 7f;
                     advanced.HeartRate = Math.Max(advanced.HeartRate, advanced.RestingHeartRate);
                     advanced.MeanArterialPressure = Math.Max(advanced.MeanArterialPressure, 45f);
                     Dirty(target, advanced);

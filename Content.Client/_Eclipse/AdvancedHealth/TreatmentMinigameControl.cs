@@ -11,10 +11,13 @@ namespace Content.Client._Eclipse.AdvancedHealth;
 
 internal sealed class TreatmentMinigameControl : Control
 {
-    private static readonly Color Background = Color.FromHex("#080909");
-    private static readonly Color Steel = Color.FromHex("#e6e4d9");
-    private static readonly Color Muted = Color.FromHex("#686c69");
-    private static readonly Color Accent = Color.FromHex("#a8c5b2");
+    internal static readonly Color Background = Color.FromHex("#0e1012");
+    private static readonly Color Steel = Color.FromHex("#d8d1c3");
+    internal static readonly Color Muted = Color.FromHex("#747a77");
+    internal static readonly Color Accent = Color.FromHex("#afc4ae");
+    private static readonly Color TissueFill = Color.FromHex("#211d21");
+    private static readonly Color TissueEdge = Color.FromHex("#a38880");
+    private static readonly Color PainTint = Color.FromHex("#d8989a");
     private readonly ForeignBodyKind _foreignBody;
     private float _syringeCapacity;
     private readonly float _startingDose;
@@ -23,6 +26,7 @@ internal sealed class TreatmentMinigameControl : Control
     private readonly bool _hasTool;
     private readonly int _maxSegments;
     private readonly float _durability;
+    private readonly DressingMaterial _dressing;
     private float _bleed;
     private readonly float _perSegment;
     private readonly Texture[] _blood;
@@ -33,7 +37,9 @@ internal sealed class TreatmentMinigameControl : Control
     private readonly Texture _bullet;
     private readonly Texture _syringe;
     private readonly Texture _syringePlunger;
+    private readonly TreatmentHandRenderer _hands = new();
     private readonly Vector2[] _lineVertices = new Vector2[6];
+    private readonly Vector2[] _irrigationBottleVertices = new Vector2[IrrigationBottle.Length + 2];
     private bool _pointerInside;
     private bool _reported;
     private ICursor? _toolCursor;
@@ -44,10 +50,11 @@ internal sealed class TreatmentMinigameControl : Control
     public event Action<float>? OnNeedleBroken;
     public bool IsRunning => State.Running;
     public int CompletedSegments => State.CompletedSegments;
+    public int RemainingBandagePercent => Math.Max(0, (int) MathF.Round(_durability - CompletedSegments));
 
-    public TreatmentMinigameControl(AdvancedTreatmentType mode, float pain, bool hasTool,
+    public TreatmentMinigameControl(AdvancedTreatmentType treatment, float pain, bool hasTool,
         int maxSegments, float durability, float bleed, float perSegment, ForeignBodyKind foreignBody = ForeignBodyKind.Unknown, float dose = 0,
-        float syringeCapacity = 15)
+        float syringeCapacity = 15, DressingMaterial dressing = DressingMaterial.Gauze)
     {
         _foreignBody = foreignBody;
         _syringeCapacity = Math.Max(0.001f, syringeCapacity);
@@ -56,9 +63,10 @@ internal sealed class TreatmentMinigameControl : Control
         _hasTool = hasTool;
         _maxSegments = maxSegments;
         _durability = durability;
+        _dressing = dressing;
         _bleed = bleed;
         _perSegment = perSegment;
-        State = new TreatmentMinigameState(mode, pain, hasTool, maxSegments);
+        State = new TreatmentMinigameState(treatment, pain, hasTool, maxSegments);
         State.OnInjury += severity => OnInjury?.Invoke(severity);
         State.OnNeedleBroken += depth => OnNeedleBroken?.Invoke(depth);
         State.SetInjectionContents(0, _startingDose, _syringeCapacity);
@@ -77,7 +85,7 @@ internal sealed class TreatmentMinigameControl : Control
 
     public void Restart()
     {
-        State = new TreatmentMinigameState(State.Mode, _pain, _hasTool, _maxSegments);
+        State = new TreatmentMinigameState(State.Treatment, _pain, _hasTool, _maxSegments);
         State.OnInjury += severity => OnInjury?.Invoke(severity);
         State.OnNeedleBroken += depth => OnNeedleBroken?.Invoke(depth);
         State.SetInjectionContents(0, _startingDose, _syringeCapacity);
@@ -193,11 +201,13 @@ internal sealed class TreatmentMinigameControl : Control
                 case AdvancedTreatmentType.Injection: DrawSyringe(handle); break;
                 case AdvancedTreatmentType.Suture: DrawSuture(handle); break;
                 case AdvancedTreatmentType.SurgicalAccess: DrawIncision(handle); break;
+                case AdvancedTreatmentType.SurgicalRetraction: DrawRetraction(handle); break;
                 case AdvancedTreatmentType.InternalHemostasis: DrawVessels(handle); break;
                 case AdvancedTreatmentType.Splint: DrawSplint(handle); break;
                 case AdvancedTreatmentType.Bandage:
                 case AdvancedTreatmentType.PressureBandage: DrawWrap(handle); break;
                 case AdvancedTreatmentType.Tourniquet: DrawTourniquet(handle); break;
+                case AdvancedTreatmentType.WoundCleaning: DrawIrrigation(handle); break;
                 default: DrawCompression(handle); break;
             }
         }
@@ -205,16 +215,48 @@ internal sealed class TreatmentMinigameControl : Control
     }
 
     private void Line(DrawingHandleScreen h, Vector2 a, Vector2 b, Color color, float width = 1)
+        => Stroke(h, _lineVertices, a, b, color, width);
+
+    private void DrawRetraction(DrawingHandleScreen h)
+    {
+        DrawTissue(h);
+        var center = TreatmentMinigameState.Center;
+        var grip = State.RetractorGrip;
+        var rest = TreatmentMinigameState.RetractorRest;
+        var stop = TreatmentMinigameState.RetractorStop;
+        var span = 6 + 33 * State.RetractionOpening;
+
+        Line(h, rest, stop, Muted.WithAlpha(0.4f), 2);
+        Ring(h, stop, 16, Accent.WithAlpha(0.75f));
+        for (var side = -1; side <= 1; side += 2)
+        {
+            var jaw = center + new Vector2(side * span, 3);
+            var shoulder = jaw + new Vector2(side * 13, 23);
+            Line(h, center + new Vector2(0, -40), jaw, PainTint.WithAlpha(0.68f), 2);
+            Line(h, jaw, center + new Vector2(0, 32), PainTint.WithAlpha(0.68f), 2);
+            Line(h, jaw - new Vector2(0, 13), jaw, Steel, 4);
+            Line(h, jaw, shoulder, Steel, 4);
+            Line(h, shoulder, grip, Steel, 3);
+        }
+
+        h.DrawCircle(grip, 11, Background);
+        Ring(h, grip, 11, State.Progress >= 1 ? Accent : Steel, 2);
+        if (State.Progress > 0)
+            DrawArc(h, stop, 16, -MathF.PI / 2, MathF.Tau * State.Progress, 3, Accent);
+        DrawHand(h, State.Engaged || !_pointerInside ? grip : State.Cursor, State.Engaged);
+    }
+
+    internal static void Stroke(DrawingHandleScreen h, Span<Vector2> vertices, Vector2 a, Vector2 b, Color color, float width)
     {
         var delta = b - a;
         if (delta.LengthSquared() < 0.001f) return;
         var normal = Vector2.Normalize(new Vector2(-delta.Y, delta.X)) * width / 2;
-        _lineVertices[0] = a + normal;
-        _lineVertices[1] = a - normal;
-        _lineVertices[2] = _lineVertices[3] = b + normal;
-        _lineVertices[4] = a - normal;
-        _lineVertices[5] = b - normal;
-        h.DrawPrimitives(DrawPrimitiveTopology.TriangleList, _lineVertices, color);
+        vertices[0] = a + normal;
+        vertices[1] = a - normal;
+        vertices[2] = vertices[3] = b + normal;
+        vertices[4] = a - normal;
+        vertices[5] = b - normal;
+        h.DrawPrimitives(DrawPrimitiveTopology.TriangleList, vertices, color);
     }
 
     private static readonly Vector2[] BoneOutline =
@@ -224,46 +266,37 @@ internal sealed class TreatmentMinigameControl : Control
         new(136, 27), new(122, 14), new(31, 12), new(13, 20), new(21, 7),
         new(7, -2), new(20, -8),
     };
-    private static readonly Vector2[] OpenHand =
-    {
-        new(-6, 14), new(-6, 0), new(0, -7), new(8, -4), new(10, 39),
-        new(20, 28), new(30, 29), new(35, 42), new(46, 46), new(53, 64),
-        new(47, 87), new(34, 108), new(38, 204), new(-12, 204), new(-10, 113),
-        new(-26, 89), new(-41, 68), new(-41, 55), new(-33, 50), new(-14, 67), new(-9, 62),
-    };
-    private static readonly Vector2[] GrippingHand =
-    {
-        new(-26, 17), new(-30, 4), new(-25, -5), new(-14, -10), new(0, -5),
-        new(13, -7), new(26, -2), new(31, 11), new(43, 16), new(48, 32),
-        new(45, 64), new(34, 96), new(38, 204), new(-12, 204), new(-10, 105),
-        new(-28, 86), new(-43, 61), new(-45, 40), new(-36, 26), new(-25, 30),
-    };
-
     private void Path(DrawingHandleScreen h, Vector2 origin, Vector2[] points, Color color, float width = 2, bool mirror = false)
+        => Outline(h, _lineVertices, origin, points, color, width, mirror);
+
+    private static void Outline(DrawingHandleScreen h, Span<Vector2> vertices, Vector2 origin, Vector2[] points,
+        Color color, float width, bool mirror)
     {
         Vector2 Point(Vector2 p) => origin + new Vector2(mirror ? -p.X : p.X, p.Y);
         for (var i = 0; i < points.Length; i++)
-            Line(h, Point(points[i]), Point(points[(i + 1) % points.Length]), color, width);
+            Stroke(h, vertices, Point(points[i]), Point(points[(i + 1) % points.Length]), color, width);
     }
 
     private void Ring(DrawingHandleScreen h, Vector2 center, float radius, Color color, float width = 2)
+        => DrawRing(h, _lineVertices, center, radius, color, width);
+
+    internal static void DrawRing(DrawingHandleScreen h, Span<Vector2> vertices, Vector2 center, float radius, Color color, float width = 2)
     {
         var previous = center + new Vector2(radius, 0);
         for (var i = 1; i <= 80; i++)
         {
             var angle = i * MathF.Tau / 80;
             var next = center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius;
-            Line(h, previous, next, color, width);
+            Stroke(h, vertices, previous, next, color, width);
             previous = next;
         }
     }
 
-    private void DrawHand(DrawingHandleScreen h, Vector2 tip, bool gripping)
-    {
-        var color = Color.InterpolateBetween(Color.FromHex("#ddc3bc"), Color.FromHex("#d94d53"), _pain);
-        Path(h, tip, gripping ? GrippingHand : OpenHand, color, 2.5f);
+    private Color HandTint => Color.InterpolateBetween(Color.White, PainTint, _pain);
 
-    }
+    private void DrawHand(DrawingHandleScreen h, Vector2 tip, bool gripping, float rotation = 0f)
+        => _hands.Draw(h, tip, gripping ? TreatmentHandPose.Grip : TreatmentHandPose.Open,
+            rotation: rotation, modulate: HandTint);
 
     private void TissueLine(DrawingHandleScreen h, Vector2 start, Vector2 end, Color color, float width = 1)
     {
@@ -278,11 +311,21 @@ internal sealed class TreatmentMinigameControl : Control
         }
     }
 
-    private void DrawTissue(DrawingHandleScreen h)
+    private void DrawTissue(DrawingHandleScreen h, float left = 90, float right = 550, float top = 180, float bottom = 260)
     {
-        // The limb is a simple strip; its wound and tools provide the interaction detail.
-        TissueLine(h, new Vector2(90, 180), new Vector2(550, 180), Steel, 2);
-        TissueLine(h, new Vector2(90, 260), new Vector2(550, 260), Muted.WithAlpha(0.45f));
+        const int fadeSteps = 10;
+        const int fadeWidth = 65;
+        var step = (float) fadeWidth / fadeSteps;
+        var height = bottom - top;
+        for (var i = 0; i < fadeSteps; i++)
+        {
+            var tint = Color.InterpolateBetween(Background, TissueFill, (i + 0.5f) / fadeSteps);
+            h.DrawRect(UIBox2.FromDimensions(new Vector2(left + i * step, top), new Vector2(step, height)), tint);
+            h.DrawRect(UIBox2.FromDimensions(new Vector2(right - (i + 1) * step, top), new Vector2(step, height)), tint);
+        }
+        h.DrawRect(new UIBox2(left + fadeWidth, top, right - fadeWidth, bottom), TissueFill);
+        TissueLine(h, new Vector2(left, top), new Vector2(right, top), TissueEdge, 2);
+        TissueLine(h, new Vector2(left, bottom), new Vector2(right, bottom), TissueEdge.WithAlpha(0.45f));
     }
 
     private void DrawIncision(DrawingHandleScreen h)
@@ -303,7 +346,6 @@ internal sealed class TreatmentMinigameControl : Control
         var previous = h.GetTransform();
         h.SetTransform(Matrix3x2.CreateTranslation(-tip) * Matrix3x2.CreateRotation(-0.45f)
             * Matrix3x2.CreateTranslation(tip) * previous);
-        // Large procedural instrument shares the existing extraction game's outline, steel and hand style.
         Path(h, tip, ScalpelBlade, Steel, 2);
         Line(h, tip + new Vector2(8, 24), tip + new Vector2(8, 56), Muted, 2);
         Line(h, tip + new Vector2(8, 55), tip + new Vector2(15, 147), Muted, 14);
@@ -361,13 +403,13 @@ internal sealed class TreatmentMinigameControl : Control
         Line(h, point - new Vector2(8, 0), point + new Vector2(8, 0), Color.FromHex("#bd8073"), 2);
     }
 
-    private void DrawBleeding(DrawingHandleScreen h, Vector2 center)
+    private void DrawBleeding(DrawingHandleScreen h, Vector2 center, float size = 96)
     {
         var remaining = Math.Max(0, _bleed - CompletedSegments * _perSegment);
         var level = BodyPartState.GetBleedingLevel(remaining / 0.06f);
         if (level == BleedingLevel.None) return;
         h.DrawTextureRect(_blood[(int) level - 1],
-            UIBox2.FromDimensions(center - new Vector2(48), new Vector2(96)));
+            UIBox2.FromDimensions(center - new Vector2(size / 2), new Vector2(size)));
     }
 
     private void DrawExtraction(DrawingHandleScreen h)
@@ -421,8 +463,8 @@ internal sealed class TreatmentMinigameControl : Control
 
     private void DrawSyringe(DrawingHandleScreen h)
     {
-        TissueLine(h, new Vector2(45, TreatmentMinigameState.TissueSurface), new Vector2(595, TreatmentMinigameState.TissueSurface), Steel, 2.5f);
-        TissueLine(h, new Vector2(45, TreatmentMinigameState.TissueSurface + 28), new Vector2(595, TreatmentMinigameState.TissueSurface + 28), Muted.WithAlpha(0.3f));
+        DrawTissue(h, left: 45, right: 595, top: TreatmentMinigameState.TissueSurface,
+            bottom: TreatmentMinigameState.TissueSurface + 44);
         if (State.NeedleInserted || State.NeedleBroken)
             DrawPuncture(h, new Vector2(State.NeedleBroken ? State.BrokenNeedlePosition.X : State.SyringeTip.X, TreatmentMinigameState.TissueSurface));
         if (State.NeedleBroken)
@@ -438,18 +480,23 @@ internal sealed class TreatmentMinigameControl : Control
         var origin = tip - new Vector2(32, TreatmentMinigameState.SyringeTipY);
         var size = new Vector2(64, TreatmentMinigameState.SyringeHeight);
         h.DrawTextureRect(_syringePlunger, UIBox2.FromDimensions(origin + new Vector2(0, State.PistonTravel), size));
-        if (State.RemainingVolume > 0)
-            h.DrawRect(new UIBox2(origin.X + 22, origin.Y + TreatmentMinigameState.ChamberTop + State.PistonTravel,
-                origin.X + 42, origin.Y + TreatmentMinigameState.ChamberBottom), Color.FromHex("#9a8951").WithAlpha(0.7f));
+        var liquidTop = TreatmentMinigameState.ChamberTop + State.PistonTravel;
+        if (liquidTop < TreatmentMinigameState.ChamberBottom)
+        {
+            var left = origin + new Vector2(22, liquidTop);
+            var right = origin + new Vector2(42, TreatmentMinigameState.ChamberBottom);
+            h.DrawRect(new UIBox2(left.X, left.Y, right.X, right.Y), Color.FromHex("#528e96").WithAlpha(0.65f));
+            Line(h, left, new Vector2(right.X, left.Y), Color.FromHex("#9ac2be").WithAlpha(0.7f));
+        }
         if (State.NeedleBroken)
             h.DrawTextureRectRegion(_syringe, UIBox2.FromDimensions(origin, new Vector2(64, 180)), new UIBox2(0, 0, 64, 180));
         else h.DrawTextureRect(_syringe, UIBox2.FromDimensions(origin, size));
         var hand = State.PlungerHeld ? State.PlungerGrip + new Vector2(12, 8)
             : State.Engaged ? State.SyringeGrip + new Vector2(12, 0)
             : _pointerInside ? State.Cursor : State.SyringeGrip + new Vector2(12, 0);
-        h.SetTransform(Matrix3x2.CreateTranslation(-hand) * Matrix3x2.CreateScale(1.35f) * Matrix3x2.CreateTranslation(hand) * before);
-        DrawHand(h, hand, State.Engaged || !_pointerInside);
         h.SetTransform(before);
+        var gripping = State.Engaged || !_pointerInside;
+        DrawHand(h, hand, gripping, gripping ? State.SyringeAngle - 0.95f : 0f);
     }
 
     private void DrawSuture(DrawingHandleScreen h)
@@ -459,7 +506,7 @@ internal sealed class TreatmentMinigameControl : Control
         var torn = Math.Clamp(1 - _skin + State.InjuryFlash * 0.2f, 0, 1);
         var thread = Color.FromHex("#c5b8a8");
         // Each tightened stitch brings only its own wound edges together.
-        for (var i = 0; i < TreatmentMinigameState.StitchCount; i++)
+        for (var i = 0; i < State.StitchCount; i++)
         {
             var closure = i < State.Stitch ? 1 : i == State.Stitch ? State.WoundClosure : 0;
             var x = 198 + i * 64;
@@ -479,7 +526,7 @@ internal sealed class TreatmentMinigameControl : Control
                 h.DrawCircle(b, 2.5f, Color.FromHex("#80443e"));
             }
         }
-        var index = Math.Min(State.Stitch, TreatmentMinigameState.StitchCount - 1);
+        var index = Math.Min(State.Stitch, State.StitchCount - 1);
         var entry = State.StitchPoint(index, false);
         var exit = State.StitchPoint(index, true);
         var tip = State.NeedlePosition;
@@ -540,6 +587,7 @@ internal sealed class TreatmentMinigameControl : Control
     private void DrawSplint(DrawingHandleScreen h)
     {
         var c = TreatmentMinigameState.Center;
+        DrawTissue(h, top: c.Y - 66, bottom: c.Y + 54);
         Path(h, c, BoneOutline, Steel, 3, mirror: true);
         Path(h, c, BoneOutline, Muted.WithAlpha(0.5f), 2);
         Path(h, c + State.BoneOffset, BoneOutline, State.Progress >= 1 ? Accent : Steel, 3);
@@ -551,46 +599,115 @@ internal sealed class TreatmentMinigameControl : Control
         DrawHand(h, cursor, State.Engaged);
     }
 
+    private const int ArcSteps = 96;
+    private readonly Vector2[] _arcVertices = new Vector2[2 * (ArcSteps + 1)];
+
     private void DrawWrap(DrawingHandleScreen h)
     {
-        var c = TreatmentMinigameState.Center;
-        Ring(h, c, 116, Steel, 3);
-        Ring(h, c, 108, Muted.WithAlpha(0.3f));
-        h.DrawCircle(c, 16, Muted);
-        DrawBleeding(h, c + new Vector2(0, 49));
-        var wrapped = Math.Min(1f, CompletedSegments / 8f);
-        for (var i = 0; i < (int) (80 * wrapped); i++)
+        const float limbRadius = 103;
+        const float coreRadius = 10;
+        const float rollThickness = 42;
+        var center = TreatmentMinigameState.Center;
+        var material = _dressing switch
         {
-            var a = i * MathF.Tau / 80 - MathF.PI;
-            var b = a + MathF.Tau / 80;
-            Line(h, c + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 113,
-                c + new Vector2(MathF.Cos(b), MathF.Sin(b)) * 113, Color.FromHex("#9bb0c1"), 7);
-        }
+            DressingMaterial.Pressure => Color.FromHex("#829cac"),
+            DressingMaterial.Cloth => Color.FromHex("#ac9475"),
+            DressingMaterial.Silk => Color.FromHex("#a29aaf"),
+            _ => Color.FromHex("#a7b5a3"),
+        };
+        var unwound = State.UnwoundBandagePercent;
+        var radius = coreRadius + rollThickness * Math.Clamp((_durability - unwound) / 100f, 0f, 1f);
         var spool = State.WrapSpoolPosition;
-        var direction = (spool - c).LengthSquared() > 1 ? Vector2.Normalize(spool - c) : Vector2.UnitX;
-        var tangent = new Vector2(-direction.Y, direction.X);
-        Line(h, c + direction * 114 + tangent * 8, spool + tangent * 8, Steel, 2);
-        Line(h, c + direction * 114 - tangent * 8, spool - tangent * 8, Steel, 2);
-        var radius = 42 + Math.Clamp((_durability - CompletedSegments) / 100, 0, 1) * 18;
-        var rollColor = State.Mode == AdvancedTreatmentType.PressureBandage
-            ? Color.FromHex("#738c9e") : Color.FromHex("#8b9088");
-        h.DrawCircle(spool, radius, rollColor);
-        Ring(h, spool, radius, Steel);
-        for (var r = 8; r < radius - 2; r += 6)
-            Ring(h, spool, r, Background.WithAlpha(0.35f));
-        h.DrawCircle(spool, 5, Background);
-        h.DrawString(_font, spool + new Vector2(-34, -radius - 25),
-            $"{Math.Max(0, (int) _durability - CompletedSegments)}%", 1, Steel);
-        DrawHand(h, State.Engaged ? spool : _pointerInside ? State.Cursor : spool - new Vector2(4, 18), State.Engaged);
+        var covered = unwound * TreatmentMinigameState.SegmentAngle;
+        var feedAngle = MathF.Atan2(spool.Y - center.Y, spool.X - center.X);
+        var feedDirection = new Vector2(MathF.Cos(feedAngle), MathF.Sin(feedAngle));
+
+        h.DrawCircle(center, limbRadius, Color.FromHex("#322b31"));
+        DrawArc(h, center, limbRadius, 0, MathF.Tau, 3, TissueEdge);
+        DrawArc(h, center, limbRadius + 2, MathF.PI, Math.Min(MathF.Tau, covered), 7, material);
+        if (covered > MathF.Tau)
+            DrawArc(h, center, limbRadius + 4, MathF.PI, covered % MathF.Tau, 2, Steel.WithAlpha(0.9f));
+
+        DrawPuncture(h, center);
+        DrawBleeding(h, center + new Vector2(0, 41), size: 55);
+        if (unwound <= 0.001f)
+            DrawWrapDirection(h, center);
+
+        if (radius > coreRadius)
+        {
+            var attached = center + feedDirection * (limbRadius + 2);
+            var loose = spool - feedDirection * radius;
+            if (Vector2.Dot(loose - attached, feedDirection) > 0)
+                Line(h, attached, loose, material, 6);
+            h.DrawCircle(spool, radius, material);
+            DrawArc(h, spool, radius - 0.75f, 0, MathF.Tau, 1.5f, Steel);
+
+            var revolutions = (radius - coreRadius) / 7f;
+            var samples = (int) MathF.Ceiling(revolutions * 20);
+            var previous = loose;
+            for (var i = 1; i <= samples; i++)
+            {
+                var t = (float) i / samples;
+                var angle = feedAngle + MathF.PI - MathF.Tau * revolutions * t;
+                var next = spool + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) *
+                    (radius + (coreRadius - radius) * t);
+                Line(h, previous, next, Background.WithAlpha(0.4f), 2);
+                previous = next;
+            }
+        }
+
+        h.DrawCircle(spool, coreRadius, Background);
+        Ring(h, spool, coreRadius, material, 1.5f);
+        if (State.Engaged || !_pointerInside)
+        {
+            _hands.Draw(h, spool - new Vector2(0, radius * 0.79f), TreatmentHandPose.Grip,
+                scale: 2.5f, modulate: HandTint);
+        }
+        else
+        {
+            DrawHand(h, State.Cursor, false);
+        }
+    }
+
+    private void DrawWrapDirection(DrawingHandleScreen h, Vector2 center)
+    {
+        const float start = 3.35f;
+        const float end = 4.12f;
+        const float radius = 74;
+        var color = Accent.WithAlpha(0.6f);
+        DrawArc(h, center, radius, start, end - start, 2, color);
+        var tip = center + new Vector2(MathF.Cos(end), MathF.Sin(end)) * radius;
+        var direction = new Vector2(-MathF.Sin(end), MathF.Cos(end));
+        var normal = new Vector2(-direction.Y, direction.X) * 5;
+        Line(h, tip - direction * 9 + normal, tip, color, 2);
+        Line(h, tip - direction * 9 - normal, tip, color, 2);
+    }
+
+    private void DrawArc(DrawingHandleScreen h, Vector2 center, float radius, float start, float sweep,
+        float width, Color color)
+    {
+        if (sweep <= 0)
+            return;
+
+        var count = (int) MathF.Ceiling(sweep / MathF.Tau * ArcSteps);
+        for (var i = 0; i <= count; i++)
+        {
+            var angle = start + sweep * i / count;
+            var normal = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            _arcVertices[i * 2] = center + normal * (radius - width / 2);
+            _arcVertices[i * 2 + 1] = center + normal * (radius + width / 2);
+        }
+        h.DrawPrimitives(DrawPrimitiveTopology.TriangleStrip, _arcVertices.AsSpan(0, (count + 1) * 2), color);
     }
 
     private void DrawTourniquet(DrawingHandleScreen h)
     {
         var c = TreatmentMinigameState.Center;
-        Ring(h, c, 116, Steel, 3);
+        h.DrawCircle(c, 116, TissueFill);
+        Ring(h, c, 116, TissueEdge, 2);
         Line(h, c - new Vector2(111, 20), c + new Vector2(111, 20), Color.FromHex("#52635e"), 30);
-        Line(h, c - new Vector2(111, 34), c + new Vector2(111, 6), Steel, 2);
-        Line(h, c - new Vector2(111, 6), c + new Vector2(111, 34), Steel, 2);
+        Line(h, c + new Vector2(-111, 6), c + new Vector2(111, 6), Steel, 2);
+        Line(h, c + new Vector2(-111, 34), c + new Vector2(111, 34), Steel, 2);
         var target = State.TensionTarget * MathF.Tau * 0.65f;
         var targetDirection = new Vector2(MathF.Cos(target), MathF.Sin(target));
         Line(h, c - targetDirection * 74, c + targetDirection * 74, Accent.WithAlpha(0.25f), 7);
@@ -600,6 +717,61 @@ internal sealed class TreatmentMinigameControl : Control
         h.DrawCircle(c, 11, Background);
         h.DrawCircle(State.WindlassTip, 9, Accent);
         DrawHand(h, State.Engaged ? State.WindlassTip : _pointerInside ? State.Cursor : State.WindlassTip + new Vector2(10, -14), State.Engaged);
+    }
+
+    private static readonly Vector2[] IrrigationBottle =
+    {
+        new(-5, 3), new(-5, -10), new(3, -18), new(3, -33),
+        new(15, -44), new(62, -44), new(73, -33), new(73, -12),
+        new(62, -5), new(16, -5), new(9, 3),
+    };
+
+    private void DrawIrrigation(DrawingHandleScreen h)
+    {
+        DrawTissue(h);
+        for (var i = 0; i < TreatmentMinigameState.IrrigationSpots; i++)
+        {
+            var spot = State.IrrigationPoint(i);
+            var clean = i < State.CleanedSpots;
+            var tint = clean ? Accent.WithAlpha(0.38f) : Color.FromHex("#aa7366");
+            Line(h, spot + new Vector2(-23, 5), spot + new Vector2(-9, -4), tint, 2);
+            Line(h, spot + new Vector2(-9, -4), spot + new Vector2(16, 5), tint, 2);
+            if (!clean)
+            {
+                h.DrawCircle(spot + new Vector2(-9, 9), 3.5f, tint);
+                h.DrawCircle(spot + new Vector2(8, -8), 3f, tint);
+                h.DrawCircle(spot + new Vector2(17, 12), 2.5f, tint);
+            }
+            if (i == State.CleanedSpots)
+                Ring(h, spot, 18 - State.Wetting * 7, Accent.WithAlpha(0.7f));
+        }
+
+        var aim = _pointerInside || State.Held ? State.Cursor : State.IrrigationPoint(0) + new Vector2(80, -14);
+        var nozzle = aim - new Vector2(0, 53);
+        if (State.Held)
+        {
+            var water = Color.FromHex("#89c2c3");
+            var outlet = nozzle + new Vector2(0, 4);
+            for (var i = 0; i < 7; i++)
+            {
+                var phase = (State.Time * 3 + i / 7f) % 1;
+                var spread = MathF.Sin(i * 2f) * phase * 11f;
+                var drop = Vector2.Lerp(outlet, aim, phase) + new Vector2(spread, 0);
+                Line(h, drop - new Vector2(spread * 0.14f, 5), drop + new Vector2(0, 1), water.WithAlpha(0.82f), 2);
+            }
+            Ring(h, aim + new Vector2(0, 2), 5 + (State.Time * 3 % 1) * 8, water.WithAlpha(0.38f), 1.25f);
+        }
+        var bottle = _irrigationBottleVertices.AsSpan();
+        bottle[0] = nozzle + new Vector2(18, -8);
+        for (var i = 0; i < IrrigationBottle.Length; i++)
+            bottle[i + 1] = nozzle + IrrigationBottle[i];
+        bottle[^1] = bottle[1];
+        h.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, bottle, Color.FromHex("#344443"));
+        Path(h, nozzle, IrrigationBottle, Steel);
+        Line(h, nozzle + new Vector2(16, -15), nozzle + new Vector2(58, -15), Accent.WithAlpha(0.65f), 2);
+        Line(h, nozzle + new Vector2(20, -22), nozzle + new Vector2(20, -33), Muted);
+        Line(h, nozzle + new Vector2(28, -22), nozzle + new Vector2(28, -29), Muted);
+        DrawHand(h, nozzle + new Vector2(60, -25), true, -1.15f);
     }
 
     private void DrawCompression(DrawingHandleScreen h)
@@ -616,7 +788,15 @@ internal sealed class TreatmentMinigameControl : Control
             Line(h, pad + new Vector2(-30, y), pad + new Vector2(30, y), Background.WithAlpha(0.25f));
         if (State.Progress > 0)
             h.DrawCircle(pad, 4 + State.Progress * 12, Color.FromHex("#93675e").WithAlpha(0.6f));
-        DrawHand(h, State.Engaged ? pad - new Vector2(0, 10) : _pointerInside ? State.Cursor : pad - new Vector2(0, 12), State.Engaged);
+        if (State.Engaged)
+        {
+            _hands.Draw(h, pad, TreatmentHandPose.Press, scale: 1.45f, modulate: HandTint);
+            var start = pad + new Vector2(-34, -32);
+            Line(h, start, start + new Vector2(68, 0), Muted.WithAlpha(0.55f), 2);
+            Line(h, start, start + new Vector2(68 * State.Progress, 0), Accent, 2);
+        }
+        else
+            DrawHand(h, _pointerInside ? State.Cursor : pad - new Vector2(0, 12), false);
     }
 }
 

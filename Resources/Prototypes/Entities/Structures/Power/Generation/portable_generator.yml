@@ -104,6 +104,24 @@
 - type: entity
   abstract: true
   parent: PortableGeneratorBase
+  id: PortableGeneratorLocalBase
+  components:
+  - type: NodeContainer
+    examinable: true
+    nodes:
+      output:
+        !type:CableDeviceNode
+        nodeGroupID: Apc
+  - type: PowerSupplier
+    voltage: Apc
+    node: output
+  - type: Electrified
+    highVoltageNode: null
+    lowVoltageNode: output
+
+- type: entity
+  abstract: true
+  parent: PortableGeneratorBase
   id: PortableGeneratorSwitchableBase
   components:
   - type: PowerSwitchable
@@ -130,9 +148,9 @@
 - type: entity
   name: P.A.C.M.A.N.-type portable generator
   description: |-
-    A flexible backup generator for powering a variety of equipment.
+    A backup generator for equipment on a local low-voltage circuit.
     Runs off solid plasma sheets and is rated for up to 30 kW.
-  parent: PortableGeneratorSwitchableBase
+  parent: PortableGeneratorLocalBase
   id: PortableGeneratorPacman
   suffix: Plasma, 30 kW
   components:
@@ -179,9 +197,7 @@
       moleRatio: 2
     - type: PowerMonitoringDevice
       group: Generator
-      loadNodes:
-        - output_hv
-        - output_mv
+      loadNode: output
       sprite: Structures/Power/Generation/portable_generator.rsi
       state: portgen0
     - type: PowerSupplier
@@ -191,9 +207,9 @@
 - type: entity
   name: S.U.P.E.R.P.A.C.M.A.N.-type portable generator
   description: |-
-    An advanced generator for powering departments.
+    An advanced backup generator for the low-voltage equipment in a department.
     Runs off uranium sheets and is rated for up to 50 kW.
-  parent: PortableGeneratorSwitchableBase
+  parent: PortableGeneratorLocalBase
   id: PortableGeneratorSuperPacman
   suffix: Uranium, 50 kW
   components:
@@ -235,9 +251,7 @@
     - type: PortableGenerator
     - type: PowerMonitoringDevice
       group: Generator
-      loadNodes:
-        - output_hv
-        - output_mv
+      loadNode: output
       sprite: Structures/Power/Generation/portable_generator.rsi
       state: portgen1
     - type: PowerSupplier
@@ -247,10 +261,10 @@
 - type: entity
   name: J.R.P.A.C.M.A.N.-type portable generator
   description: |-
-    A small generator capable of powering individual rooms, in case of emergencies.
+    A small backup generator for the low-voltage equipment in individual rooms.
     Runs off welding fuel and is rated for up to 8 kW.
     Rated ages 3 and up.
-  parent: PortableGeneratorBase
+  parent: PortableGeneratorLocalBase
   id: PortableGeneratorJrPacman
   suffix: Welding Fuel, 8 kW
   components:
@@ -312,12 +326,6 @@
     - type: PortableGenerator
       # Unreliable bugger
       startChance: 0.5
-    - type: NodeContainer
-      examinable: true
-      nodes:
-        output:
-          !type:CableDeviceNode
-          nodeGroupID: Apc
     - type: PowerMonitoringDevice
       group: Generator
       loadNode: output
@@ -325,7 +333,6 @@
       state: portgen3
     - type: PowerSupplier
       # No ramping needed on this bugger.
-      voltage: Apc
       supplyRampTolerance: 2000
     - type: GeneratorExhaustGas
       gasType: CarbonDioxide

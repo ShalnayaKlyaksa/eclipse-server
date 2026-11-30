@@ -111,9 +111,11 @@
     weight: 8
     duration: 35
   - type: AnomalySpawnRule
+    anomalySpawnerPrototype: RandomStationEventAnomalySpawner
 
 - type: entity
   id: BluespaceArtifact
+  name: solumbrite artifact
   parent: BaseStationEventShortDelay
   components:
   - type: GameRule
@@ -130,6 +132,7 @@
 
 - type: entity
   id: BluespaceLocker
+  name: solumbrite locker
   parent: BaseGameRule
   components:
   - type: StationEvent

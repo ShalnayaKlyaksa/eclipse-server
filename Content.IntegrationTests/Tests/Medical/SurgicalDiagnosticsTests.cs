@@ -226,6 +226,84 @@ public sealed class SurgicalDiagnosticsTests : GameTest
     }
 
     [Test]
+    public async Task MicrobiologyRequiresBothSelectedFieldsBeforeReporting()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid doctor = default, patient = default, tube = default, analyzer = default;
+        NetEntity analyzerNet = default;
+
+        await Server.WaitAssertion(() =>
+        {
+            doctor = SEntMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, -0.8f, 0.5f));
+            patient = SEntMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, -1.5f, 0.5f));
+            SEntMan.System<AdvancedDiseaseSystem>().ApplyCondition(patient, "ClinicalBacterialPneumonia");
+            tube = SEntMan.System<AdvancedBloodSystem>().Sample(patient)!.Value;
+            analyzer = SEntMan.SpawnEntity("AdvancedClinicalMicrobiologyAnalyzer", map.GridCoords);
+            analyzerNet = SEntMan.GetNetEntity(analyzer);
+            SEntMan.GetComponent<ClinicalBloodAnalyzerComponent>(analyzer).Delay = 0.15f;
+            var power = SEntMan.GetComponent<ApcPowerReceiverComponent>(analyzer);
+            power.NeedsPower = false;
+            power.Powered = true;
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, doctor);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, tube), Is.True);
+        });
+
+        await Pair.RunTicksSync(15);
+
+        async Task<PendingClinicalAssay> PrepareAssay()
+        {
+            await Server.WaitAssertion(() =>
+            {
+                var interaction = new InteractUsingEvent(doctor, tube, analyzer, map.GridCoords);
+                SEntMan.EventBus.RaiseLocalEvent(analyzer, interaction);
+                Assert.That(interaction.Handled, Is.True);
+            });
+            await Pair.RunTicksSync(25);
+            PendingClinicalAssay? pending = null;
+            await Server.WaitAssertion(() =>
+            {
+                pending = SEntMan.GetComponent<ClinicalBloodAnalyzerComponent>(analyzer).Calibration;
+                Assert.That(pending, Is.Not.Null);
+            });
+            await Client.WaitAssertion(() =>
+            {
+                var window = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+                    .OfType<ClinicalBloodAssayWindow>().Single();
+                Assert.That(window.Title, Is.EqualTo(Loc.GetString("diagnostic-microscopy-title")));
+            });
+            return pending!;
+        }
+
+        var assay = await PrepareAssay();
+        var channel = assay.Channels.FindIndex(reading => reading.Passes);
+        await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
+            new ClinicalBloodAssaySubmittedEvent(analyzerNet, assay.Id, channel)));
+        await Pair.RunTicksSync(15);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<ClinicalBloodAnalyzerComponent>(analyzer).Calibration, Is.Null);
+            Assert.That(SEntMan.HasComponent<MedicalDiagnosticHistoryComponent>(patient), Is.False);
+        });
+
+        assay = await PrepareAssay();
+        var reference = assay.Channels.FindIndex(reading => reading.Positive >= ClinicalAssayChannel.MinimumPositive && !reading.Passes);
+        var background = assay.Channels.FindIndex(reading => reading.Blank <= ClinicalAssayChannel.MaximumBlank && !reading.Passes);
+        Assert.That(reference, Is.GreaterThanOrEqualTo(0));
+        Assert.That(background, Is.GreaterThanOrEqualTo(0).And.Not.EqualTo(reference));
+        await Client.WaitPost(() => CEntMan.EntityNetManager.SendSystemNetworkMessage(
+            new ClinicalBloodAssaySubmittedEvent(analyzerNet, assay.Id, reference, background)));
+        await Pair.RunTicksSync(15);
+        await Server.WaitAssertion(() =>
+        {
+            var report = SEntMan.GetComponent<MedicalDiagnosticHistoryComponent>(patient).Reports.Single();
+            Assert.That(report.Kind, Is.EqualTo(MedicalDiagnosticKind.Microbiology));
+            Assert.That(report.DetectedConditions, Does.Contain("ClinicalBacterialPneumonia"));
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
     public async Task BloodAnalysisUsesThePhysicalSampleSnapshotAndRejectsAnExpiredTube()
     {
         var map = await Pair.CreateTestMap();
@@ -325,7 +403,7 @@ public sealed class SurgicalDiagnosticsTests : GameTest
         await Server.WaitAssertion(() =>
         {
             doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
-            scalpel = SEntMan.SpawnEntity("AdvancedSterileScalpel", map.MapCoords);
+            scalpel = SEntMan.SpawnEntity("Scalpel", map.MapCoords);
             wrap = SEntMan.SpawnEntity("AdvancedInstrumentSterilizationKit", map.MapCoords);
             var hands = SEntMan.System<SharedHandsSystem>();
             Assert.That(hands.TryPickupAnyHand(doctor, scalpel), Is.True);

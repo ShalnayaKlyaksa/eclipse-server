@@ -1,52 +1,29 @@
 <Document>
+# Рецепты для микроволновки
 
-# Рецепты приготовления в микроволновке
+Откройте нужную категорию и найдите блюдо по названию. На карточке рецепта указаны ингредиенты и их количество на одну партию. Если вы впервые на кухне, начните с [textlink="подготовки продуктов" link="Chef"].
 
-Это последняя опубликованная версия сборника рецептов "ВИШ Central Command Kitchen de Cuisine's", предназначенного для шеф-поваров, готовящих блюда на судах ВИШ.
+## Основные блюда
 
-## Пицца
-<GuideMicrowaveGroupEmbed Group="Pizza"/>
+- [textlink="Сытные блюда" link="SavoryRecipes"]
+- [textlink="Пицца" link="PizzaRecipes"]
+- [textlink="Паста и лапша" link="PastaRecipes"]
+- [textlink="Супы и рагу" link="SoupRecipes"]
+- [textlink="Салаты" link="SaladRecipes"]
+- [textlink="Завтраки" link="BreakfastRecipes"]
 
-## Вкусные блюда
-<GuideMicrowaveGroupEmbed Group="Savory"/>
+## Выпечка и десерты
 
-## Хлеб
-<GuideMicrowaveGroupEmbed Group="Breads"/>
+- [textlink="Хлеб" link="BreadRecipes"]
+- [textlink="Пироги и тарталетки" link="PieRecipes"]
+- [textlink="Выпечка и десерты" link="DessertRecipes"]
+- [textlink="Торты" link="CakeRecipes"]
+- [textlink="Батончики и печенье" link="BarsAndCookiesRecipes"]
 
-## Завтраки
-<GuideMicrowaveGroupEmbed Group="Breakfast"/>
+## Особые рецепты
 
-## Еда для Нианов
-<GuideMicrowaveGroupEmbed Group="Moth"/>
-
-## Пасты & Лапша
-<GuideMicrowaveGroupEmbed Group="Pasta"/>
-
-## Выпечка & Десерты
-<GuideMicrowaveGroupEmbed Group="Dessert"/>
-
-## Супы & Рагу
-<GuideMicrowaveGroupEmbed Group="Soup"/>
-
-## Пироги & Тарталетки
-<GuideMicrowaveGroupEmbed Group="Pie"/>
-
-## Батончики & Печенье
-<GuideMicrowaveGroupEmbed Group="BarsAndCookies"/>
-
-## Торты
-<GuideMicrowaveGroupEmbed Group="Cake"/>
-
-## Салаты
-<GuideMicrowaveGroupEmbed Group="Salad"/>
-
-## Лекарства
-<GuideMicrowaveGroupEmbed Group="Medicinal"/>
-
-## Другие
-<GuideMicrowaveGroupEmbed Group="Other"/>
-
-## Секрет
-<GuideMicrowaveGroupEmbed Group="Secret"/>
-
+- [textlink="Еда для нианов" link="MothRecipes"]
+- [textlink="Лечебные рецепты" link="MedicinalRecipes"]
+- [textlink="Прочие рецепты" link="OtherRecipes"]
+- [textlink="Секретные рецепты" link="SecretRecipes"]
 </Document>

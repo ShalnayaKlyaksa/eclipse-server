@@ -1,34 +1,12 @@
-﻿<Document>
-# Химические вещества
+<Document>
+# Реагенты
 
-Химические вещества это сильные средства, вызывающие при употреблении различные эффекты. Некоторые из них можно встретить в растениях, приобрести в отделе снабжения, или синтезировать путём смешивания других химических веществ.
+Выберите группу или найдите реагент по названию через поиск руководства. Карточка показывает свойства и доступные рецепты.
 
-Чтобы умело справляться с различными травмами и угрозами, важно знать свойства и действие различных химических веществ.
+- [textlink="Основные реагенты" link="Elements"] · [textlink="Лекарства" link="Medicine"] · [textlink="Ботанические средства" link="Botanical"]
+- [textlink="Пищевые вещества" link="Foods"] · [textlink="Напитки" link="Drinks"] · [textlink="Биологические вещества" link="Biological"]
+- [textlink="Психоактивные вещества" link="Narcotics"] · [textlink="Токсины" link="Toxins"] · [textlink="Пиротехника" link="Pyrotechnic"]
+- [textlink="Особые вещества" link="Special"] · [textlink="Прочие вещества" link="Others"]
 
-## Элементы
-<GuideReagentGroupEmbed Group="Elements"/>
-
-## Лекарственные средства
-<GuideReagentGroupEmbed Group="Medicine"/>
-
-## Наркотические вещества
-<GuideReagentGroupEmbed Group="Narcotics"/>
-
-## Пиротехника
-<GuideReagentGroupEmbed Group="Pyrotechnic"/>
-
-## Токсины
-<GuideReagentGroupEmbed Group="Toxins"/>
-
-## Пищевые химикаты
-<GuideReagentGroupEmbed Group="Foods"/>
-
-## Ботанические средства
-<GuideReagentGroupEmbed Group="Botanical"/>
-
-## Биологические вещества
-<GuideReagentGroupEmbed Group="Biological"/>
-
-## Разное
-<GuideReagentGroupEmbed Group="Unknown"/>
+Порядок работы с оборудованием и выбор препаратов описаны в [textlink="медицинской химии Eclipse" link="EclipseMedicalChemistry"].
 </Document>

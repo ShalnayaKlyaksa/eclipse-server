@@ -1,0 +1,43 @@
+- type: entity
+  parent: BaseItem
+  id: AdvancedUsedDressing
+  name: used dressing
+  description: A discarded dressing. It cannot be used on another wound.
+  components:
+  - type: Item
+    size: Tiny
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/used_dressings.rsi
+    state: used
+
+- type: entity
+  parent: AdvancedUsedDressing
+  id: AdvancedDirtyGauzeDressing
+  name: dirty gauze dressing
+  components:
+  - type: Sprite
+    state: gauze
+
+- type: entity
+  parent: AdvancedUsedDressing
+  id: AdvancedDirtyPressureDressing
+  name: dirty pressure dressing
+  components:
+  - type: Sprite
+    state: pressure
+
+- type: entity
+  parent: AdvancedUsedDressing
+  id: AdvancedDirtyClothDressing
+  name: dirty cloth dressing
+  components:
+  - type: Sprite
+    state: cloth
+
+- type: entity
+  parent: AdvancedUsedDressing
+  id: AdvancedDirtySilkDressing
+  name: dirty silk dressing
+  components:
+  - type: Sprite
+    state: silk

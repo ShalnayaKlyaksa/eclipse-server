@@ -74,6 +74,9 @@ public enum WoundSeverity : byte
 [Serializable, NetSerializable]
 public enum ForeignBodyKind : byte { Unknown, Glass, Bullet, Fragment, Needle, Organ }
 
+[Serializable, NetSerializable]
+public enum DressingMaterial : byte { Gauze, Pressure, Cloth, Silk }
+
 [DataDefinition, Serializable, NetSerializable]
 public sealed partial class Wound
 {
@@ -180,6 +183,7 @@ public sealed partial class BodyPartState
     [DataField] public bool IsBleeding;
     [DataField] public bool IsSurgicalSitePrepared;
     [DataField] public bool IsSurgicalOpen;
+    [DataField] public bool IsSurgicallyRetracted;
     /// <summary>Remaining local/regional anaesthesia in game seconds.</summary>
     [DataField] public float LocalAnesthesia;
     /// <summary>Only confirmed indications are exposed; hidden diagnoses remain server-side.</summary>
@@ -187,6 +191,9 @@ public sealed partial class BodyPartState
     [DataField] public float DirtyExposure;
     [DataField] public float BandageExposure;
     [DataField] public bool IsBandageDirty;
+    [DataField] public DressingMaterial BandageMaterial;
+
+    public bool HasInfectionWarning => DirtyExposure >= 60f;
 
     public bool HasBandage => Wounds.Any(wound => wound.IsBandaged);
 
@@ -198,6 +205,7 @@ public sealed partial class BodyPartState
 
         BandageExposure = 0;
         IsBandageDirty = false;
+        BandageMaterial = DressingMaterial.Gauze;
     }
 
     public void ContaminateBandage()
@@ -242,7 +250,9 @@ public sealed partial class BodyPartState
             IsSplinted,
             HasTourniquet,
             IsDestroyed,
-            ForeignBodyCount > 0 || Wounds.Any(wound => wound.HasForeignBody));
+            ForeignBodyCount > 0 || Wounds.Any(wound => wound.HasForeignBody),
+            IsBandageDirty,
+            BandageMaterial);
     }
 
     /// <summary>
@@ -327,7 +337,9 @@ public readonly record struct BodyPartUiState(
     bool Splinted,
     bool Tourniquet,
     bool Destroyed,
-    bool ForeignBody);
+    bool ForeignBody,
+    bool BandageDirty = false,
+    DressingMaterial BandageMaterial = DressingMaterial.Gauze);
 
 public static class BodyPartHelpers
 {

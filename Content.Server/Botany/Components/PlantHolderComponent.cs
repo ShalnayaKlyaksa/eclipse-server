@@ -48,7 +48,7 @@ public sealed partial class PlantHolderComponent : Component
 
     /// <summary>
     /// Set to true if the plant holder displays plant warnings (e.g. water low) in the sprite and
-    /// examine text. Used to differentiate hydroponic trays from simple soil plots.
+    /// examine text.
     /// </summary>
     [DataField]
     public bool DrawWarnings = false;

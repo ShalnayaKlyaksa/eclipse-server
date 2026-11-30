@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Eclipse Station",
+  "size": {
+    "x": 8,
+    "y": 8
+  },
+  "states": [
+    {
+      "name": "zero_shift"
+    },
+    {
+      "name": "ikr"
+    },
+    {
+      "name": "ikr_security"
+    },
+    {
+      "name": "ikr_medic"
+    },
+    {
+      "name": "ikr_engineer"
+    },
+    {
+      "name": "ikr_chaplain"
+    },
+    {
+      "name": "ikr_janitor"
+    },
+    {
+      "name": "ipk"
+    },
+    {
+      "name": "helios"
+    },
+    {
+      "name": "avalon"
+    },
+    {
+      "name": "netos"
+    }
+  ]
+}

@@ -75,7 +75,8 @@
   - WeaponTetherGun
   technologyPrerequisites:
   - MagneticBoots
-  - QuantumLeaping
+  - AnomalousResearchAdvanced
+  - IndustrialPrecisionElectronics
   position: 30, -13
 
 - type: technology
@@ -106,7 +107,8 @@
   recipeUnlocks:
   - WeaponParticleDecelerator
   technologyPrerequisites:
-  - QuantumLeaping
+  - AnomalousResearchAdvanced
+  - IndustrialPrecisionElectronics
   position: 30, -15
 
 - type: technology
@@ -118,8 +120,7 @@
   discipline: Experimental
   tier: 1
   cost: 15000
-  recipeUnlocks:
-  - DeviceQuantumSpinInverter
+  hidden: true
   technologyPrerequisites:
   - AnomalousResearchAdvanced
   - IndustrialPrecisionElectronics
@@ -134,8 +135,7 @@
   discipline: Experimental
   tier: 2
   cost: 20000
-  recipeUnlocks:
-  - DeviceDesynchronizer
+  hidden: true
   technologyPrerequisites:
   - QuantumMagneticBoots
   position: 34, -15
@@ -180,10 +180,7 @@
   discipline: Experimental
   tier: 1
   cost: 25000
-  recipeUnlocks:
-  - ClothingBackpackHolding
-  - ClothingBackpackSatchelHolding
-  - ClothingBackpackDuffelHolding
+  hidden: true
   technologyPrerequisites:
   - PortableFission
   - DeviceDesynchronizerу

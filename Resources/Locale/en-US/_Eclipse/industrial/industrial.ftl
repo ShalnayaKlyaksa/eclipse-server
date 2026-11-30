@@ -227,6 +227,7 @@ industrial-port-toggle-west = Toggle west port
 
 
 industrial-examine-tier = Tier: {$tier}
+industrial-examine-medium-voltage = Run a medium-voltage cable beneath the machine. A working cycle draws { $kilowatts } kW.
 
 industrial-examine-port-north = North port: {$mode}
 

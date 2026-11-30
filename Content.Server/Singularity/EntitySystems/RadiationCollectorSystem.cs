@@ -115,7 +115,7 @@ public sealed class RadiationCollectorSystem : EntitySystem
         {
             int powerHoldoverTicks = _gameTiming.TickRate * 2; // number of ticks to hold radiation
             component.PowerTicksLeft = powerHoldoverTicks;
-            comp.MaxSupply = component.Enabled ? charge : 0;
+            comp.MaxSupply = Math.Min(charge, component.MaximumSupply);
         }
 
         // Update appearance

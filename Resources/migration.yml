@@ -899,3 +899,32 @@ PaperPrintedUSSPSecurity: Paper
 PaperPrintedUSSPCentcomm: Paper
 PaperPrintedNukeopsSyndicateToUSSP: Paper
 AdvancedPortableXRay: MedicalScannerMachineCircuitboard
+
+# Eclipse medical item consolidation
+Bloodpack: EclipsePackedCellsONeg
+Bloodpack1: EclipsePackedCellsONeg
+AdvancedBandage: Gauze1
+AdvancedTourniquet: Tourniquet
+AdvancedSutureKit: BrutepackAdvanced1
+BasicMedScanner: HandheldHealthAnalyzer
+AdvancedSterileScalpel: Scalpel
+AdvancedSterileHemostat: Hemostat
+DiseaseDiagnoser: AdvancedClinicalMicrobiologyAnalyzer
+DiagnoserMachineCircuitboard: AdvancedClinicalMicrobiologyAnalyzerFlatpack
+Vaccinator: AdvancedClinicalBloodAnalyzer
+VaccinatorMachineCircuitboard: AdvancedClinicalBloodAnalyzerFlatpack
+Vaccine: null
+
+# Imperial response replaces the retired Death Squad.
+RandomHumanoidSpawnerDeathSquad: null
+ClothingDeathSquadronBackpack: ClothingBackpackERTSecurity
+ClothingBackpackDeathSquad: ClothingBackpackZeroPotential
+ClothingOuterHardsuitDeathsquad: ClothingOuterZeroPotential
+ClothingHeadHelmetHardsuitDeathsquad: ClothingHeadZeroPotential
+ClothingMaskGasDeathSquad: ClothingMaskZeroPotential
+ClothingUniformJumpsuitDeathSquad: ClothingUniformZeroPotential
+CentcomIDCardDeathsquad: ImperialLimitIDCard
+DeathsquadPDA: ImperialLimitIDCard
+
+# Poltergeist vessels move with the normal world click.
+ActionPoltergeistMove: null

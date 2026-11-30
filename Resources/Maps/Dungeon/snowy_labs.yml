@@ -3100,7 +3100,7 @@ entities:
     - type: Transform
       pos: 1.4725559,25.735012
       parent: 1653
-- proto: BluespaceBeaker
+- proto: LargeBeaker
   entities:
   - uid: 1476
     components:

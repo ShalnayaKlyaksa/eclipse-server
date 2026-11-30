@@ -59,7 +59,7 @@
         - PillCanisterCharcoal
         - PillCanisterHyronalin
         - PillCanisterIron
-        - Bloodpack
+        - EclipsePackedCellsONeg
         - MedkitFilled
       chance: 0.9
       offset: 0.0

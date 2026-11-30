@@ -226,7 +226,7 @@
   parent: BaseSoap
   id: SoapOmega
   name: omega soap
-  description: The most advanced soap known to mankind. Smells of bluespace.
+  description: A very slippery bar of soap with a sharp medicinal scent.
   components:
   - type: Sprite
     layers:

@@ -11,6 +11,7 @@ using Content.Server._Eclipse.Beekeeping;
 using Content.Server._Eclipse.Industrial;
 using Content.Shared._Eclipse.Beekeeping;
 using Content.Shared._Eclipse.Industrial;
+using Content.Shared.Botany;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reaction;
 using Content.Shared.Containers.ItemSlots;
@@ -38,6 +39,7 @@ public sealed class GardenAndBarTest : GameTest
     private readonly ProtoId<SeedPrototype> _tomatoSeed = "tomato";
     private readonly ProtoId<SeedPrototype> _chiliSeed = "chili";
     private readonly ProtoId<SeedPrototype> _energyFlowerSeed = "energyFlower";
+    private readonly ProtoId<SeedPrototype> _lilySeed = "lily";
 
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
 
@@ -72,6 +74,7 @@ public sealed class GardenAndBarTest : GameTest
             Assert.That(beds, Has.Length.EqualTo(expectBed ? 1 : 0));
             if (expectBed)
             {
+                Assert.That(SEntMan.GetComponent<MetaDataComponent>(beds[0]).EntityPrototype?.ID, Is.EqualTo("GardenIrrigatedSoil"));
                 Assert.That(SEntMan.HasComponent<IrrigatedSoilComponent>(beds[0]), Is.True);
                 var seeds = SEntMan.SpawnEntity("TomatoSeeds", coords);
                 Assert.That(interaction.InteractUsing(gardener, seeds, beds[0], coords), Is.True);
@@ -123,6 +126,21 @@ public sealed class GardenAndBarTest : GameTest
             Assert.That(first.WaterLevel + second.WaterLevel + third.WaterLevel, Is.EqualTo(availableWater).Within(0.01f));
             Assert.That(diagonal.WaterLevel, Is.Zero);
             Assert.That(tray.WaterLevel, Is.Zero);
+
+            var appearance = Server.System<SharedAppearanceSystem>();
+            var plantHolders = Server.System<PlantHolderSystem>();
+            first.WaterLevel = 100;
+            second.WaterLevel = 0;
+            second.NutritionLevel = 0;
+            second.WeedLevel = 5;
+            plantHolders.UpdateSprite(second.Owner, second);
+            Assert.That(appearance.TryGetData<bool>(second.Owner, PlantHolderVisuals.WaterLight, out var dry) && dry, Is.True);
+            Assert.That(appearance.TryGetData<bool>(second.Owner, PlantHolderVisuals.NutritionLight, out var hungry) && hungry, Is.True);
+            Assert.That(appearance.TryGetData<bool>(second.Owner, PlantHolderVisuals.Weeds, out var weeds) && weeds, Is.True);
+
+            irrigation.DistributeWater();
+            Assert.That(second.WaterLevel, Is.GreaterThan(15));
+            Assert.That(appearance.TryGetData<bool>(second.Owner, PlantHolderVisuals.WaterLight, out dry) && !dry, Is.True);
             SEntMan.DeleteEntity(map.MapUid);
         });
     }
@@ -236,10 +254,15 @@ public sealed class GardenAndBarTest : GameTest
             apiary.Nectar = apiary.Water = 100;
             apiary.Status = "apiary-status-working";
             var pollination = Server.System<GardenPollinationSystem>();
-            pollination.Pollinate();
-            pollination.Pollinate();
+            var started = TimeSpan.FromSeconds(10);
+            pollination.DispatchFlights(started);
+            Assert.That(plant.BeePollinated, Is.False, "Launching a flight has no instant effect.");
+            pollination.AdvanceFlights(started + TimeSpan.FromSeconds(1));
             Assert.That(plant.BeePollinated, Is.True);
+            Assert.That(apiary.Nectar, Is.EqualTo(100), "Nectar arrives when the workers return.");
+            pollination.AdvanceFlights(started + TimeSpan.FromSeconds(4));
             Assert.That(apiary.Nectar, Is.GreaterThan(100));
+            Assert.That(apiary.ForageNectar, Is.EqualTo(0.1f));
             var originalYield = plant.Seed.Yield;
             var products = Server.System<BotanySystem>().GenerateProduct(plant.Seed, map.GridCoords, bonusYield: 1).ToArray();
             Assert.That(products.Length, Is.EqualTo(originalYield + 1));
@@ -253,6 +276,73 @@ public sealed class GardenAndBarTest : GameTest
             plant.Harvest = true;
             Server.System<PlantHolderSystem>().AutoHarvest(bed, plant);
             Assert.That(plant.BeePollinated, Is.False);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task BeeWorkersNeedAnUnblockedRouteAndStopWhenDisturbed()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var maps = Server.System<SharedMapSystem>();
+            EntityCoordinates At(int x) => new(map.Grid.Owner, x + .5f, .5f);
+            for (var x = 0; x <= 2; x++)
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+
+            var hive = SEntMan.SpawnEntity("EclipseApiary", At(0));
+            var colony = SEntMan.GetComponent<ApiaryComponent>(hive);
+            colony.Mother = new BeeGenome();
+            colony.Enabled = true;
+            colony.Status = "apiary-status-working";
+            var bed = SEntMan.SpawnEntity("hydroponicsSoil", At(2));
+            var plant = SEntMan.GetComponent<PlantHolderComponent>(bed);
+            plant.Seed = SProtoMan.Index(_lilySeed).Clone();
+            plant.Age = 20;
+            plant.Health = 100;
+
+            var started = TimeSpan.FromSeconds(10);
+            var pollination = Server.System<GardenPollinationSystem>();
+            var wall = SEntMan.SpawnEntity("WallSolid", At(1));
+            pollination.DispatchFlights(started);
+            Assert.That(SEntMan.HasComponent<ApiaryFlightsComponent>(hive), Is.False);
+
+            SEntMan.DeleteEntity(wall);
+            pollination.DispatchFlights(started);
+            var flights = SEntMan.GetComponent<ApiaryFlightsComponent>(hive);
+            Assert.That(flights.Routes, Has.Length.EqualTo(1));
+            wall = SEntMan.SpawnEntity("WallSolid", At(1));
+            pollination.AdvanceFlights(started + TimeSpan.FromSeconds(2));
+            Assert.That(flights.Routes, Is.Empty);
+            Assert.That(plant.BeePollinated, Is.False);
+
+            SEntMan.DeleteEntity(wall);
+            pollination.DispatchFlights(started);
+            pollination.AdvanceFlights(started + TimeSpan.FromSeconds(2));
+            Assert.That(plant.BeePollinated, Is.True);
+            colony.AggressionSeconds = 5;
+            pollination.AdvanceFlights(started + TimeSpan.FromSeconds(4));
+            Assert.That(flights.Routes, Is.Empty);
+            Assert.That(colony.ForageNectar, Is.Zero);
+
+            var offender = SEntMan.SpawnEntity("MobHuman", At(2));
+            colony.Aggressor = offender;
+            var provoked = started + TimeSpan.FromSeconds(5);
+            pollination.AdvanceFlights(provoked);
+            Assert.That(flights.Defense?.Target, Is.EqualTo(SEntMan.GetNetEntity(offender)));
+            pollination.AdvanceFlights(provoked + TimeSpan.FromMilliseconds(200));
+            Assert.That(flights.Defense?.Departure, Is.EqualTo(provoked));
+
+            wall = SEntMan.SpawnEntity("WallSolid", At(1));
+            pollination.AdvanceFlights(provoked + TimeSpan.FromMilliseconds(400));
+            Assert.That(flights.Defense, Is.Null);
+            SEntMan.DeleteEntity(wall);
+            pollination.AdvanceFlights(provoked + TimeSpan.FromMilliseconds(600));
+            Assert.That(flights.Defense, Is.Not.Null);
+            colony.SmokeSeconds = 5;
+            pollination.AdvanceFlights(provoked + TimeSpan.FromMilliseconds(800));
+            Assert.That(flights.Defense, Is.Null);
             SEntMan.DeleteEntity(map.MapUid);
         });
     }
@@ -286,8 +376,12 @@ public sealed class GardenAndBarTest : GameTest
             colony.Nectar = colony.Water = 100;
             colony.FrameKind = "Forage";
             colony.FrameDurability = 1;
-            Server.System<GardenPollinationSystem>().Pollinate();
-            Assert.That(colony.Nectar, Is.EqualTo(102.4f).Within(0.01f));
+            var pollination = Server.System<GardenPollinationSystem>();
+            var started = TimeSpan.FromSeconds(10);
+            pollination.DispatchFlights(started);
+            pollination.AdvanceFlights(started + TimeSpan.FromSeconds(2));
+            pollination.AdvanceFlights(started + TimeSpan.FromSeconds(4));
+            Assert.That(colony.Nectar, Is.EqualTo(100.6f).Within(0.01f));
             Assert.That(GardenPollinationSystem.PredictComb(colony)?.Id, Is.EqualTo("GardenLilyHoneycomb"));
             Server.System<ApiarySystem>().AdvanceActive((hive, colony), 120);
             var resources = Server.System<IndustrialResourceSystem>();

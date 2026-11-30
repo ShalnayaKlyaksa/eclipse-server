@@ -135,8 +135,8 @@
     ignoreTelephonesOnSameGrid: true
 
 - type: entity
-  name: bluespace holopad
-  description: "An experimental floor-mounted device for projecting holographic images via bluespace."
+  name: solumbrite holopad
+  description: "An experimental holopad that uses solumbrite to project holograms across vast distances."
   parent: Holopad
   id: HolopadBluespace
   suffix: Unrestricted range

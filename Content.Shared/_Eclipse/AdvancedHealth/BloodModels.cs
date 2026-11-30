@@ -136,6 +136,8 @@ public sealed partial class BloodProductComponent : Component
     /// <summary>Millilitres delivered per use.</summary>
     [DataField, AutoNetworkedField] public float Volume = 500f;
 
+    [DataField, AutoNetworkedField] public float? RemainingVolume;
+
     /// <summary>Uses remaining in the pack.</summary>
     [DataField, AutoNetworkedField] public int Charges = 1;
     [DataField, AutoNetworkedField] public string DonorName = "";
@@ -164,6 +166,7 @@ public sealed partial class ClinicalBloodSampleComponent : Component
     /// <summary>Server-only observations at collection time, revealed by a completed laboratory analysis.</summary>
     [DataField] public Dictionary<string, float> LaboratoryReadings = new();
     [DataField] public List<string> BloodTestConditions = new();
+    [DataField] public List<string> MicrobiologyConditions = new();
 }
 
 [RegisterComponent]

@@ -2,7 +2,6 @@ using System.Linq;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Body;
-using Content.Shared.Buckle.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
@@ -10,6 +9,8 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Eclipse.AdvancedHealth;
@@ -27,7 +28,12 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
     [Dependency] private readonly SharedMedicalConditionSystem _functions = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SurgicalEquipmentSystem _equipment = default!;
+    [Dependency] private readonly SharedSurgicalPositionSystem _position = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly IPrototypeManager _prototypes = default!;
+    [Dependency] private readonly IRobustRandom _random = default!;
+
+    private static readonly ProtoId<MedicalConditionPrototype> Rejection = "AdvancedGraftRejection";
 
     private readonly Dictionary<EntityUid, PendingOperation> _pending = new();
     private readonly record struct PendingOperation(EntityUid Patient, EntityUid Tool, EntityUid Organ,
@@ -42,20 +48,22 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
 
     private void OnAimShutdown(Entity<AimTargetComponent> user, ref ComponentShutdown args) => _pending.Remove(user);
 
-    private static bool IsTransplantable(string category) => category is
-        "Heart" or "Lungs" or "Stomach" or "Liver" or "Kidneys" or "Intestines";
-
-    private bool CanOperate(EntityUid user, EntityUid patient, EntityUid tool) => user != patient
-        && TryComp<BuckleComponent>(patient, out var buckle) && HasComp<OperatingTableComponent>(buckle.BuckledTo)
+    private bool CanOperate(EntityUid user, Entity<AdvancedHealthComponent> patient, EntityUid tool) => user != patient.Owner
+        && _position.CanOperateOn(patient)
         && _hands.GetActiveItem(user) == tool && _treatments.CanTreat(user, tool)
-        && _actions.CanInteract(user, patient) && _interaction.InRangeUnobstructed(user, patient);
+        && _actions.CanInteract(user, patient.Owner) && _interaction.InRangeUnobstructed(user, patient.Owner);
 
-    private static bool IsReady(BodyPartState part) => part.IsSurgicalOpen && !part.IsDestroyed
-        && part.IsSurgicalSitePrepared && part.LocalAnesthesia > 0f && !part.HasBandage && part.ForeignBodyCount == 0
+    private static bool IsReady(BodyPartState part, AdvancedHealthComponent health) => part.IsSurgicalOpen && !part.IsDestroyed
+        && part.IsSurgicalSitePrepared && (part.LocalAnesthesia > 0f || health.IsUnderGeneralAnesthesia)
+        && !part.HasBandage && part.ForeignBodyCount == 0
         && !part.Wounds.Any(wound => wound.IsDirty || wound.HasForeignBody || wound.InternalBleedingRate > 0.001f);
 
     internal bool TryUseTool(EntityUid user, Entity<AdvancedHealthComponent> patient, EntityUid tool, BodyPartSlot slot)
     {
+        if (TryComp<OrganComponent>(tool, out var graft) && graft.Category is { } graftCategory
+            && AdvancedOrganAnatomy.Region(graftCategory.Id) == slot)
+            return OpenMinigame(user, patient, tool, tool, slot, AdvancedTreatmentType.OrganImplantation);
+
         if (!TryComp<AimTargetComponent>(user, out var aim) || aim.SurgicalOrgan == SurgicalOrganTarget.None
             || !patient.Comp.BodyParts.TryGetValue(slot, out var part))
             return false;
@@ -67,7 +75,7 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
 
         if (_treatments.MatchesTreatmentItem(tool, AdvancedTreatmentType.WoundCleaning))
         {
-            if (!part.IsSurgicalOpen && !part.IsDestroyed && !part.OrganTransplantPlanned)
+            if (!part.IsSurgicalOpen && !part.IsDestroyed && !part.HasBandage && !part.OrganTransplantPlanned)
             {
                 part.OrganTransplantPlanned = true;
                 Dirty(patient);
@@ -75,7 +83,7 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
             return false; // Proceed through the usual wound cleaning action.
         }
 
-        if (!IsClamp(tool) || !IsReady(part))
+        if (!IsClamp(tool) || !IsReady(part, patient.Comp))
             return false; // The same instrument still handles internal bleeding.
 
         foreach (var organ in _organs.Organs(patient))
@@ -89,16 +97,15 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
     {
         if (args.Handled || !args.CanReach || args.Target is not { } patient
             || !TryComp<AdvancedHealthComponent>(patient, out var health)
-            || organ.Comp.Category is not { } category || !IsTransplantable(category.Id)
+            || organ.Comp.Category is not { } category || !AdvancedOrganAnatomy.IsTransplantable(category.Id)
             || AdvancedOrganAnatomy.Region(category.Id) is not { } slot)
             return;
 
-        if (TryComp<AimTargetComponent>(args.User, out var aim) && aim.SurgicalOrgan.ToString() == category.Id)
-            args.Handled = OpenMinigame(args.User, (patient, health), organ, organ, slot, AdvancedTreatmentType.OrganImplantation);
-        if (!args.Handled && _hands.GetActiveItem(args.User) == organ.Owner
-            && TryComp<BuckleComponent>(patient, out var buckle) && HasComp<OperatingTableComponent>(buckle.BuckledTo))
+        args.Handled = TryUseTool(args.User, (patient, health), organ, slot);
+        if (!args.Handled && args.User != patient && _hands.GetActiveItem(args.User) == organ.Owner)
         {
-            _popup.PopupEntity(Loc.GetString("organ-transplant-cannot-implant"), patient, args.User);
+            _popup.PopupEntity(Loc.GetString(_position.CanOperateOn((patient, health))
+                ? "organ-transplant-cannot-implant" : "advanced-health-surgery-patient-position"), patient, args.User);
             args.Handled = true;
         }
     }
@@ -108,8 +115,15 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
     private bool OpenMinigame(EntityUid user, Entity<AdvancedHealthComponent> patient, EntityUid tool, EntityUid organ,
         BodyPartSlot slot, AdvancedTreatmentType treatment)
     {
-        if (!CanComplete(user, patient, tool, organ, out _, out _, out _))
+        if (!CanComplete(user, patient, tool, organ, out _, out var organHealth, out _))
             return false;
+
+        if (treatment == AdvancedTreatmentType.OrganImplantation && organHealth.DonorBloodType is { } donorType
+            && organHealth.DonorBodyFluid is { } donorFluid && GetRejectionRisk(patient.Comp, organHealth) > 0f)
+            _popup.PopupEntity(Loc.GetString("organ-transplant-blood-mismatch",
+                ("donor", BloodCompatibility.Format(donorFluid, donorType)),
+                ("recipient", BloodCompatibility.Format(patient.Comp.BodyFluid, patient.Comp.BloodType))),
+                patient, user, PopupType.MediumCaution);
 
         if (!TryComp<ActorComponent>(user, out var actor))
             return TryBegin(user, patient, tool, organ);
@@ -142,10 +156,11 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
 
     private bool TryBegin(EntityUid user, Entity<AdvancedHealthComponent> patient, EntityUid tool, EntityUid organ)
     {
-        if (!CanComplete(user, patient, tool, organ, out _, out _, out _))
+        if (!CanComplete(user, patient, tool, organ, out var part, out _, out _))
             return false;
 
-        return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, tool == organ ? 8f : 6f,
+        var delay = (tool == organ ? 8f : 6f) * (part.IsSurgicallyRetracted ? 0.75f : 1f) * _position.OperationDelayMultiplier(patient.Owner);
+        return _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, delay,
             new OrganTransplantDoAfterEvent { Organ = GetNetEntity(organ) }, patient, target: patient, used: tool)
         {
             NeedHand = true,
@@ -163,9 +178,9 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
         organHealth = default!;
         body = default!;
         if (!CanOperate(user, patient, tool) || !TryComp<OrganComponent>(organ, out var anatomy)
-            || anatomy.Category is not { } category || !IsTransplantable(category.Id)
+            || anatomy.Category is not { } category || !AdvancedOrganAnatomy.IsTransplantable(category.Id)
             || !TryComp<AdvancedOrganHealthComponent>(organ, out var state)
-            || !patient.Comp.BodyParts.TryGetValue(state.Region, out var region) || !IsReady(region)
+            || !patient.Comp.BodyParts.TryGetValue(state.Region, out var region) || !IsReady(region, patient.Comp)
             || !_containers.TryGetContainer(patient, BodyComponent.ContainerID, out var container))
             return false;
 
@@ -197,6 +212,7 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
             if (!_containers.Insert(organ, body))
                 return;
 
+            BeginGraft(patient.Comp, (organ, organHealth));
             organHealth.SurgicallyStabilized = true;
             part.PostoperativeRecovery = true;
         }
@@ -221,5 +237,60 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
         _popup.PopupEntity(Loc.GetString(tool == organ ? "organ-transplant-implanted" : "organ-transplant-extracted",
             ("organ", MetaData(organ).EntityName)), patient, args.User);
         args.Handled = true;
+    }
+
+    internal float GetRejectionRisk(AdvancedHealthComponent recipient, AdvancedOrganHealthComponent graft)
+    {
+        if (!recipient.HasBlood || graft.DonorBloodType is not { } donorType || graft.DonorBodyFluid is not { } donorFluid)
+            return 0f;
+        if (recipient.BodyFluid != donorFluid)
+            return 0.7f;
+
+        if (BloodCompatibility.TryParse(recipient.BloodType, out var recipientAbo, out var recipientRh)
+            && BloodCompatibility.TryParse(donorType, out var donorAbo, out var donorRh))
+            return BloodCompatibility.IsCompatible(recipientAbo, recipientRh, donorAbo, donorRh) ? 0f : 0.5f;
+
+        if (recipient.BloodType == donorType
+            || _prototypes.TryIndex<AdvancedHealthBloodCompatibilityPrototype>(recipient.BloodType, out var compatibility)
+                && compatibility.CompatibleDonors.Contains(donorType))
+            return 0f;
+
+        return 0.5f;
+    }
+
+    private void BeginGraft(AdvancedHealthComponent recipient, Entity<AdvancedOrganHealthComponent> organ)
+    {
+        if (organ.Comp.GraftRecipientIdentity == recipient.MedicalIdentity)
+            return;
+
+        organ.Comp.GraftRecipientIdentity = recipient.MedicalIdentity;
+        var risk = GetRejectionRisk(recipient, organ.Comp);
+        organ.Comp.RejectionDelay = risk > 0f && _random.Prob(risk) ? 25f : 0f;
+        _organs.SetCondition(organ, Rejection, 0f);
+    }
+
+    internal float AdvanceRejection(Entity<AdvancedHealthComponent> body, Entity<AdvancedOrganHealthComponent> organ, float elapsed)
+    {
+        if (organ.Comp.GraftRecipientIdentity == null)
+            return 0f;
+
+        if (organ.Comp.RejectionDelay > 0f)
+        {
+            organ.Comp.RejectionDelay = Math.Max(0f, organ.Comp.RejectionDelay - elapsed);
+            if (organ.Comp.RejectionDelay > 0f)
+                return 0f;
+
+            _organs.SetCondition(organ, Rejection, 0.15f);
+            _popup.PopupEntity(Loc.GetString("organ-transplant-rejection-onset", ("organ", MetaData(organ).EntityName)),
+                body, body, PopupType.MediumCaution);
+            return 0.15f;
+        }
+
+        if (organ.Comp.Conditions.Find(condition => condition.Prototype == Rejection) is not { } reaction)
+            return 0f;
+
+        var severity = Math.Min(0.9f, reaction.Severity + elapsed * 0.0125f);
+        _organs.SetCondition(organ, Rejection, severity);
+        return severity;
     }
 }

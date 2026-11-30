@@ -1,75 +1,24 @@
-﻿<Document>
-  # Generators
-  Generators are devices that produce power for the station. They vary in size and power output, and each has its own unique quirks and requirements.
+<Document>
+# Генераторы
 
-  Engineers are intended to setup low-tier generators like Solar Arrays and the AME at the start of the shift, to give enough time to setup higher-tier generators like the Singularity Engine for sustained power for the rest of the shift.
+Выбирайте источник по сети, требуемой мощности и обеспечению топливом. Номинал показывает предельную мощность устройства. На смене полезнее смотреть фактическую выработку на [textlink="консоли питания" link="InspectingPower"].
 
-  <Box>
-    <GuideEntityEmbed Entity="SingularityGenerator" Caption=""/>
-    <GuideEntityEmbed Entity="TeslaGenerator" Caption=""/>
-  </Box>
-  <Box>
-    ## Singularity and Tesla Engine
-  </Box>
-  <Box>
-    [color=#999999][italic]Devices capable of infinite energy — and destructive potential[italic][/color]
-  </Box>
+## Основные источники
 
-  <Box>
-    <GuideEntityEmbed Entity="AmeController" Caption=""/>
-    <GuideEntityEmbed Entity="AmePartFlatpack" Caption=""/>
-  </Box>
-  <Box>
-    ## Antimatter Engine
-  </Box>
-  <Box>
-    [color=#999999][italic]Short-term support generator for the station[italic][/color]
-  </Box>
+- [textlink="Двигатель антиматерии" link="AME"]. Компактная установка для высоковольтной сети. Для готовой схемы Box есть [textlink="отдельный порядок пуска" link="EclipseIndustrialPower"].
+- [textlink="Солнечные панели" link="SolarPanels"]. Вырабатывают энергию при освещении. Консоль солнечных батарей управляет поворотом панелей.
+- [textlink="Термоэлектрический генератор" link="TEG"]. Снимает энергию с горячего и холодного газовых контуров. Проверьте разницу температур и проток в обоих контурах.
 
-  <Box>
-    <GuideEntityEmbed Entity="TegCirculator" Rotation="180" Caption="" Margin="0"/>
-    <GuideEntityEmbed Entity="TegCenter" Rotation="90" Caption="" Margin="0"/>
-    <GuideEntityEmbed Entity="TegCirculator" Caption="" Margin="0"/>
-  </Box>
-  <Box>
-    ## Thermo-electric Generator
-  </Box>
-  <Box>
-    [color=#999999][italic]Advanced atmospherics generator that harnesses the energy of gasses[italic][/color]
-  </Box>
+## Локальный резерв
 
-  <Box>
-    <GuideEntityEmbed Entity="SolarPanel" Caption=""/>
-    <GuideEntityEmbed Entity="SolarPanel" Caption=""/>
-    <GuideEntityEmbed Entity="SolarPanel" Caption=""/>
-  </Box>
-  <Box>
-    ## Solar Panels
-  </Box>
-  <Box>
-    [color=#999999][italic]Low-maintenance passive power source[italic][/color]
-  </Box>
+- [textlink="Генераторы P.A.C.M.A.N." link="PortableGenerator"]. Подключаются к зелёному кабелю и питают местное оборудование.
+- [textlink="Угольный, жидкотопливный и газовый генераторы" link="EclipseIndustrialPower"]. Там же описаны топливный элемент и геотермальная установка.
+- [textlink="Радиоизотопный генератор" link="RTG"]. Малый автономный источник для отдельных устройств.
 
+## Отдельные энергоблоки
 
-  <Box>
-    <GuideEntityEmbed Entity="PortableGeneratorJrPacman" Caption="" />
-    <GuideEntityEmbed Entity="PortableGeneratorPacman" Caption="" />
-    <GuideEntityEmbed Entity="PortableGeneratorSuperPacman" Caption="" />
-  </Box>
-  <Box>
-    ## Portable Generators
-  </Box>
-  <Box>
-    [color=#999999][italic]Portable generators for crew use and emergency power[italic][/color]
-  </Box>
-
-  <Box>
-    <GuideEntityEmbed Entity="GeneratorRTG" Caption="" />
-  </Box>
-  <Box>
-    ## Radioisotope Thermoelectric Generator
-  </Box>
-  <Box>
-    [color=#999999][italic]Zero-maintenance passive power source[italic][/color]
-  </Box>
+- [textlink="Графитовый реактор" link="EclipseNuclearReactor"]. Выдаёт тепло, для получения электричества подключается внешняя генераторная установка.
+- [textlink="Термоядерная и гравитационная генерация" link="EclipseIndustrialPower"]. Требуют подготовленной площадки, технологий НИО и отдельных вспомогательных сетей.
+- [textlink="Классическая сингулярность и Тесла" link="SingularityTeslaEngine"]. Комплекты ядер изготавливаются по соответствующим исследованиям НИО.
+- [textlink="Суперматерия" link="Supermatter"]. Сверьте наличие установки и её оснащение на своей карте.
 </Document>

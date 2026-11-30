@@ -55,6 +55,13 @@ public sealed class AdvancedHealthTransfusionEvent : EntityEventArgs
     }
 }
 
+[Serializable, NetSerializable]
+public sealed class AdvancedHealthRemoveDressingEvent(NetEntity target, BodyPartSlot slot) : EntityEventArgs
+{
+    public NetEntity Target = target;
+    public BodyPartSlot Slot = slot;
+}
+
 /// <summary>A damaging manipulation. The server validates the tool, body part and rate, and decides the injury.</summary>
 [Serializable, NetSerializable]
 public sealed class AdvancedHealthTreatmentInjuryEvent(NetEntity target, BodyPartSlot slot, AdvancedTreatmentType treatment,

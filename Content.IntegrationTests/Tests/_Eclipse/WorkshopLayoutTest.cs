@@ -55,6 +55,7 @@ public sealed class WorkshopLayoutTest : GameTest
             apiary.Apply(new ApiaryState("apiary-status-working", longName, longName, longName, longName, .5f, 200, 200, 50, 12, 8, true)
             {
                 ActiveQueen = true, Species = species, ForageComb = "лилейные соты",
+                Syrup = 20, MaxCombs = 3, ExpectedCombs = 2, MinTemperature = 285, MaxTemperature = 313,
                 OutputSlots = Enumerable.Range(0, 40).Select(i => new WorkshopItemState(i, "EclipseBeeDrone", longName)).ToArray(),
                 ParentSlots = [new(0, "EclipseBeePrincess", longName) { Role = "Princess" }, new(1, "EclipseBeeDrone", longName) { Role = "Drone" }],
                 Crosses = CProtoMan.EnumeratePrototypes<BeeMutationPrototype>().Select(p => new ApiaryMutationState(

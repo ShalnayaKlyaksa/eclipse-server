@@ -89,9 +89,7 @@
   discipline: Medical
   tier: 1
   cost: 20000
-  recipeUnlocks:
-  - BluespaceBeaker
-  - SyringeBluespace
+  hidden: true
   technologyPrerequisites:
   - Chemistry
   - IndustrialPrecisionElectronics

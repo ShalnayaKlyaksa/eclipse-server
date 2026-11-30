@@ -9,7 +9,7 @@
         amount: 2
       - id: Ointment
         amount: 2
-      - id: Bloodpack
+      - id: EclipsePackedCellsONeg
       - id: Gauze
       - id: EmergencyMedipen
         amount: 3

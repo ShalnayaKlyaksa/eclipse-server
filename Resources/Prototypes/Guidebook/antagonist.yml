@@ -2,17 +2,18 @@
   id: Antagonists
   name: guide-entry-antagonists
   text: "/ServerInfo/Guidebook/Antagonist/Antagonists.xml"
+  openArticleFromCatalog: true
   children:
+  - AshLegion
   - Traitors
   - Thieves
   - Revolutionaries
-  - NuclearOperatives
+  - SpaceDragon
   - SpaceNinja
-  - Wizard
   - Zombies
-  - Xenoborgs
-  - MinorAntagonists
+  - Wizard
   - Poltergeist
+  - MinorAntagonists
 
 - type: guideEntry
   id: Traitors
@@ -20,9 +21,14 @@
   text: "/ServerInfo/Guidebook/Antagonist/Traitors.xml"
 
 - type: guideEntry
-  id: NuclearOperatives
-  name: guide-entry-nuclear-operatives
-  text: "/ServerInfo/Guidebook/Antagonist/Nuclear Operatives.xml"
+  id: AshLegion
+  name: guide-entry-ash-legion
+  text: "/ServerInfo/Guidebook/Antagonist/AshLegion.xml"
+
+- type: guideEntry
+  id: SpaceDragon
+  name: roles-antag-dragon-name
+  text: "/ServerInfo/Guidebook/Antagonist/Dragon.xml"
 
 - type: guideEntry
   id: Zombies
@@ -53,8 +59,3 @@
   id: Wizard
   name: guide-entry-wizard
   text: "/ServerInfo/Guidebook/Antagonist/Wizard.xml"
-
-- type: guideEntry
-  id: Xenoborgs
-  name: guide-entry-xenoborgs
-  text: "/ServerInfo/Guidebook/Antagonist/Xenoborgs.xml"

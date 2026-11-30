@@ -114,8 +114,9 @@ public sealed partial class GravityPowerSystem : EntitySystem
         foreach (var receiver in _receivers)
         {
             var source = _sources[receiver.Source];
-            var power = receiver.Capacity * MathF.Min(1, source.Source.AvailablePower / MathF.Max(1, _capacities[receiver.Source]));
-            power = MathF.Min(power, MathF.Max(0, source.Source.AvailablePower - source.Source.HarvestedPower));
+            var budget = MathF.Min(source.Source.AvailablePower, source.Source.MaximumExport);
+            var power = receiver.Capacity * MathF.Min(1, budget / MathF.Max(1, _capacities[receiver.Source]));
+            power = MathF.Min(power, MathF.Max(0, budget - source.Source.HarvestedPower));
             receiver.Supplier.Enabled = true;
             receiver.Supplier.MaxSupply = receiver.Generator.AvailablePower = power;
             receiver.Generator.Source = source.Uid;

@@ -85,4 +85,35 @@ public sealed class HideableHumanoidLayersTest : InteractionTest
             Assert.That(spriteComp[snoutCoverIndex].Visible, Is.True);
         });
     }
+
+    [Test]
+    public async Task HardsuitHidesReappliedTailUntilRemoved()
+    {
+        await SpawnTarget("ClothingOuterZeroPotentialRaven");
+        await Server.WaitAssertion(() =>
+        {
+            var inventory = SEntMan.System<InventorySystem>();
+            Assert.That(inventory.TryEquip(SPlayer, STarget!.Value, "outerClothing", force: true), Is.True);
+            SEntMan.System<SharedVisualBodySystem>().ApplyMarkings(SPlayer, new()
+            {
+                ["Torso"] = new()
+                {
+                    [HumanoidVisualLayers.Tail] = [new("WolfTail", 1)],
+                },
+            });
+        });
+
+        await RunTicks(20);
+        await Client.WaitAssertion(() => Assert.That(IsTailVisible(), Is.False));
+
+        await Server.WaitAssertion(() => SEntMan.DeleteEntity(STarget));
+        await RunTicks(20);
+        await Client.WaitAssertion(() => Assert.That(IsTailVisible(), Is.True));
+    }
+
+    private bool IsTailVisible()
+    {
+        var index = CEntMan.System<SpriteSystem>().LayerMapGet(CPlayer, "WolfTail-wolf_tail");
+        return CEntMan.GetComponent<SpriteComponent>(CPlayer)[index].Visible;
+    }
 }
