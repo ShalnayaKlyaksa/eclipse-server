@@ -276,10 +276,6 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
         if (treatment == AdvancedTreatmentType.Injection)
             return EntityManager.System<InjectorSystem>().TryGetInjectionVolume(item, out _);
 
-        if (TryComp<AdvancedTreatmentComponent>(item, out var advanced))
-            return advanced.Treatment == treatment;
-
-        return treatment == AdvancedTreatmentType.ClinicalExamination
-            && MetaData(item).EntityPrototype?.ID == "HandheldHealthAnalyzer";
+        return TryComp<AdvancedTreatmentComponent>(item, out var advanced) && advanced.Treatment == treatment;
     }
 }

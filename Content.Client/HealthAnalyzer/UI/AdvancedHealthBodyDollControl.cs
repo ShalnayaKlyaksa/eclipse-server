@@ -353,7 +353,7 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
             }
 
             if (!AimMode)
-                DrawDressings(handle, scale);
+                DrawDressings(handle, new Vector2(box.Width, box.Height) / 128f);
 
             foreach (var (slot, state) in _states)
             {
@@ -444,7 +444,7 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
             DrawHighlight(handle, box, scale, sel);
     }
 
-    private void DrawDressings(DrawingHandleScreen handle, float scale)
+    private void DrawDressings(DrawingHandleScreen handle, Vector2 scale)
     {
         var cell = new Vector2(24, 20);
         foreach (var (slot, state) in _dressings)
@@ -454,7 +454,9 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
 
             var column = (int) state.BandageMaterial * 2 + (state.BandageDirty ? 1 : 0);
             var source = UIBox2.FromDimensions(new Vector2(column * cell.X, (int) slot * cell.Y), cell);
-            var destination = UIBox2.FromDimensions((point - cell * 0.5f) * scale, cell * scale);
+            // The atlas is painted against the body masks on the 128-pixel grid.
+            var anchor = new Vector2(MathF.Round(point.X), MathF.Round(point.Y));
+            var destination = UIBox2.FromDimensions((anchor - cell * 0.5f) * scale, cell * scale);
             handle.DrawTextureRectRegion(_dressingAtlas, destination, source);
         }
     }

@@ -105,13 +105,20 @@ public sealed class SurgicalDiagnosticsTests : GameTest
     {
         var map = await Pair.CreateTestMap();
         EntityUid ghost = default, patient = default, analyzer = default;
+        NetEntity ghostNet = default, patientNet = default, analyzerNet = default;
         await Server.WaitAssertion(() =>
         {
             ghost = SEntMan.SpawnEntity("AdminObserver", map.GridCoords);
             patient = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
             analyzer = SEntMan.SpawnEntity("HandheldHealthAnalyzer", map.GridCoords);
+            ghostNet = SEntMan.GetNetEntity(ghost);
+            patientNet = SEntMan.GetNetEntity(patient);
+            analyzerNet = SEntMan.GetNetEntity(analyzer);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, ghost);
             Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(ghost, analyzer), Is.True);
+            Assert.That(SEntMan.System<AdvancedTreatmentSystem>().MatchesTreatmentItem(analyzer,
+                AdvancedTreatmentType.ClinicalExamination), Is.False);
+            Assert.That(SEntMan.System<AdvancedDiseaseSystem>().ApplyCondition(patient, "ClinicalAllergy"), Is.True);
         });
 
         Task Scan() => Server.WaitAssertion(() => SEntMan.EventBus.RaiseLocalEvent(analyzer,
@@ -123,9 +130,18 @@ public sealed class SurgicalDiagnosticsTests : GameTest
             SEntMan.System<SharedTransformSystem>().SetCoordinates(ghost, coordinates));
 
         await Pair.RunTicksSync(15);
+        await Client.WaitAssertion(() =>
+        {
+            var user = CEntMan.GetEntity(ghostNet);
+            Assert.That(CEntMan.System<SharedHandsSystem>().GetActiveItem(user), Is.EqualTo(CEntMan.GetEntity(analyzerNet)));
+            Assert.That(CEntMan.System<AdvancedHealthClientSystem>().TryGetPartAction(user, CEntMan.GetEntity(patientNet),
+                BodyPartSlot.Chest, out _, out _), Is.False);
+        });
         await Scan();
         await Pair.RunTicksSync(15);
         await AssertWindow(true);
+        await Server.WaitAssertion(() => Assert.That(SEntMan.GetComponent<AdvancedDiseaseComponent>(patient).Known.Keys,
+            Does.Contain("ClinicalAllergy")));
         await Move(new EntityCoordinates(map.Grid, 4.5f, 0.5f));
         await Pair.RunSeconds(2);
         await AssertWindow(false);

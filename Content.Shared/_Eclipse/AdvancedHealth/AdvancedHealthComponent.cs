@@ -56,15 +56,21 @@ public sealed partial class AdvancedHealthComponent : Component
         && BodyParts.TryGetValue(BodyPartSlot.Neck, out var neck) && !neck.IsDestroyed && neck.OrganFraction > 0.05f
         && BodyParts.TryGetValue(BodyPartSlot.Chest, out var chest) && !chest.IsDestroyed;
 
-    /// <summary>Effective blood loss in ml/s; shared with the chip so tourniquets are reflected immediately.</summary>
-    public float GetBloodLossRate(BodyPartState part)
+    /// <summary>Effective blood loss in ml/s. Open wounds can still drain after death.</summary>
+    public float GetBloodLossRate(BodyPartState part, bool postmortem = false)
     {
+        if (postmortem && (!HasBlood || BloodVolume <= 0f))
+            return 0f;
+
         var rate = 0f;
         var externalMultiplier = part.HasTourniquet && part.Slot.IsLimb()
             ? 1f - TourniquetEffectiveness : 1f;
         foreach (var wound in part.Wounds)
-            rate += Math.Max(0f, wound.ExternalBleedingRate * externalMultiplier)
-                + Math.Max(0f, wound.InternalBleedingRate);
+        {
+            rate += Math.Max(0f, wound.ExternalBleedingRate * externalMultiplier);
+            if (!postmortem)
+                rate += Math.Max(0f, wound.InternalBleedingRate);
+        }
         return rate;
     }
     /// <summary>True while the body's respirator is below its suffocation threshold.</summary>

@@ -804,7 +804,9 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
                 {
                     _healthStatus.SetAbsentVitals((uid, health));
                 }
-                if (temperatureDirty) Dirty(uid, health);
+                var bled = AdvancePostmortemBleeding(uid, health, elapsed);
+                if (temperatureDirty || bled)
+                    Dirty(uid, health);
                 _exertion.PublishHeartRate(uid, 0);
                 continue;
             }
@@ -1197,6 +1199,21 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
             _mobState.ChangeMobState(uid, desired, mobState);
     }
 
+    private bool AdvancePostmortemBleeding(EntityUid uid, AdvancedHealthComponent health, float elapsed)
+    {
+        if (!health.HasBlood || health.BloodVolume <= 0f)
+            return false;
+
+        var lossRate = health.BodyParts.Values.Sum(part => health.GetBloodLossRate(part, postmortem: true));
+        var remaining = Math.Max(0f, health.BloodVolume - lossRate * elapsed);
+        if (remaining >= health.BloodVolume)
+            return false;
+
+        health.BloodVolume = remaining;
+        SyncBloodstream(uid, health, remaining / Math.Max(1f, health.MaxBloodVolume));
+        return true;
+    }
+
     /// <summary>Keeps the vanilla bloodstream level in step with AdvancedHealth so all readers agree.</summary>
     private void SyncBloodstream(EntityUid uid, AdvancedHealthComponent health, float bloodRatio)
     {
@@ -1209,7 +1226,7 @@ public sealed class AdvancedHealthTickSystem : EntitySystem
 
         var current = _bloodstream.GetBloodLevel((uid, bloodstream));
         var delta = Math.Clamp(bloodRatio, 0f, 1f) - current;
-        if (Math.Abs(delta) < 0.01f)
+        if (Math.Abs(delta) < 0.01f && (bloodRatio > 0f || current <= 0f))
             return;
 
         var reference = (float) bloodstream.BloodReferenceSolution.Volume;
@@ -1835,11 +1852,7 @@ public sealed class AdvancedTreatmentSystem : EntitySystem
         if (treatment == AdvancedTreatmentType.Injection)
             return EntityManager.System<InjectorSystem>().TryGetInjectionVolume(item, out _);
 
-        if (TryComp<AdvancedTreatmentComponent>(item, out var advanced))
-            return advanced.Treatment == treatment;
-
-        return treatment == AdvancedTreatmentType.ClinicalExamination
-            && MetaData(item).EntityPrototype?.ID == "HandheldHealthAnalyzer";
+        return TryComp<AdvancedTreatmentComponent>(item, out var advanced) && advanced.Treatment == treatment;
     }
 
     private float GetTreatmentDelay(EntityUid item, AdvancedTreatmentType treatment)

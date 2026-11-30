@@ -123,7 +123,7 @@ public sealed class GardenPollinationSystem : EntitySystem
         foreach (var (uid, batch) in _flights)
         {
             if (!TryComp<ApiaryFlightsComponent>(uid, out var visual) || !TryComp<ApiaryComponent>(uid, out var hive)
-                || !TryComp<TransformComponent>(uid, out var xform) || !CanFly(uid, hive, xform)
+                || !TryComp(uid, out TransformComponent? xform) || !CanFly(uid, hive, xform)
                 || hive.Mother != batch.Queen || xform.Coordinates != batch.Origin)
             {
                 if (visual != null)
@@ -144,7 +144,7 @@ public sealed class GardenPollinationSystem : EntitySystem
                 if (age < nextCheck)
                     continue;
 
-                if (!TryComp<TransformComponent>(visit.Bed, out var bedXform) || bedXform.Coordinates != visit.Destination
+                if (!TryComp(visit.Bed, out TransformComponent? bedXform) || bedXform.Coordinates != visit.Destination
                     || !TryRoute(uid, xform, origin, visit.Bed, bedXform, out _))
                 {
                     batch.Visits.RemoveAt(i);

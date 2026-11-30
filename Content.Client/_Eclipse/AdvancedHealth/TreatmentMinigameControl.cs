@@ -601,12 +601,19 @@ internal sealed class TreatmentMinigameControl : Control
 
     private const int ArcSteps = 96;
     private readonly Vector2[] _arcVertices = new Vector2[2 * (ArcSteps + 1)];
+    private const float BandageCoreRadius = 10f;
+
+    internal static float BandageRollRadius(float remainingPercent)
+    {
+        var remaining = Math.Clamp(remainingPercent / 100f, 0f, 1f);
+        // Exaggerate the outer wraps so that spending a few percent is visible at UI scale.
+        return BandageCoreRadius + 42f * (0.65f * remaining + 0.35f * MathF.Pow(remaining, 8f));
+    }
 
     private void DrawWrap(DrawingHandleScreen h)
     {
         const float limbRadius = 103;
-        const float coreRadius = 10;
-        const float rollThickness = 42;
+        const float handScale = 2.8f;
         var center = TreatmentMinigameState.Center;
         var material = _dressing switch
         {
@@ -616,7 +623,7 @@ internal sealed class TreatmentMinigameControl : Control
             _ => Color.FromHex("#a7b5a3"),
         };
         var unwound = State.UnwoundBandagePercent;
-        var radius = coreRadius + rollThickness * Math.Clamp((_durability - unwound) / 100f, 0f, 1f);
+        var radius = BandageRollRadius(_durability - unwound);
         var spool = State.WrapSpoolPosition;
         var covered = unwound * TreatmentMinigameState.SegmentAngle;
         var feedAngle = MathF.Atan2(spool.Y - center.Y, spool.X - center.X);
@@ -633,7 +640,7 @@ internal sealed class TreatmentMinigameControl : Control
         if (unwound <= 0.001f)
             DrawWrapDirection(h, center);
 
-        if (radius > coreRadius)
+        if (radius > BandageCoreRadius)
         {
             var attached = center + feedDirection * (limbRadius + 2);
             var loose = spool - feedDirection * radius;
@@ -642,7 +649,7 @@ internal sealed class TreatmentMinigameControl : Control
             h.DrawCircle(spool, radius, material);
             DrawArc(h, spool, radius - 0.75f, 0, MathF.Tau, 1.5f, Steel);
 
-            var revolutions = (radius - coreRadius) / 7f;
+            var revolutions = (radius - BandageCoreRadius) / 7f;
             var samples = (int) MathF.Ceiling(revolutions * 20);
             var previous = loose;
             for (var i = 1; i <= samples; i++)
@@ -650,22 +657,22 @@ internal sealed class TreatmentMinigameControl : Control
                 var t = (float) i / samples;
                 var angle = feedAngle + MathF.PI - MathF.Tau * revolutions * t;
                 var next = spool + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) *
-                    (radius + (coreRadius - radius) * t);
+                    (radius + (BandageCoreRadius - radius) * t);
                 Line(h, previous, next, Background.WithAlpha(0.4f), 2);
                 previous = next;
             }
         }
 
-        h.DrawCircle(spool, coreRadius, Background);
-        Ring(h, spool, coreRadius, material, 1.5f);
+        h.DrawCircle(spool, BandageCoreRadius, Background);
+        Ring(h, spool, BandageCoreRadius, material, 1.5f);
         if (State.Engaged || !_pointerInside)
         {
             _hands.Draw(h, spool - new Vector2(0, radius * 0.79f), TreatmentHandPose.Grip,
-                scale: 2.5f, modulate: HandTint);
+                scale: handScale, modulate: HandTint);
         }
         else
         {
-            DrawHand(h, State.Cursor, false);
+            _hands.Draw(h, State.Cursor, TreatmentHandPose.Open, scale: handScale, modulate: HandTint);
         }
     }
 

@@ -10,6 +10,15 @@ namespace Content.Tests.Client;
 public sealed class TreatmentMinigameTest
 {
     [Test]
+    public void AShortWrapVisiblyShrinksTheRoll()
+    {
+        var full = TreatmentMinigameControl.BandageRollRadius(100f);
+        var afterWrap = TreatmentMinigameControl.BandageRollRadius(93f);
+        Assert.That(full - afterWrap, Is.GreaterThanOrEqualTo(8f));
+        Assert.That(afterWrap, Is.GreaterThan(TreatmentMinigameControl.BandageRollRadius(85f)));
+    }
+
+    [Test]
     public void IrrigationRequiresGuidingTheStreamAcrossTheWound()
     {
         var game = new TreatmentMinigameState(AdvancedTreatmentType.WoundCleaning, 0, true);

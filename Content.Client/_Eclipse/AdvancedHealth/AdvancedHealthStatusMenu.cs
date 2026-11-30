@@ -1827,7 +1827,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             return;
         }
 
-        _bodyDoll.SetState(AdvancedHealthHudData.GetBodyParts(health));
+        var dead = IsTargetDead;
+        _bodyDoll.SetState(AdvancedHealthHudData.GetBodyParts(health, dead));
         _bodyDoll.SystemicWeakness = health.SystemicWeakness;
         RefreshBodyLayer(health);
         var functions = _entities.System<SharedMedicalConditionSystem>();
@@ -1839,7 +1840,6 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
 
         _patientLabel.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("advanced-health-chip-patient",
             ("name", _entities.GetComponent<MetaDataComponent>(_target).EntityName))), HealthMenuStyle.AmberBright);
-        var dead = IsTargetDead;
         var critical = _entities.TryGetComponent<MobStateComponent>(_target, out var state) && state.CurrentState == MobState.Critical;
         _entities.TryGetComponent<AdvancedNutritionComponent>(_target, out var nutrition);
         var alarm = dead || health.IsHeartStopped ? 1f : health.SmoothedConditionBadness;
@@ -1941,7 +1941,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             ("group", groupText), ("carry", carry));
 
         // Blood loss: hidden when none, blinking red at critical rate (>= 0.3 L/m).
-        var bleedPerMinute = health.BodyParts.Values.Sum(health.GetBloodLossRate) * 60f / 1000f;
+        var dead = IsTargetDead;
+        var bleedPerMinute = health.BodyParts.Values.Sum(part => health.GetBloodLossRate(part, dead)) * 0.06f;
         UpdateBleedingIcon(_bleedIcon, bleedPerMinute);
         _bleedRow.Visible = health.HasBlood && bleedPerMinute >= 0.005f;
         if (bleedPerMinute < 0.005f)
@@ -2148,7 +2149,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         _woundsCaption.Text = Loc.GetString(_viewMode == MedicalBodyViewMode.General
             ? "advanced-health-chip-conditions" : "advanced-health-layer-" + _viewMode.ToString().ToLowerInvariant());
         RefreshEquipment(slot);
-        var bleed = health.GetBloodLossRate(part) * 0.06f;
+        var bleed = health.GetBloodLossRate(part, IsTargetDead) * 0.06f;
         UpdateBleedingIcon(_zoneBleedingIcon, bleed);
         _zoneBleeding.Text = Loc.GetString("advanced-health-menu-liters-per-minute",
             ("value", bleed.ToString("0.00", CultureInfo.InvariantCulture)));
@@ -2242,7 +2243,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         }
         var beneficial = HealthMenuStyle.AmberBright;
         var severityColor = PartSeverity(part).Color;
-        var bleed = health.GetBloodLossRate(part) * 0.06f;
+        var bleed = health.GetBloodLossRate(part, IsTargetDead) * 0.06f;
         var partTitle = Loc.GetString($"advanced-health-part-{slot.ToString().ToLowerInvariant()}");
         if (section)
             _conditionRows.Add(($"section-{slot}", partTitle.ToUpperInvariant(), "", HealthMenuStyle.AmberBright));

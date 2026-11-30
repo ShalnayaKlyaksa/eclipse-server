@@ -40,6 +40,54 @@ public sealed class PhysiologyProgressionTests : GameTest
 
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
 
+    [Test]
+    public async Task CorpsesLoseBloodThroughOpenWounds()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid opened = default, closed = default;
+        await Server.WaitAssertion(() =>
+        {
+            opened = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            closed = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var mobs = SEntMan.System<MobStateSystem>();
+            mobs.ChangeMobState(opened, MobState.Dead);
+            mobs.ChangeMobState(closed, MobState.Dead);
+            var openHealth = SComp<AdvancedHealthComponent>(opened);
+            var closedHealth = SComp<AdvancedHealthComponent>(closed);
+            openHealth.BloodVolume = closedHealth.BloodVolume = 5000f;
+            openHealth.BodyParts[BodyPartSlot.Chest].Wounds.Add(new Wound
+            {
+                ExternalBleedingRate = 4000f / 60f,
+                InternalBleedingRate = 50f,
+            });
+            closedHealth.BodyParts[BodyPartSlot.Chest].Wounds.Add(new Wound { InternalBleedingRate = 50f });
+        });
+
+        await Pair.RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            var health = SComp<AdvancedHealthComponent>(opened);
+            Assert.That(health.BloodVolume, Is.EqualTo(4800f).Within(35f));
+            var mirrored = SEntMan.System<SharedBloodstreamSystem>().GetBloodLevel(opened);
+            Assert.That(mirrored, Is.EqualTo(health.BloodVolume / health.MaxBloodVolume).Within(0.01f));
+            Assert.That(SComp<AdvancedHealthComponent>(closed).BloodVolume, Is.EqualTo(5000f));
+            health.BloodVolume = 25f;
+        });
+
+        await Pair.RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            var health = SComp<AdvancedHealthComponent>(opened);
+            Assert.That(health.BloodVolume, Is.Zero);
+            Assert.That(health.GetBloodLossRate(health.BodyParts[BodyPartSlot.Chest], postmortem: true), Is.Zero);
+            Assert.That(SEntMan.System<SharedBloodstreamSystem>().GetBloodLevel(opened), Is.Zero.Within(0.001f));
+            Assert.That(SComp<MobStateComponent>(opened).CurrentState, Is.EqualTo(MobState.Dead));
+            Assert.That(health.HeartRate, Is.Zero);
+            Assert.That(health.Perfusion, Is.Zero);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public async Task VentilationBagNeedsBreathableGasAndDoesNotRestartHeart(bool breathable)
