@@ -1,3 +1,5 @@
+#nullable enable annotations
+
 using System.Linq;
 using Content.Client._Eclipse.AdvancedHealth;
 using Content.IntegrationTests.Fixtures;

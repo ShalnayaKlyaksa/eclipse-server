@@ -60,7 +60,7 @@ public sealed class GuideEntryPrototypeTests : GameTest
             var components = Client.ResolveDependency<IComponentFactory>();
             var ashLegion = new ProtoId<GuideEntryPrototype>("AshLegion");
             var spaceDragon = new ProtoId<GuideEntryPrototype>("SpaceDragon");
-            var overview = prototypes.Index<GuideEntryPrototype>("Antagonists");
+            var overview = prototypes.Index(new ProtoId<GuideEntryPrototype>("Antagonists"));
 
             Assert.That(overview.Children, Does.Contain(ashLegion));
             Assert.That(overview.Children, Does.Contain(spaceDragon));
@@ -69,7 +69,7 @@ public sealed class GuideEntryPrototypeTests : GameTest
             Assert.That(prototypes.Index<AntagPrototype>(new ProtoId<AntagPrototype>("Dragon")).Guides?.FirstOrDefault(),
                 Is.EqualTo(spaceDragon));
 
-            var dragon = prototypes.Index<EntityPrototype>("MobDragon");
+            var dragon = prototypes.Index(new EntProtoId("MobDragon"));
             Assert.That(dragon.TryGetComponent<GuideHelpComponent>(out var help, components), Is.True);
             Assert.That(help!.Guides.FirstOrDefault(), Is.EqualTo(spaceDragon));
         });

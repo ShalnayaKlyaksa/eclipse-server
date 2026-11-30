@@ -65,14 +65,14 @@ public sealed class ClinicalBloodTests : GameTest
         await Server.WaitAssertion(() =>
         {
             var prototypes = Server.ResolveDependency<IPrototypeManager>();
-            var order = prototypes.Index<CargoProductPrototype>("ClinicalBloodSupplies");
+            var order = prototypes.Index(new ProtoId<CargoProductPrototype>("ClinicalBloodSupplies"));
             Assert.That(order.Product.Id, Is.EqualTo("CrateClinicalBloodSupplies"));
             var crate = SEntMan.SpawnEntity(order.Product, map.MapCoords);
             var delivery = SComp<EntityStorageComponent>(crate).Contents.ContainedEntities
                 .Select(item => SEntMan.TryGetComponent<BloodProductComponent>(item, out var product) ? product : null)
                 .OfType<BloodProductComponent>().Where(IsBloodStock).ToArray();
 
-            var inventory = prototypes.Index<VendingMachineInventoryPrototype>("NanoMedPlusInventory");
+            var inventory = prototypes.Index(new ProtoId<VendingMachineInventoryPrototype>("NanoMedPlusInventory"));
             var emergency = inventory.StartingInventory.Where(stock => stock.Value > 0)
                 .Select(stock => prototypes.Index<EntityPrototype>(stock.Key))
                 .Select(item => item.TryGetComponent<BloodProductComponent>(out var product, SEntMan.ComponentFactory) ? product : null)
