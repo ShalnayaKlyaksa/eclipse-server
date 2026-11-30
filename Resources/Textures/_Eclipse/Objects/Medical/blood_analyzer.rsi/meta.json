@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "license": "CC0-1.0",
+  "copyright": "Made by Xaoser for Eclipse",
+  "states": [
+    {
+      "name": "base"
+    },
+    {
+      "name": "powered",
+      "delays": [
+        [
+          0.36,
+          0.24,
+          0.31,
+          0.42
+        ]
+      ]
+    },
+    {
+      "name": "icon"
+    }
+  ]
+}

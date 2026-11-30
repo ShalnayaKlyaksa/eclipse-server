@@ -11,7 +11,7 @@ namespace Content.Shared.Climbing.Components;
 /// <see cref="CanClimb"/> is true. Use <see cref="CanForceClimb"/> to control whether
 /// the entity can force other entities onto surfaces.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(raiseAfterAutoHandleState: true), AutoGenerateComponentPause]
 public sealed partial class ClimbingComponent : Component
 {
     /// <summary>
@@ -25,6 +25,10 @@ public sealed partial class ClimbingComponent : Component
     /// </summary>
     [AutoNetworkedField, DataField]
     public bool IsClimbing;
+
+    /// <summary>Whether the climb started by landing from a jump.</summary>
+    [AutoNetworkedField]
+    public bool ClimbedByJump;
 
     /// <summary>
     /// The Climbing DoAfter.

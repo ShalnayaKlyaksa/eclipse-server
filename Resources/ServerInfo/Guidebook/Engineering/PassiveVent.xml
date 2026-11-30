@@ -1,15 +1,9 @@
-﻿<Document>
-  # Passive Vent
-  The passive vent is an extremely basic vent.
-  It serves as a direct connection between the pipenet it's connected to and the atmosphere it's exposed to.
-  <Box>
-    <GuideEntityEmbed Entity="GasPassiveVent"/>
-  </Box>
-  Gasses are free to move between the passive vent and the atmosphere it's connected to.
-  The passive vent requires no [textlink="power" link="Power"] to function.
+<Document>
+# Пассивная вентиляция
 
-  This vent is commonly found in the station's [textlink="gas storage tanks" link="GasMiningAndStorage"] and connected to the station's wastenet.
-  It is a simple and reliable way to pull gasses from a gas miner, or to space unwanted gasses safely.
+Пассивная вентиляция соединяет трубу с воздухом отсека. Газ движется в сторону меньшего давления. Устройство работает без электропитания.
 
-  The passive vent can be welded with any welding tool to stop it from functioning.
+<GuideEntityEmbed Entity="GasPassiveVent"/>
+
+Так можно отбирать газ из герметичного [textlink="хранилища" link="GasMiningAndStorage"] или отводить смесь из трубы наружу. Заварите отверстие, если его нужно перекрыть на время работ. Устройство не поддерживает давление в жилом помещении. Для этого нужна [textlink="штатная вентиляция" link="AirVent"].
 </Document>

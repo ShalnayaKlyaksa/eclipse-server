@@ -127,29 +127,15 @@
     Ashtray: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleBluespaceBeaker
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  requiredTechnology: ChemistryBluespace
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 5
-    SheetPlastic1: 5
-    SheetPlasma1: 2
-    IngotSilver1: 1
-  outputs:
-    BluespaceBeaker: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleBoxBeanbag
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: RiotControl
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 2
     SheetPlastic1: 3
   outputs:
@@ -167,38 +153,29 @@
     BoxFolderClipboardEmpty: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleBoxFolderPlasticClipboardEmpty
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  inputs:
-    SheetPlastic1: 1
-    SheetSteel1: 1
-  outputs:
-    BoxFolderPlasticClipboardEmpty: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleBoxLethalshot
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: LethalAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 4
   outputs:
     BoxLethalshot: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleBoxShellTranquilizer
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: RiotControl
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 3
     SheetSteel1: 2
     SheetGlass1: 1
@@ -209,13 +186,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleBoxShotgunIncendiary
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: DraconicAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 1
     SheetPlastic1: 4
   outputs:
@@ -223,13 +201,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleBoxShotgunSlug
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: LethalAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 3
     SheetPlastic1: 2
   outputs:
@@ -237,13 +216,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleBoxShotgunUranium
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: UraniumAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 4
     SheetUranium1: 3
   outputs:
@@ -261,13 +241,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleC4
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Perfect
   requiredTechnology: IndustrialPerfectEquipment
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 12
     SheetPlastic1: 8
     SheetUranium1: 8
@@ -320,34 +301,6 @@
     CableApcStack1: 10
 
 - type: industrialRecipe
-  id: IndustrialAssembleCameraBug
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 26
-    SheetPlastic1: 5
-  outputs:
-    CameraBug: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleCaseAshLegion
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 5
-    SheetPlastic1: 3
-  outputs:
-    CaseAshLegion: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleCautery
   processor: Assembler
   requireSelection: true
@@ -368,17 +321,6 @@
     SheetPlastic1: 1
   outputs:
     CellRechargerCircuitboard: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleCheapRollerBedSpawnFolded
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  inputs:
-    SheetSteel1: 6
-    SheetPlastic1: 3
-  outputs:
-    CheapRollerBedSpawnFolded: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleChemicalPayload
@@ -426,21 +368,6 @@
     ChemistryEmptyVialSmall: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleClothingBackpackDuffelHolding
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  requiredTechnology: BluespaceStorage
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 20
-    IngotSilver1: 8
-    SheetPlasma1: 15
-    SheetUranium1: 2
-  outputs:
-    ClothingBackpackDuffelHolding: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleClothingBackpackElectropack
   processor: Assembler
   requireSelection: true
@@ -472,36 +399,6 @@
     ClothingBackpackHarmpack: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleClothingBackpackHolding
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  requiredTechnology: BluespaceStorage
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 20
-    IngotSilver1: 8
-    SheetPlasma1: 15
-    SheetUranium1: 2
-  outputs:
-    ClothingBackpackHolding: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleClothingBackpackSatchelHolding
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  requiredTechnology: BluespaceStorage
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 20
-    IngotSilver1: 8
-    SheetPlasma1: 15
-    SheetUranium1: 2
-  outputs:
-    ClothingBackpackSatchelHolding: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleClothingBackpackWaterTank
   processor: Assembler
   requireSelection: true
@@ -513,20 +410,6 @@
     SheetGlass1: 10
   outputs:
     ClothingBackpackWaterTank: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleClothingBeltAshLegionHolster
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 8
-    SheetPlasma1: 3
-  outputs:
-    ClothingBeltAshLegionHolster: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleClothingEyesGlassesChemical
@@ -553,16 +436,6 @@
     SheetGlass1: 5
   outputs:
     ClothingEyesHudDiagnostic: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleClothingHeadHatCone
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  inputs:
-    SheetPlastic1: 2
-  outputs:
-    ClothingHeadHatCone: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleClothingHeadHatWelding
@@ -614,20 +487,6 @@
     SheetPlasma1: 2
   outputs:
     ClothingShoesBootsJump: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleClothingShoesBootsMagAshLegion
-  processor: Assembler
-  requireSelection: true
-  time: 10
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 12
-    SheetPlastic1: 5
-  outputs:
-    ClothingShoesBootsMagAshLegion: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleClothingShoesBootsMagSci
@@ -690,17 +549,6 @@
     Crowbar: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleCrowbarGreen
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  inputs:
-    SheetSteel1: 2
-    SheetPlastic1: 1
-  outputs:
-    CrowbarGreen: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleCryostasisBeaker
   processor: Assembler
   requireSelection: true
@@ -736,34 +584,6 @@
     SheetPlastic1: 1
   outputs:
     CyberPen: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleDeviceDesynchronizer
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  requiredTechnology: DeviceDesynchronizerу
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 7
-    SheetGlass1: 1
-    SheetUranium1: 2
-  outputs:
-    DeviceDesynchronizer: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleDeviceQuantumSpinInverter
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  requiredTechnology: QuantumLeaping
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 7
-    SheetGlass1: 1
-    SheetUranium1: 1
-  outputs:
-    DeviceQuantumSpinInverter: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleDimLightBulb
@@ -833,16 +653,6 @@
     DrinkGlass: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleDrinkGlassCoupeShaped
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  inputs:
-    SheetGlass1: 2
-  outputs:
-    DrinkGlassCoupeShaped: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleDrinkMug
   processor: Assembler
   requireSelection: true
@@ -851,17 +661,6 @@
     SheetGlass1: 2
   outputs:
     DrinkMug: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleDrinkMugMetal
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  inputs:
-    SheetGlass1: 2
-    SheetSteel1: 1
-  outputs:
-    DrinkMugMetal: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleDrinkShotGlass
@@ -897,25 +696,15 @@
     EclipseReporterCamera: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleEmergencyRollerBedSpawnFolded
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  inputs:
-    SheetSteel1: 6
-    SheetPlastic1: 3
-  outputs:
-    EmergencyRollerBedSpawnFolded: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleEmpGrenade
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Perfect
   requiredTechnology: IndustrialPerfectEquipment
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 12
     SheetPlastic1: 6
     SheetPlasma1: 8
@@ -938,13 +727,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleExGrenade
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Perfect
   requiredTechnology: IndustrialPerfectEquipment
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 9
     SheetPlastic1: 1
     SheetUranium1: 10
@@ -1089,17 +879,6 @@
     FoodPlateSmall: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleFoodPlateSmallPlastic
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  inputs:
-    SheetGlass1: 1
-    SheetPlastic1: 1
-  outputs:
-    FoodPlateSmallPlastic: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleFoodPlateTin
   processor: Assembler
   requireSelection: true
@@ -1148,13 +927,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleGrenadeBlast
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 18
   minimumTier: Industrial
   requiredTechnology: ShuttleWeapon
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 5
     SheetPlastic1: 3
     IngotGold1: 2
@@ -1163,13 +943,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleGrenadeEMP
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 18
   minimumTier: Industrial
   requiredTechnology: ShuttleWeaponAdvanced
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 2
     SheetPlastic1: 1
     SheetGlass1: 1
@@ -1178,13 +959,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleGrenadeFlash
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 18
   minimumTier: Industrial
   requiredTechnology: ShuttleWeapon
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 2
     SheetPlastic1: 1
     SheetGlass1: 1
@@ -1379,12 +1161,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleLauncherSyringe
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 10
+  time: 18
+  minimumTier: Industrial
   requiredTechnology: Medicine
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     IngotSilver1: 2
     SheetSteel1: 10
     SheetPlastic1: 2
@@ -1449,65 +1233,56 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxAntiMateriel
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 2
   outputs:
     MagazineBoxAntiMateriel: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxLightRifle
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: LethalAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 9
   outputs:
     MagazineBoxLightRifle: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazineBoxLightRifleAshLegion
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 11
-  outputs:
-    MagazineBoxLightRifleAshLegion: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazineBoxLightRifleIncendiary
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: DraconicAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 9
   outputs:
     MagazineBoxLightRifleIncendiary: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxLightRifleUranium
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: UraniumAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 6
     SheetUranium1: 6
   outputs:
@@ -1515,39 +1290,42 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxMagnum
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: LethalAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 3
   outputs:
     MagazineBoxMagnum: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxMagnumIncendiary
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: DraconicAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 3
   outputs:
     MagazineBoxMagnumIncendiary: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxMagnumUranium
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: UraniumAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 3
     SheetUranium1: 2
   outputs:
@@ -1555,52 +1333,42 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxPistol
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: LethalAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 6
   outputs:
     MagazineBoxPistol: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazineBoxPistolAshLegion
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 4
-  outputs:
-    MagazineBoxPistolAshLegion: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazineBoxPistolIncendiary
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: DraconicAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 6
   outputs:
     MagazineBoxPistolIncendiary: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxPistolUranium
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: UraniumAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 3
     SheetUranium1: 6
   outputs:
@@ -1608,397 +1376,159 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxRifle
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: LethalAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetSteel1: 8
   outputs:
     MagazineBoxRifle: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxRifleIncendiary
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: DraconicAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 8
   outputs:
     MagazineBoxRifleIncendiary: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazineBoxRifleUranium
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: UraniumAmmunition
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 3
     SheetPlastic1: 5
     SheetUranium1: 5
   outputs:
     MagazineBoxRifleUranium: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazineBoxShotgunAshLegion
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 7
-  outputs:
-    MagazineBoxShotgunAshLegion: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazineGrenadeEmpty
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
   requiredTechnology: ShuttleWeapon
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 2
     SheetPlastic1: 1
   outputs:
     MagazineGrenadeEmpty: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazineLightRifle
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 6
-  outputs:
-    MagazineLightRifle: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazineLightRifleEmpty
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
+  requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 1
   outputs:
     MagazineLightRifleEmpty: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazineLightRifleIncendiary
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: DraconicAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 6
-  outputs:
-    MagazineLightRifleIncendiary: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazineLightRifleUranium
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: UraniumAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 4
-    SheetUranium1: 4
-  outputs:
-    MagazineLightRifleUranium: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazinePistol
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 2
-  outputs:
-    MagazinePistol: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazinePistolCaselessRifle
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 10
   minimumTier: Industrial
   requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 2
   outputs:
     MagazinePistolCaselessRifle: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMagazinePistolEmpty
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
+  requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 1
   outputs:
     MagazinePistolEmpty: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazinePistolIncendiary
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: DraconicAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 2
-  outputs:
-    MagazinePistolIncendiary: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazinePistolSubMachineGun
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 3
-  outputs:
-    MagazinePistolSubMachineGun: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazinePistolSubMachineGunEmpty
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
+  requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 1
   outputs:
     MagazinePistolSubMachineGunEmpty: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazinePistolSubMachineGunIncendiary
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: DraconicAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 3
-  outputs:
-    MagazinePistolSubMachineGunIncendiary: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazinePistolSubMachineGunTopMounted
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 3
-  outputs:
-    MagazinePistolSubMachineGunTopMounted: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazinePistolSubMachineGunTopMountedEmpty
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
+  requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 1
   outputs:
     MagazinePistolSubMachineGunTopMountedEmpty: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazinePistolSubMachineGunUranium
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: UraniumAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 3
-    SheetUranium1: 3
-  outputs:
-    MagazinePistolSubMachineGunUranium: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazinePistolUranium
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: UraniumAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 1
-    SheetUranium1: 2
-  outputs:
-    MagazinePistolUranium: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazineRifle
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 5
-  outputs:
-    MagazineRifle: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazineRifleEmpty
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
+  requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 1
   outputs:
     MagazineRifleEmpty: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleMagazineRifleIncendiary
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: DraconicAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 5
-  outputs:
-    MagazineRifleIncendiary: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazineRifleUranium
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: UraniumAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 3
-    SheetUranium1: 3
-  outputs:
-    MagazineRifleUranium: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazineShotgun
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 3
-  outputs:
-    MagazineShotgun: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazineShotgunBeanbag
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: RiotControl
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 2
-    SheetPlastic1: 2
-  outputs:
-    MagazineShotgunBeanbag: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleMagazineShotgunEmpty
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
+  requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 1
   outputs:
     MagazineShotgunEmpty: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazineShotgunIncendiary
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: DraconicAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 2
-  outputs:
-    MagazineShotgunIncendiary: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleMagazineShotgunSlug
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 2
-    SheetPlastic1: 1
-  outputs:
-    MagazineShotgunSlug: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleMailingUnitElectronics
@@ -2109,22 +1639,6 @@
     NodeScanner: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleOreBagOfHolding
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: IndustrialSalvageEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 20
-    IngotSilver1: 8
-    SheetPlasma1: 15
-    SheetUranium1: 2
-  outputs:
-    OreBagOfHolding: 1
-
-- type: industrialRecipe
   id: IndustrialAssemblePKAUpgradeDamage
   processor: Assembler
   requireSelection: true
@@ -2168,13 +1682,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssemblePenExplodingBox
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Perfect
   requiredTechnology: IndustrialPerfectEquipment
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 5
     SheetPlastic1: 1
     SheetUranium1: 2
@@ -2218,13 +1733,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssemblePlasmaSword
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 10
+  time: 18
   minimumTier: Perfect
   requiredTechnology: IndustrialPerfectEquipment
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 25
     SheetPlasteel1: 30
     SheetPlastic1: 35
@@ -2234,13 +1750,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssemblePlasmaSwordAlt
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 10
+  time: 18
   minimumTier: Perfect
   requiredTechnology: IndustrialPerfectEquipment
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 25
     SheetPlasteel1: 30
     SheetPlastic1: 35
@@ -2279,13 +1796,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssemblePowerCageHigh
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
   time: 10
   minimumTier: Industrial
   requiredTechnology: ShuttleWeaponAdvanced
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 6
     SheetGlass1: 8
     SheetPlastic1: 4
@@ -2295,13 +1813,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssemblePowerCageMedium
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 6
+  time: 10
   minimumTier: Industrial
   requiredTechnology: ShuttleWeapon
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 5
     SheetGlass1: 5
     SheetPlastic1: 3
@@ -2311,13 +1830,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssemblePowerCageSmall
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
   requiredTechnology: ShuttleWeapon
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 2
     SheetPlastic1: 1
   outputs:
@@ -2381,21 +1901,6 @@
     SheetPlasma1: 2
   outputs:
     PushHorn: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleRadioJammer
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 26
-    SheetPlastic1: 5
-    SheetUranium1: 6
-  outputs:
-    RadioJammer: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleRetractor
@@ -2551,59 +2056,18 @@
     SodiumLightTube: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleSpeedLoaderMagnum
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 2
-  outputs:
-    SpeedLoaderMagnum: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleSpeedLoaderMagnumEmpty
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 10
   minimumTier: Industrial
-  requiredTechnology: LethalAmmunition
+  requiredTechnology: IndustrialSecurityEquipment
   requireDataDisk: true
   inputs:
+    IndustrialAmmunitionComponents: 1
     SheetSteel1: 1
   outputs:
     SpeedLoaderMagnumEmpty: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleSpeedLoaderMagnumIncendiary
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: DraconicAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 2
-  outputs:
-    SpeedLoaderMagnumIncendiary: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleSpeedLoaderMagnumUranium
-  processor: Assembler
-  requireSelection: true
-  time: 5
-  minimumTier: Industrial
-  requiredTechnology: UraniumAmmunition
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 2
-    SheetUranium1: 2
-  outputs:
-    SpeedLoaderMagnumUranium: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleSprayBottle
@@ -2661,35 +2125,6 @@
     SubstationMachineCircuitboard: 1
 
 - type: industrialRecipe
-  id: IndustrialAssembleSyndicateJawsOfLife
-  processor: Assembler
-  requireSelection: true
-  time: 6
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 12
-    SheetGlass1: 6
-    SheetPlasma1: 5
-    IngotGold1: 1
-  outputs:
-    SyndicateJawsOfLife: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleSyndicateWhistle
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  minimumTier: Perfect
-  requiredTechnology: IndustrialPerfectEquipment
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 4
-  outputs:
-    SyndicateWhistle: 1
-
-- type: industrialRecipe
   id: IndustrialAssembleSynthesizerInstrument
   processor: Assembler
   requireSelection: true
@@ -2702,23 +2137,6 @@
     SheetGlass1: 1
   outputs:
     SynthesizerInstrument: 1
-
-- type: industrialRecipe
-  id: IndustrialAssembleSyringeBluespace
-  processor: Assembler
-  requireSelection: true
-  time: 4
-  minimumTier: Industrial
-  requiredTechnology: ChemistryBluespace
-  requireDataDisk: true
-  inputs:
-    SheetSteel1: 1
-    SheetPlastic1: 2
-    SheetGlass1: 3
-    SheetPlasma1: 1
-    IngotSilver1: 1
-  outputs:
-    SyringeBluespace: 1
 
 - type: industrialRecipe
   id: IndustrialAssembleSyringeCryostasis
@@ -2794,13 +2212,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleTruncheon
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 4
+  time: 18
   minimumTier: Industrial
   requiredTechnology: RiotControlAdvanced
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 3
     SheetPlastic1: 3
   outputs:
@@ -2878,13 +2297,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWeaponAdvancedLaser
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Industrial
   requiredTechnology: CombatLaserAdvanced
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 15
     SheetGlass1: 10
     IngotGold1: 5
@@ -2905,12 +2325,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWeaponForceGun
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
+  minimumTier: Industrial
   requiredTechnology: GravityManipulation
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 5
     SheetGlass1: 4
     IngotSilver1: 2
@@ -2919,13 +2341,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWeaponGauntletGorilla
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Industrial
   requiredTechnology: AnomalyCoreHarnessing
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 15
     SheetPlastic1: 3
     SheetGlass1: 5
@@ -2936,13 +2359,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWeaponLaserCannon
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Industrial
   requiredTechnology: CombatLaserConcentrated
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 13
     SheetPlastic1: 8
     IngotGold1: 4
@@ -2951,13 +2375,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWeaponLaserCarbine
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Industrial
   requiredTechnology: WeaponizedLaserManipulation
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 20
     SheetGlass1: 8
     SheetPlastic1: 5
@@ -3021,13 +2446,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWeaponTemperatureGun
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Industrial
   requiredTechnology: ThermalWeaponry
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 20
     SheetGlass1: 5
     SheetPlastic1: 5
@@ -3037,12 +2463,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWeaponTetherGun
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
+  minimumTier: Industrial
   requiredTechnology: GravityManipulation
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 5
     SheetGlass1: 4
     IngotSilver1: 1
@@ -3051,13 +2479,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWeaponXrayCannon
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Industrial
   requiredTechnology: CombatLaserWaveHarnessing
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 15
     SheetGlass1: 5
     SheetPlastic1: 3
@@ -3088,13 +2517,14 @@
 
 - type: industrialRecipe
   id: IndustrialAssembleWhiteholeGrenade
-  processor: Assembler
+  processor: MilitaryAssembler
   requireSelection: true
-  time: 5
+  time: 18
   minimumTier: Perfect
   requiredTechnology: IndustrialPerfectEquipment
   requireDataDisk: true
   inputs:
+    IndustrialWeaponComponents: 1
     SheetSteel1: 10
     SheetPlastic1: 2
     SheetUranium1: 18

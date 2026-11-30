@@ -7,6 +7,7 @@ public enum IndustrialProcessorVisuals : byte
 {
     State,
     Powered,
+    MediumVoltagePowered,
 }
 
 [Serializable, NetSerializable]

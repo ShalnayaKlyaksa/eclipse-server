@@ -13176,7 +13176,7 @@ entities:
     - type: Transform
       pos: -41.5,14.5
       parent: 2
-- proto: AnomalyCoreBluespaceInert
+- proto: AnomalyCoreGravityInert
   entities:
   - uid: 458
     components:

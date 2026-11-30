@@ -186,16 +186,6 @@
     IndustrialUpgradeModuleAssemblerPerfect: 1
 
 - type: industrialRecipe
-  id: IndustrialRods
-  requireDataDisk: true
-  requiredTechnology: IndustrialAutomation
-  processor: Assembler
-  time: 2
-  inputs:
-    SheetSteel: 1
-  outputs:
-    PartRodMetal1: 2
-- type: industrialRecipe
   id: IndustrialManipulators
   requireDataDisk: true
   requiredTechnology: IndustrialAutomation
@@ -253,17 +243,3 @@
     IndustrialMechanicalCore: 1
   outputs:
     IndustrialUpgradeModuleBuffer: 1
-- type: industrialRecipe
-  id: IndustrialHighPowerCells
-  requireDataDisk: true
-  processor: Assembler
-  minimumTier: Perfect
-  requiredTechnology: IndustrialEnergyStorage
-  time: 16
-  inputs:
-    SheetSteel: 4
-    SheetGlass: 2
-    SheetCopper: 4
-    IngotGold: 1
-  outputs:
-    PowerCellHighPrinted: 1

@@ -19,7 +19,6 @@ marking-AvianWingsTipped = Крылья с цветными кончиками
 marking-AvianTailHarpy = Веерный хвост
 marking-AvianTailPhoenix = Хвост феникса
 marking-AvianTailRooster = Петушиный хвост
-guide-entry-legacy-species = Справочные виды
 
 racial-lavrite-no-heat-sink = Для сброса жара нужен воздух холоднее вашего тела.
 racial-lavrite-not-overheated = Температура тела в норме. Сбрасывать жар пока не нужно.

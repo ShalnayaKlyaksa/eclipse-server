@@ -10,18 +10,23 @@ public sealed partial class AdvancedHealthStatusWindow
     private void AppendDiagnosticReports()
     {
         if (_viewMode != MedicalBodyViewMode.General) return;
+        var prototypes = IoCManager.Resolve<IPrototypeManager>();
         if (_entities.TryGetComponent<MedicalDiagnosticHistoryComponent>(_target, out var history))
             foreach (var report in history.Reports)
             {
-                if (_selectedSlot is not { } selected || _bodyDoll.DisplaySlot(report.Slot) != _bodyDoll.DisplaySlot(selected)) continue;
+                var regional = report.Kind is MedicalDiagnosticKind.XRay or MedicalDiagnosticKind.Ecg;
+                if (regional && (_selectedSlot is not { } selected || _bodyDoll.DisplaySlot(report.Slot) != _bodyDoll.DisplaySlot(selected))) continue;
                 var details = new List<string>
                 {
                     Loc.GetString("diagnostic-report-time", ("time", report.CollectedAt.ToString(@"hh\:mm\:ss"))),
-                    Loc.GetString("advanced-health-part-" + report.Slot.ToString().ToLowerInvariant()),
                 };
+                if (regional) details.Add(Loc.GetString("advanced-health-part-" + report.Slot.ToString().ToLowerInvariant()));
                 foreach (var (key, value) in report.Readings)
                     details.Add(Loc.GetString("diagnostic-reading-" + key, ("value", value.ToString("0.#", CultureInfo.InvariantCulture))));
                 foreach (var finding in report.Findings) details.Add(Loc.GetString(finding));
+                foreach (var id in report.DetectedConditions)
+                    if (prototypes.TryIndex<AdvancedDiseasePrototype>(id, out var condition))
+                        details.Add(Loc.GetString("diagnostic-condition-detected", ("condition", Loc.GetString(condition.Name))));
                 _conditionRows.Add(($"diagnostic-{report.Kind}-{report.Slot}",
                     Loc.GetString("diagnostic-report-title-" + report.Kind.ToString().ToLowerInvariant()),
                     string.Join("\n", details), HealthMenuStyle.AmberBright));
@@ -46,22 +51,24 @@ public sealed partial class AdvancedHealthStatusWindow
         }
         if (health.TransfusionReaction > 0)
             Condition("clinical-transfusion-reaction", "clinical-transfusion-reaction", "clinical-transfusion-reaction-desc", HealthMenuStyle.Red);
-        if (health.Sedation > 0.15f)
+        if (health.IsUnderGeneralAnesthesia)
+            Condition("clinical-general-anesthesia", "clinical-general-anesthesia", "clinical-general-anesthesia-desc", HealthMenuStyle.Amber);
+        else if (health.Sedation > 0.15f)
             Condition("clinical-sedation", "clinical-sedation", "clinical-sedation-desc", HealthMenuStyle.Amber);
         if (health.RespiratoryDepression > 0.3f)
             Condition("clinical-depression", "clinical-depression", "clinical-depression-desc", HealthMenuStyle.Red);
+        if (health.IsManuallyVentilated)
+            Condition("medical-ventilation-active", "medical-ventilation-active", "medical-ventilation-active-desc", HealthMenuStyle.AmberBright);
         if (!_entities.TryGetComponent<AdvancedDiseaseComponent>(_target, out var diseases)) return;
         if (diseases.Symptoms != ClinicalSymptoms.None)
             _conditionRows.Add(("clinical-symptoms", Loc.GetString("clinical-symptoms"),
                 Loc.GetString("clinical-symptoms-desc"), HealthMenuStyle.Amber));
-        foreach (var symptom in new[] { ClinicalSymptoms.Nausea, ClinicalSymptoms.Vomiting, ClinicalSymptoms.Hematemesis })
+        foreach (var symptom in new[] { ClinicalSymptoms.Cough, ClinicalSymptoms.Rhinitis, ClinicalSymptoms.Weakness,
+            ClinicalSymptoms.Fever, ClinicalSymptoms.Breathlessness, ClinicalSymptoms.Pain, ClinicalSymptoms.CirculatoryFailure,
+            ClinicalSymptoms.Nausea, ClinicalSymptoms.Vomiting, ClinicalSymptoms.Hematemesis })
             if ((diseases.Symptoms & symptom) != 0)
                 Condition("clinical-" + symptom.ToString().ToLowerInvariant(), "clinical-" + symptom.ToString().ToLowerInvariant(),
                     "clinical-" + symptom.ToString().ToLowerInvariant() + "-desc", symptom == ClinicalSymptoms.Hematemesis ? HealthMenuStyle.Red : HealthMenuStyle.Amber);
-        if (diseases.CompletedTests.Contains(ClinicalTest.Blood))
-            _conditionRows.Add(("clinical-glucose", Loc.GetString("clinical-glucose", ("value", MathF.Round(health.BloodGlucose, 1))),
-                Loc.GetString("clinical-glucose-desc"), health.BloodGlucose < 3 || health.BloodGlucose > 16
-                    ? HealthMenuStyle.Red : HealthMenuStyle.AmberBright));
         var prototypes = IoCManager.Resolve<IPrototypeManager>();
         foreach (var (id, severity) in diseases.Known)
         {

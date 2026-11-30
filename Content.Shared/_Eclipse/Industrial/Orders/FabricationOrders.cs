@@ -28,6 +28,8 @@ public sealed partial class FabricationOrderProductPrototype : IPrototype
     [DataField(required: true)] public EntProtoId Product;
     [DataField(required: true)] public string Category = "";
     [DataField] public int MaxQuantity = 50;
+    /// <summary>Retired products stay available to existing orders in the station ledger.</summary>
+    [DataField] public bool Requestable = true;
 }
 
 [Serializable, NetSerializable]

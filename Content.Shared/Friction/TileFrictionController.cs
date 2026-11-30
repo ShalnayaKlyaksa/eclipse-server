@@ -66,6 +66,11 @@ namespace Content.Shared.Friction
                 if (prediction && !body.Predict || _mover.UseMobMovement(uid))
                     continue;
 
+                // A vault's flight time is calculated from its launch speed and landing distance.
+                if (body.BodyStatus == BodyStatus.InAir && TryComp<JumpFlightComponent>(uid, out var flight)
+                    && flight.VaultedObstacles.Count > 0)
+                    continue;
+
                 if (body.LinearVelocity.Equals(Vector2.Zero) && body.AngularVelocity.Equals(0f))
                     continue;
 

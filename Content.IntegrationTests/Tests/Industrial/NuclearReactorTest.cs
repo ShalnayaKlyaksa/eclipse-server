@@ -23,6 +23,7 @@ using Content.Shared.Atmos.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DeviceLinking;
+using Content.Shared.FixedPoint;
 using Content.Shared.Radiation.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -586,8 +587,8 @@ public sealed class NuclearReactorTest : GameTest
                 Assert.That(nodes.TryGetNode(condenser, "steam_in", out PipeNode? exhaust));
                 Assert.That(nodes.TryGetNode(condenser, "coolant_in", out PipeNode? cold));
                 Assert.That(nodes.TryGetNode(condenser, "coolant_out", out PipeNode? hot));
-                var peak = 0f;
-                for (var step = 0; step < 40; step++)
+                var steamSupply = SEntMan.GetComponent<PowerSupplierComponent>(turbine);
+                void RunWithColdCondenser()
                 {
                     // The bench serves as the heat sink on the condenser's independent cooling loop.
                     cold!.Air.Clear();
@@ -596,19 +597,48 @@ public sealed class NuclearReactorTest : GameTest
                     hot!.Air.Clear();
                     reactor.Update(.25f);
                     Assert.That(hot.Air.TotalMoles, Is.GreaterThan(0));
-                    peak = MathF.Max(peak, SEntMan.GetComponent<PowerSupplierComponent>(turbine).MaxSupply);
+                }
+
+                var peak = 0f;
+                for (var step = 0; step < 40; step++)
+                {
+                    RunWithColdCondenser();
+                    peak = MathF.Max(peak, steamSupply.MaxSupply);
                 }
                 Assert.That(peak, Is.GreaterThan(0));
                 Assert.That(solutions.TryGetSolution(condenser, "output", out _, out var condensate));
                 Assert.That(condensate!.GetTotalPrototypeQuantity("Water").Float(), Is.GreaterThan(0));
-                Assert.That(solutions.TryGetSolution(inletUid, "tank", out _, out var stillInTank));
-                Assert.That(solutions.TryGetSolution(outletUid, "output", out _, out var stillInBoiler));
+                Assert.That(solutions.TryGetSolution(inletUid, "tank", out var inletTank, out var stillInTank));
+                Assert.That(solutions.TryGetSolution(outletUid, "output", out var boilerTank, out var stillInBoiler));
                 var inventory = stillInTank!.Volume.Float() + stillInBoiler!.Volume.Float() + condensate.Volume.Float() +
-                                (live!.Air.GetMoles(Gas.WaterVapor) + exhaust!.Air.GetMoles(Gas.WaterVapor)) / 50;
+                                (live!.Air.GetMoles(Gas.WaterVapor) + exhaust!.Air.GetMoles(Gas.WaterVapor)) /
+                                NuclearReactorSystem.SteamMolesPerUnit;
                 Assert.That(inventory, Is.EqualTo(40).Within(.02), "Boiling and condensation must preserve the water inventory.");
                 Server.System<LiquidPipeNetworkSystem>().Update(.5f);
                 Assert.That(solutions.TryGetSolution(returnPipe, LiquidPipeComponent.SolutionName, out _, out var returned));
                 Assert.That(returned!.GetTotalPrototypeQuantity("Water").Float(), Is.GreaterThan(0));
+
+                // A continuous feed and preheated boiler test the turbine under a representative core load.
+                solutions.SplitSolution(inletTank!.Value, stillInTank.Volume);
+                solutions.SplitSolution(boilerTank!.Value, stillInBoiler.Volume);
+                Assert.That(solutions.TryAddReagent(boilerTank.Value, "Water", 20));
+                solutions.SetTemperature(boilerTank.Value, 400);
+                live.Air.Clear();
+                exhaust.Air.Clear();
+                core.MaximumHeatTransfer = 3200000;
+                core.Scrammed = false;
+                var sustained = float.PositiveInfinity;
+                for (var step = 0; step < 24; step++)
+                {
+                    Assert.That(solutions.TryAddReagent(inletTank.Value, "Water", FixedPoint2.New(.9f)));
+                    core.Temperature = 700;
+                    RunWithColdCondenser();
+                    if (step >= 16)
+                        sustained = MathF.Min(sustained, steamSupply.MaxSupply);
+                }
+                Assert.That(core.Scrammed, Is.False, $"Status {core.Status}, steam inlet {core.Pressure:0} kPa.");
+                TestContext.Progress.WriteLine($"Steam bench minimum output: {sustained:0} W.");
+                Assert.That(sustained, Is.GreaterThan(600000), $"Steam inlet {core.Pressure:0} kPa, exhaust {exhaust.Air.Pressure:0} kPa.");
 
                 core.Temperature = 405;
                 core.RodGroups[1] = core.RodGroups[1] with { Position = .5f };
@@ -650,6 +680,9 @@ public sealed class NuclearReactorTest : GameTest
                 Assert.That(nodes.TryGetNode(station, "coolant_out", out PipeNode? auxiliaryReturn));
                 Assert.That(solutions.TryGetSolution(inletUid, "tank", out var feedTank, out _));
                 Assert.That(solutions.TryAddReagent(feedTank!.Value, "Water", 80));
+                // Isolate MOX cooling from the heat left in the boiler by the preceding steam test.
+                if (stillInBoiler.Volume > 0)
+                    solutions.SplitSolution(boilerTank!.Value, stillInBoiler.Volume);
                 live!.Air.Clear();
                 exhaust!.Air.Clear();
                 core.NoWaterFlowTime = 0;

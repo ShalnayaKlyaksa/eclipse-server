@@ -16,6 +16,7 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
     private readonly Texture _bloodLight;
     private readonly Texture _bloodMedium;
     private readonly Texture _bloodHeavy;
+    private readonly Texture _dressingAtlas;
 
     /// <summary>Per-zone white silhouette masks, tinted at draw time to follow the real body shape.</summary>
     private readonly Dictionary<BodyPartSlot, Texture> _masks = new();
@@ -43,6 +44,7 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
     };
 
     private readonly Dictionary<BodyPartSlot, BodyPartUiState> _states = new();
+    private readonly Dictionary<BodyPartSlot, BodyPartUiState> _dressings = new();
     private readonly HashSet<BodyPartSlot> _failedFunctions = new();
 
     /// <summary>Accumulated time driving the severe/critical tremble and glitch effect.</summary>
@@ -122,6 +124,7 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
         _bloodLight = cache.GetResource<TextureResource>($"{dir}/blood_s.png").Texture;
         _bloodMedium = cache.GetResource<TextureResource>($"{dir}/blood.png").Texture;
         _bloodHeavy = cache.GetResource<TextureResource>($"{dir}/blood_b.png").Texture;
+        _dressingAtlas = cache.GetResource<TextureResource>($"{dir}/dressings.png").Texture;
 
         foreach (var slot in Regions.Keys)
         {
@@ -164,6 +167,7 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
     {
         AimMode = false;
         _states.Clear();
+        _dressings.Clear();
         _failedFunctions.Clear();
         _enabled.Clear();
         if (states != null)
@@ -171,6 +175,8 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
             foreach (var state in states)
             {
                 _states[state.Slot] = state;
+                if (state.Bandaged)
+                    _dressings[state.Slot] = state;
                 _enabled.Add(state.Slot);
             }
         }
@@ -346,6 +352,9 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
                 }
             }
 
+            if (!AimMode)
+                DrawDressings(handle, new Vector2(box.Width, box.Height) / 128f);
+
             foreach (var (slot, state) in _states)
             {
                 if (state.Bleeding == BleedingLevel.None || !Centroids.TryGetValue(slot, out var centroid))
@@ -370,6 +379,12 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
                 var alpha = EffectsEnabled ? 0.7f + 0.3f * (0.5f + 0.5f * MathF.Sin(phase)) : 1f;
 
                 var iconSize = Math.Clamp(30f * scale * sizeMul * pulse, 20f, 84f);
+                if (!AimMode && state.Bandaged)
+                {
+                    // Keep residual bleeding visible beside the dressing on the same region.
+                    iconSize *= 0.65f;
+                    centroid += new Vector2(8, -7);
+                }
                 var half = iconSize * 0.5f;
                 var cx = centroid.X * scale;
                 var cy = centroid.Y * scale;
@@ -418,7 +433,7 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
                     handle.DrawLine(p - new Vector2(size), p + new Vector2(size), Color.Orange);
                     handle.DrawLine(p + new Vector2(-size, size), p + new Vector2(size, -size), Color.Orange);
                 }
-                if (state.Bandaged || state.Splinted || state.Tourniquet)
+                if (state.Splinted || state.Tourniquet)
                     handle.DrawRect(new UIBox2(p.X - size, p.Y + size + 2, p.X + size, p.Y + size + 5),
                         Color.FromHex("#6fd0e0"));
             }
@@ -427,6 +442,23 @@ public sealed partial class AdvancedHealthBodyDollControl : Control
         var highlight = AimMode ? HoveredSlot : SelectedSlot ?? HoveredSlot;
         if (highlight is { } sel)
             DrawHighlight(handle, box, scale, sel);
+    }
+
+    private void DrawDressings(DrawingHandleScreen handle, Vector2 scale)
+    {
+        var cell = new Vector2(24, 20);
+        foreach (var (slot, state) in _dressings)
+        {
+            if (!Centroids.TryGetValue(slot, out var point))
+                continue;
+
+            var column = (int) state.BandageMaterial * 2 + (state.BandageDirty ? 1 : 0);
+            var source = UIBox2.FromDimensions(new Vector2(column * cell.X, (int) slot * cell.Y), cell);
+            // The atlas is painted against the body masks on the 128-pixel grid.
+            var anchor = new Vector2(MathF.Round(point.X), MathF.Round(point.Y));
+            var destination = UIBox2.FromDimensions((anchor - cell * 0.5f) * scale, cell * scale);
+            handle.DrawTextureRectRegion(_dressingAtlas, destination, source);
+        }
     }
 
     private void DrawHighlight(DrawingHandleScreen handle, UIBox2 box, float scale, BodyPartSlot slot)

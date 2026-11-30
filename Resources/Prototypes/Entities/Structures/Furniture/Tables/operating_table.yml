@@ -2,7 +2,7 @@
   id: OperatingTable
   parent: Bed
   name: operating table
-  description: Special medical table for surgery. This one just seems to be a useless prop, though.
+  description: Secure a patient to this table for a full medical examination or an organ transplant.
   components:
   - type: OperatingTable
   - type: Sprite

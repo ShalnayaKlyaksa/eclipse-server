@@ -93,6 +93,7 @@
   - type: AdvancedTreatment
     treatment: Bandage
   - type: AdvancedBandageRoll
+    material: Cloth
   - type: Healing
     damageContainers:
       - Biological

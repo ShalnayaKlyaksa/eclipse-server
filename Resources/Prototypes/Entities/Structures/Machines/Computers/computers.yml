@@ -1754,7 +1754,7 @@
   parent: BaseComputer
   id: ComputerNukieDelivery
   name: legion delivery computer
-  description: "A computer that can bluespace in certain equipment for Nuclear Operations. \nThe circuitboard is integrated into the frame and can't be recovered if deconstructed."
+  description: "A requisitions terminal for Ash Legion medicine. \nThe circuitboard is integrated into the frame and can't be recovered if deconstructed."
   components:
   - type: Sprite
     layers:

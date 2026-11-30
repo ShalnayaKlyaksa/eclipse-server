@@ -201,6 +201,7 @@ public sealed class VisualBodySystem : SharedVisualBodySystem
         if (!Resolve(target, ref target.Comp))
             return;
 
+        TryComp<HideableHumanoidLayersComponent>(target, out var occlusion);
         var applied = new List<Marking>();
         foreach (var marking in AllMarkings(ent))
         {
@@ -212,6 +213,7 @@ public sealed class VisualBodySystem : SharedVisualBodySystem
 
             var insertionIndex = proto.DrawBehindBody ? 0 : index + 1;
             ent.Comp.MarkingsDisplacement.TryGetValue(proto.BodyPart, out var displacement);
+            var visible = IsMarkingVisible(ent.Comp, proto.BodyPart, occlusion);
 
             foreach (var (sprite, i, behindHair) in MarkingSprites(proto))
             {
@@ -233,6 +235,7 @@ public sealed class VisualBodySystem : SharedVisualBodySystem
 
                 var color = marking.MarkingColors is { } colors && i < colors.Count ? colors[i] : Color.White;
                 _sprite.LayerSetColor(target, layerId, color);
+                _sprite.LayerSetVisible(target, spriteLayer, visible);
 
                 if (displacement != null && proto.CanBeDisplaced)
                     _displacement.TryAddDisplacement(displacement, (target, target.Comp), spriteLayer, layerId, out _);
@@ -315,33 +318,41 @@ public sealed class VisualBodySystem : SharedVisualBodySystem
 
     private void OnMarkingsChangedVisibility(Entity<VisualOrganMarkingsComponent> ent, ref BodyRelayedEvent<HumanoidLayerVisibilityChangedEvent> args)
     {
-        if (!ent.Comp.HideableLayers.Contains(args.Args.Layer))
+        if (!ent.Comp.HideableLayers.Contains(args.Args.Layer) ||
+            !TryComp<HideableHumanoidLayersComponent>(args.Body.Owner, out var occlusion))
             return;
 
-        foreach (var markings in ent.Comp.Markings.Values)
+        foreach (var marking in ent.Comp.AppliedMarkings)
         {
-            foreach (var marking in markings)
+            if (!_marking.TryGetMarking(marking, out var proto) ||
+                !IsAffectedByOcclusion(ent.Comp, proto.BodyPart, args.Args.Layer))
+                continue;
+
+            var visible = IsMarkingVisible(ent.Comp, proto.BodyPart, occlusion);
+            foreach (var (sprite, _, _) in MarkingSprites(proto))
             {
-                if (!_marking.TryGetMarking(marking, out var proto))
+                DebugTools.Assert(sprite is SpriteSpecifier.Rsi);
+                if (sprite is not SpriteSpecifier.Rsi rsi)
                     continue;
 
-                if (proto.BodyPart != args.Args.Layer && !(ent.Comp.DependentHidingLayers.TryGetValue(args.Args.Layer, out var dependent) && dependent.Contains(proto.BodyPart)))
-                    continue;
-
-                foreach (var (sprite, _, _) in MarkingSprites(proto))
-                {
-                    DebugTools.Assert(sprite is SpriteSpecifier.Rsi);
-                    if (sprite is not SpriteSpecifier.Rsi rsi)
-                        continue;
-
-                    var layerId = $"{proto.ID}-{rsi.RsiState}";
-
-                    if (!_sprite.LayerMapTryGet(args.Body.Owner, layerId, out var index, true))
-                        continue;
-
-                    _sprite.LayerSetVisible(args.Body.Owner, index, args.Args.Visible);
-                }
+                var layerId = $"{proto.ID}-{rsi.RsiState}";
+                if (_sprite.LayerMapTryGet(args.Body.Owner, layerId, out var index, true))
+                    _sprite.LayerSetVisible(args.Body.Owner, index, visible);
             }
         }
+    }
+
+    private static bool IsMarkingVisible(VisualOrganMarkingsComponent markings, HumanoidVisualLayers part,
+        HideableHumanoidLayersComponent? occlusion)
+    {
+        return occlusion == null || !occlusion.HiddenLayers.Keys.Any(layer =>
+            markings.HideableLayers.Contains(layer) && IsAffectedByOcclusion(markings, part, layer));
+    }
+
+    private static bool IsAffectedByOcclusion(VisualOrganMarkingsComponent markings, HumanoidVisualLayers part,
+        HumanoidVisualLayers layer)
+    {
+        return part == layer ||
+               markings.DependentHidingLayers.TryGetValue(layer, out var affected) && affected.Contains(part);
     }
 }

@@ -1,13 +1,23 @@
 - type: guideEntry
   id: SS14
   name: guide-entry-ss14
-  priority: 20
+  priority: 0
   text: "/ServerInfo/Guidebook/SpaceStation14.xml"
+  openArticleFromCatalog: true
   children:
+  - NewPlayer
+  - Medical
+  - Engineering
+  - Service
+  - Science
+  - Cargo
+  - Security
+  - Command
   - Jobs
+  - References
   - Survival
-  - Antagonists
   - Glossary
+  - Antagonists
 
 - type: guideEntry
   id: Glossary

@@ -61,19 +61,19 @@
     # This can not be done by changing the charge rate as the power supply ramps up over time.
     # This disables prediction for this battery.
     netsync: false
-    maxCharge: 5000000
+    maxCharge: 3000000
     startingCharge: 0
   - type: BatteryDischarger
   - type: TeslaCoil
-    chargeFromLightning: 5000000
+    chargeFromLightning: 1500000
   - type: LightningTarget
     priority: 4
     hitProbability: 0.5
     lightningResistance: 10
     lightningExplode: false
   - type: PowerNetworkBattery
-    maxSupply: 350000
-    supplyRampTolerance: 350000
+    maxSupply: 115000
+    supplyRampTolerance: 115000
   - type: Anchorable
   - type: Rotatable
   - type: Pullable

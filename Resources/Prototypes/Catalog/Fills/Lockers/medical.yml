@@ -12,7 +12,8 @@
       children:
       - id: Brutepack
       - id: Ointment
-      - id: Bloodpack
+      - id: EclipsePackedCellsONeg
+      - id: EclipseRingersPack
       - id: Gauze
         weight: 0.5
 

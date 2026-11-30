@@ -12,5 +12,6 @@ namespace Content.Shared.Botany
         NutritionLight,
         AlertLight,
         HarvestLight,
+        Weeds,
     }
 }

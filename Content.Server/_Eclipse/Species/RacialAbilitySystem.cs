@@ -128,7 +128,7 @@ public sealed partial class RacialAbilitySystem : EntitySystem
 
     private static bool SealWound(AdvancedHealthComponent health, float reduction)
     {
-        var wound = health.BodyParts.Values.Where(part => !part.IsDestroyed && !part.IsSurgicalOpen)
+        var wound = health.BodyParts.Values.Where(part => !part.IsDestroyed && !part.IsSurgicalOpen && !part.IsBandageDirty)
             .SelectMany(part => part.Wounds.Select(wound => (Part: part, Wound: wound)))
             .Where(entry => !entry.Wound.IsSurgicalIncision && entry.Wound.ExternalBleedingRate > 0.01f)
             .OrderByDescending(entry => entry.Wound.ExternalBleedingRate)
@@ -137,10 +137,10 @@ public sealed partial class RacialAbilitySystem : EntitySystem
         if (injury == null)
             return false;
 
+        if (!part.HasBandage)
+            part.BandageMaterial = DressingMaterial.Silk;
         injury.ApplyBandage(Math.Min(injury.ExternalBleedingRate, reduction));
         part.RefreshBandageState();
-        if (part.IsBandageDirty || injury.IsDirty)
-            part.ContaminateBandage();
         return true;
     }
 

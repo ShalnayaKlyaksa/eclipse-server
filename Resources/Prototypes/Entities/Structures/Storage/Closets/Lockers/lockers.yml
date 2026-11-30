@@ -565,7 +565,7 @@
 # Bluespace
 - type: entity
   id: LockerBluespaceStation
-  name: bluespace locker
+  name: solumbrite locker
   suffix: once to station
   parent: LockerLegionPersonal
   description: Advanced locker technology.

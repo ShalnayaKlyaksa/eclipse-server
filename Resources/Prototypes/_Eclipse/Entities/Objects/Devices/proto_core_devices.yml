@@ -1,6 +1,7 @@
 - type: entity
-  id: ProtoCoreActivationKey
+  id: BaseProtoCoreActivationKey
   parent: BaseItem
+  abstract: true
   name: activation key
   description: A secured imperial data key that grants access to emergency proto core protocols.
   components:
@@ -25,6 +26,12 @@
     enabled: true
 
 - type: entity
+  id: ProtoCoreActivationKey
+  parent: BaseProtoCoreActivationKey
+  components:
+  - type: ProtoCoreStationKey
+
+- type: entity
   id: AshHackingDevice
   parent: BaseItem
   name: ash hacking device
@@ -42,11 +49,15 @@
 
 - type: entity
   id: ProtoCoreZeroShiftActivationKey
-  parent: ProtoCoreActivationKey
+  parent: BaseProtoCoreActivationKey
   name: zero shift activation key
   description: An imperial override key that forces proto core meltdown without evacuation protocols.
   suffix: Zero Shift
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/activation_key.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/activation_key.rsi
   - type: ProtoCoreActivationKey
     zeroShift: true
     zeroShiftMeltdownTime: 320

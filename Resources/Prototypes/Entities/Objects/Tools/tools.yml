@@ -377,7 +377,7 @@
   parent: RCD
   suffix: Admeme
   name: experimental RCD
-  description: A bluespace-enhanced rapid construction device that passively generates its own compressed matter.
+  description: A rapid construction device that generates compressed matter with a solumbrite core.
   components:
   - type: AutoRecharge
     rechargeDuration: 1
@@ -386,7 +386,7 @@
   name: compressed matter
   parent: BaseItem
   id: RCDAmmo
-  description: A cartridge of raw matter compacted by bluespace technology. Used in rapid construction devices.
+  description: A cartridge of compressed construction material for rapid construction devices.
   components:
   - type: RCDAmmo
     charges: 16

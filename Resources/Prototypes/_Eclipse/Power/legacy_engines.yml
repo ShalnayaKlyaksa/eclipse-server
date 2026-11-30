@@ -1,0 +1,29 @@
+- type: industrialRecipe
+  id: AssembleTeslaGenerator
+  processor: Assembler
+  minimumTier: Industrial
+  requiredTechnology: EnergyTesla
+  requireDataDisk: true
+  time: 40
+  inputs:
+    SheetPlasteel: 16
+    IndustrialAdvancedBoard: 4
+    IndustrialCircuitCore: 4
+    IndustrialHeatConduitAssembly: 4
+  outputs:
+    TeslaGeneratorFlatpack: 1
+
+- type: industrialRecipe
+  id: AssembleSingularityGenerator
+  processor: Assembler
+  minimumTier: Perfect
+  requiredTechnology: EnergySingularity
+  requireDataDisk: true
+  time: 45
+  inputs:
+    SheetPlasteel: 20
+    IndustrialPerfectBoard: 3
+    IndustrialAdvancedProcessor: 4
+    IndustrialHeatConduitAssembly: 6
+  outputs:
+    SingularityGeneratorFlatpack: 1

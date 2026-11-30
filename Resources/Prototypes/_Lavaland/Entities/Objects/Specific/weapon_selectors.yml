@@ -1,7 +1,7 @@
 - type: entity
   id: UndeterminedWeaponShaftMiner
   name: shaft miner weapon selector
-  description: A small remote utilizing bluespace technology to drop in a weapon of your choosing.
+  description: A requisition device for claiming a mining weapon from the equipment locker.
   parent: [ BaseItem, BaseSetSelector, BaseSalvageContraband ]
   components:
   - type: Sprite
@@ -20,7 +20,7 @@
 # - type: entity
 #   id: UndeterminedWeaponSalvageSpecialist
 #   name: salvage specialist weapon selector
-#   description: A small remote utilizing bluespace technology to drop in a weapon of your choosing.
+#   description: A requisition device for claiming a salvage weapon from the equipment locker.
 #   parent: [ BaseItem, BaseSetSelector, BaseSalvageContraband ]
 #   components:
 #   - type: Sprite

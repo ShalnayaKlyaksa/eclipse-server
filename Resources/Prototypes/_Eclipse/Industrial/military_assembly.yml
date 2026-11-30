@@ -1,0 +1,454 @@
+- type: entity
+  parent: IndustrialAssembler
+  id: MilitaryIndustrialAssembler
+  name: military assembler
+  description: Assembles armaments from prefabricated components. Recipe controls require armory access.
+  components:
+  - type: IndustrialProcessor
+    processorType: MilitaryAssembler
+  - type: AccessReader
+    access: [["Armory"]]
+  - type: ApcPowerReceiver
+    powerLoad: 4200
+  - type: Sprite
+    color: "#D8AC99"
+
+- type: entity
+  parent: MilitaryIndustrialAssembler
+  id: PerfectMilitaryIndustrialAssembler
+  name: perfect military assembler
+  description: A military assembler that can handle the most advanced armament recipes. Recipe controls require armory access.
+  components:
+  - type: IndustrialProcessor
+    tier: Perfect
+
+- type: entity
+  parent: BaseIndustrialUpgradeModule
+  id: IndustrialUpgradeModuleMilitaryAssembler
+  name: military assembler module
+  components:
+  - type: IndustrialUpgradeModule
+    processorType: MilitaryAssembler
+    tier: Industrial
+    resultMachine: MilitaryIndustrialAssembler
+
+- type: entity
+  parent: BaseIndustrialUpgradeModule
+  id: IndustrialUpgradeModuleMilitaryAssemblerPerfect
+  name: perfect military assembler module
+  components:
+  - type: IndustrialUpgradeModule
+    processorType: MilitaryAssembler
+    tier: Perfect
+    resultMachine: PerfectMilitaryIndustrialAssembler
+
+- type: industrialFabricationRecipe
+  id: FabricateUpgradeModuleMilitaryAssembler
+  requiredTechnology: IndustrialSecurityEquipment
+  minimumWorkbenchTier: 2
+  result: IndustrialUpgradeModuleMilitaryAssembler
+  duration: 60
+  ingredients:
+    IndustrialUpgradeModuleAssemblerIndustrial: 1
+    IndustrialAdvancedBoard: 2
+    IndustrialReinforcedPanel: 2
+
+- type: industrialFabricationRecipe
+  id: FabricateUpgradeModuleMilitaryAssemblerPerfect
+  requiredTechnology: IndustrialPerfectEquipment
+  minimumWorkbenchTier: 2
+  result: IndustrialUpgradeModuleMilitaryAssemblerPerfect
+  duration: 75
+  ingredients:
+    IndustrialUpgradeModuleMilitaryAssembler: 1
+    IndustrialPerfectBoard: 2
+    IndustrialAlloyBlank: 4
+
+- type: entity
+  parent: BaseItem
+  id: IndustrialAmmunitionComponents
+  name: ammunition component kit
+  description: Prefabricated parts for the military assembler's ammunition recipes.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/stock_parts.rsi
+    state: micro_mani
+    color: "#D8AC99"
+  - type: Stack
+    stackType: IndustrialAmmunitionComponents
+    count: 1
+
+- type: stack
+  id: IndustrialAmmunitionComponents
+  parent: BaseMediumStack
+  name: stack-industrial-ammunition-components
+  icon:
+    sprite: /Textures/Objects/Misc/stock_parts.rsi
+    state: micro_mani
+  spawn: IndustrialAmmunitionComponents
+  maxCount: 20
+
+- type: entity
+  parent: BaseItem
+  id: IndustrialWeaponComponents
+  name: armament component kit
+  description: Prefabricated parts for the military assembler's weapon recipes.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/stock_parts.rsi
+    state: scan_module
+    color: "#D8AC99"
+  - type: Stack
+    stackType: IndustrialWeaponComponents
+    count: 1
+
+- type: stack
+  id: IndustrialWeaponComponents
+  parent: BaseMediumStack
+  name: stack-industrial-weapon-components
+  icon:
+    sprite: /Textures/Objects/Misc/stock_parts.rsi
+    state: scan_module
+  spawn: IndustrialWeaponComponents
+  maxCount: 10
+
+- type: industrialRecipe
+  id: IndustrialMakeAmmunitionComponents
+  processor: Assembler
+  requireSelection: true
+  time: 10
+  inputs:
+    IndustrialIronPlate: 2
+    IndustrialIronRod: 2
+    SheetCopper: 1
+  outputs:
+    IndustrialAmmunitionComponents: 4
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+
+- type: industrialRecipe
+  id: IndustrialMakeWeaponComponents
+  processor: Assembler
+  requireSelection: true
+  time: 16
+  inputs:
+    IndustrialMechanicalCore: 1
+    IndustrialCircuitCore: 1
+    IndustrialReinforcedPanel: 1
+  outputs:
+    IndustrialWeaponComponents: 1
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+
+- type: entity
+  parent: WeaponPistolMk58
+  id: WeaponPistolMk58Unloaded
+  suffix: Unloaded
+  components:
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: null
+        insertSound: /Audio/Weapons/Guns/MagIn/pistol_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/pistol_magout.ogg
+        priority: 2
+        whitelist:
+          tags: [MagazinePistol, MagazinePistolHighCapacity]
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        priority: 1
+        whitelist:
+          tags: [CartridgePistol]
+
+- type: entity
+  parent: WeaponSubMachineGunWt550
+  id: WeaponSubMachineGunWt550Unloaded
+  suffix: Unloaded
+  components:
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: null
+        insertSound: /Audio/Weapons/Guns/MagIn/smg_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/smg_magout.ogg
+        priority: 2
+        whitelist:
+          tags: [MagazinePistolSubMachineGunTopMounted]
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        priority: 1
+        whitelist:
+          tags: [CartridgePistol]
+
+- type: entity
+  parent: WeaponRifleLecter
+  id: WeaponRifleLecterUnloaded
+  suffix: Unloaded
+  components:
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: null
+        insertSound: /Audio/Weapons/Guns/MagIn/ltrifle_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/ltrifle_magout.ogg
+        priority: 2
+        whitelist:
+          tags: [MagazineRifle]
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: Chamber
+        priority: 1
+        whitelist:
+          tags: [CartridgeRifle]
+
+- type: entity
+  parent: WeaponShotgunEnforcer
+  id: WeaponShotgunEnforcerUnloaded
+  suffix: Unloaded
+  components:
+  - type: BallisticAmmoProvider
+    proto: null
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponPistolMk58
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 20
+  inputs:
+    IndustrialWeaponComponents: 1
+    ModularReceiver: 1
+    SheetSteel: 4
+  outputs:
+    WeaponPistolMk58Unloaded: 1
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponSubMachineGunWt550
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 28
+  inputs:
+    IndustrialWeaponComponents: 2
+    ModularReceiver: 1
+    SheetPlasteel: 4
+  outputs:
+    WeaponSubMachineGunWt550Unloaded: 1
+  minimumTier: Industrial
+  requiredTechnology: LethalAmmunition
+  requireDataDisk: true
+
+- type: industrialRecipe
+  id: IndustrialAssembleBoxShotgunPractice
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 10
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+  inputs:
+    IndustrialAmmunitionComponents: 2
+    SheetSteel: 1
+  outputs:
+    BoxShotgunPractice: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleMagazineBoxCaselessRifle
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 10
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+  inputs:
+    IndustrialAmmunitionComponents: 3
+    SheetSteel: 4
+  outputs:
+    MagazineBoxCaselessRifle: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleMagazineBoxCaselessRiflePractice
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 10
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+  inputs:
+    IndustrialAmmunitionComponents: 2
+    SheetSteel: 3
+  outputs:
+    MagazineBoxCaselessRiflePractice: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleMagazineBoxLightRiflePractice
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 10
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+  inputs:
+    IndustrialAmmunitionComponents: 2
+    SheetSteel: 3
+  outputs:
+    MagazineBoxLightRiflePractice: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleMagazineBoxMagnumPractice
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 10
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+  inputs:
+    IndustrialAmmunitionComponents: 2
+    SheetSteel: 1
+  outputs:
+    MagazineBoxMagnumPractice: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleMagazineBoxPistolPractice
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 10
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+  inputs:
+    IndustrialAmmunitionComponents: 2
+    SheetSteel: 3
+  outputs:
+    MagazineBoxPistolPractice: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleMagazineBoxRiflePractice
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 10
+  minimumTier: Industrial
+  requiredTechnology: IndustrialSecurityEquipment
+  requireDataDisk: true
+  inputs:
+    IndustrialAmmunitionComponents: 2
+    SheetSteel: 3
+  outputs:
+    MagazineBoxRiflePractice: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponDisablerPractice
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 18
+  minimumTier: Industrial
+  requiredTechnology: Security
+  requireDataDisk: true
+  inputs:
+    IndustrialWeaponComponents: 1
+    SheetSteel: 5
+    SheetGlass: 1
+    SheetPlastic: 2
+  outputs:
+    WeaponDisablerPractice: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponLaserCarbinePractice
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 18
+  minimumTier: Industrial
+  requiredTechnology: Security
+  requireDataDisk: true
+  inputs:
+    IndustrialWeaponComponents: 1
+    SheetSteel: 18
+    SheetGlass: 4
+    SheetPlastic: 3
+  outputs:
+    WeaponLaserCarbinePractice: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponDisabler
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 18
+  minimumTier: Industrial
+  requiredTechnology: RiotControl
+  requireDataDisk: true
+  inputs:
+    IndustrialWeaponComponents: 1
+    SheetSteel: 3
+    SheetGlass: 2
+    SheetPlastic: 2
+  outputs:
+    WeaponDisabler: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponDisablerSMG
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 18
+  minimumTier: Industrial
+  requiredTechnology: RiotControlAdvanced
+  requireDataDisk: true
+  inputs:
+    IndustrialWeaponComponents: 2
+    SheetSteel: 10
+    SheetGlass: 5
+    SheetPlastic: 5
+  outputs:
+    WeaponDisablerSMG: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponLaserSvalinn
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 18
+  minimumTier: Industrial
+  requiredTechnology: CombatLaserExperimental
+  requireDataDisk: true
+  inputs:
+    IndustrialWeaponComponents: 1
+    SheetSteel: 20
+    IngotGold: 5
+  outputs:
+    WeaponLaserSvalinn: 1
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponShotgunEnforcer
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 28
+  inputs:
+    IndustrialWeaponComponents: 2
+    ModularReceiver: 1
+    SheetPlasteel: 4
+  outputs:
+    WeaponShotgunEnforcerUnloaded: 1
+  minimumTier: Industrial
+  requiredTechnology: RiotControl
+  requireDataDisk: true
+
+- type: industrialRecipe
+  id: IndustrialAssembleWeaponRifleLecter
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 32
+  inputs:
+    IndustrialWeaponComponents: 3
+    ModularReceiver: 1
+    SheetPlasteel: 6
+  outputs:
+    WeaponRifleLecterUnloaded: 1
+  minimumTier: Industrial
+  requiredTechnology: LethalAmmunition
+  requireDataDisk: true

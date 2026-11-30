@@ -12,12 +12,12 @@ namespace Content.Client._Eclipse.AdvancedHealth;
 
 public static class AdvancedHealthHudData
 {
-    public static BodyPartUiState[] GetBodyParts(AdvancedHealthComponent health)
+    public static BodyPartUiState[] GetBodyParts(AdvancedHealthComponent health, bool postmortem = false)
     {
         return health.BodyParts.Values
             .Where(part => health.BodyPartHitWeights.GetValueOrDefault(part.Slot, 1f) > 0)
             .OrderBy(part => part.Slot)
-            .Select(part => part.ToUiState(health.HasBlood ? health.GetBloodLossRate(part) : 0f))
+            .Select(part => part.ToUiState(health.HasBlood ? health.GetBloodLossRate(part, postmortem) : 0f))
             .ToArray();
     }
 

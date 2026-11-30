@@ -95,14 +95,13 @@ guide-entry-criminal-records = Criminal Records
 guide-entry-command = Command
 guide-entry-service = Service
 
-guide-entry-newplayer = New? Start here!
+guide-entry-newplayer = First Shift
 guide-entry-charactercreation = Creating Characters
 guide-entry-species = Species
-guide-entry-yourfirstcharacter = Your First Character
 guide-entry-controls = Controls
 guide-entry-radio = Radio and Speech
 
-guide-entry-references = Tables & References
+guide-entry-references = Recipes & References
 guide-entry-chemicals = Chemicals
 guide-entry-drinks = Drinks
 guide-entry-foodrecipes = Food Recipes
@@ -136,15 +135,14 @@ guide-entry-secret-recipes = Secret
 guide-entry-lawsets = Silicon Lawsets
 
 guide-entry-antagonists = Antagonists
-guide-entry-nuclear-operatives = Nuclear Operatives
-guide-entry-traitors = Traitors
+guide-entry-ash-legion = Ash Legion
+guide-entry-traitors = Legion agents
 guide-entry-zombies = Zombies
 guide-entry-revolutionaries = Revolutionaries
-guide-entry-minor-antagonists = Minor Antagonists
+guide-entry-minor-antagonists = Rare roles
 guide-entry-space-ninja = Space Ninja
 guide-entry-thieves = Thieves
 guide-entry-wizard = Wizard
-guide-entry-xenoborgs = Xenoborgs
 
 guide-entry-rules = Server Rules
 guide-entry-rules-core-only = Core Only Ruleset

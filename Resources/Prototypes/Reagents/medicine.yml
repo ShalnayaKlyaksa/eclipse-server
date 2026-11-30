@@ -726,6 +726,7 @@
           factor: 6
         - !type:ModifyBloodLevel
           amount: 6
+          advancedVolumePerUnit: 1
 
 - type: reagent
   id: Siderlac

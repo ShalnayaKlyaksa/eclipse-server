@@ -1,16 +1,13 @@
-﻿<Document>
-  # Valves
-  Valves are a quick way to halt or permit gas flow through a [textlink="pipenet" link="PipeNetworks"].
-  <Box>
-    <GuideEntityEmbed Entity="GasValve"/>
-    <GuideEntityEmbed Entity="SignalControlledValve"/>
-    <GuideEntityEmbed Entity="PressureControlledValve"/>
-    <GuideEntityEmbed Entity="GasPassiveGate"/>
-    <GuideEntityEmbed Entity="GasPressureRegulator"/>
-  </Box>
-  All valves do not require [textlink="power" link="Power"] to operate.
+<Document>
+# Газовые клапаны
 
-  Valves may look simple, but they can enable a wide variety of complex pipe systems, including:
-  - Signal valves responding to air alarm or logic gate outputs
-  - Pneumatic valves controlling variable venting of waste gasses from a burn chamber
+Клапаны пропускают или останавливают газовый поток. Они работают без отдельного электропитания.
+
+- [textlink="Ручной клапан" link="ManualValve"] изолирует участок или вручную открывает обход.
+- [textlink="Сигнальный клапан" link="SignalValve"] подключается к кнопке, сигнализации или контроллеру.
+- [textlink="Пневматический клапан" link="PneumaticValve"] меняет состояние по давлению управляющей линии.
+- [textlink="Пассивный затвор" link="PassiveGate"] пропускает газ в одну сторону.
+- [textlink="Впускной регулятор давления" link="PressureRegulator"] отводит газ при превышении уставки на входе.
+
+Сверяйте стороны устройства при осмотре. Для принудительной подачи используйте [textlink="насос" link="Pumps"].
 </Document>

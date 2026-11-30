@@ -8,6 +8,8 @@ using Content.Client._Eclipse.AdvancedHealth;
 using Content.Shared.Input;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared._Eclipse.AdvancedHealth;
+using Content.Shared.Bed.Sleep;
+using Content.Shared.Buckle;
 using Content.Shared.Damage.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Mobs;
@@ -15,6 +17,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
+using Content.Shared.Standing;
 using Robust.Client.UserInterface;
 using Robust.Client.Player;
 using Robust.Shared.Input;
@@ -172,6 +175,40 @@ public sealed partial class AdvancedExertionTests : GameTest
             Assert.That(exertion.ReserveCapacity, Is.EqualTo(100));
             system.Advance((uid, exertion), 10, true, false);
             Assert.That(exertion.SleepDebt, Is.LessThan(0.1), "A short sprint is not equivalent to a sleepless night.");
+        });
+    }
+
+    [Test]
+    public async Task ReserveRecoversFasterLyingDownOnABedAndWhileSleeping()
+    {
+        var uid = await SpawnHuman();
+        await Server.WaitAssertion(() =>
+        {
+            var system = SEntMan.System<SharedAdvancedExertionSystem>();
+            var standing = SEntMan.System<StandingStateSystem>();
+            var exertion = SEntMan.GetComponent<AdvancedExertionComponent>(uid);
+            var bed = SEntMan.SpawnEntity("Bed", SEntMan.GetComponent<TransformComponent>(uid).Coordinates);
+
+            var standingRecovery = Recover();
+            Assert.That(standingRecovery, Is.Positive);
+            Assert.That(standing.Down(uid, playSound: false), Is.True);
+            Assert.That(Recover(), Is.EqualTo(standingRecovery * 1.5f).Within(0.01f));
+
+            Assert.That(standing.Stand(uid), Is.True);
+            Assert.That(SEntMan.System<SharedBuckleSystem>().TryBuckle(uid, uid, bed), Is.True);
+            Assert.That(Recover(), Is.EqualTo(standingRecovery * 2f).Within(0.01f));
+
+            Assert.That(SEntMan.System<SleepingSystem>().TrySleeping(uid), Is.True);
+            Assert.That(Recover(), Is.EqualTo(standingRecovery * 3f).Within(0.01f));
+
+            float Recover()
+            {
+                const float initialReserve = 20f;
+                exertion.Reserve = initialReserve;
+                exertion.SleepDebt = 0f;
+                system.Advance((uid, exertion), 1f, running: false, sleeping: SEntMan.HasComponent<SleepingComponent>(uid));
+                return exertion.Reserve - initialReserve;
+            }
         });
     }
 

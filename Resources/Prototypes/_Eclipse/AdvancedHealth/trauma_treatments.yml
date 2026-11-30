@@ -4,6 +4,12 @@
   name: chest wall graft kit
   description: Single-use graft for surgical treatment of a deep burn that destroyed the chest wall.
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: chest-burn-graft
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: chest-burn-graft
   - type: AdvancedTreatment
     treatment: ChestBurnGraft
     delay: 10
@@ -15,6 +21,12 @@
   name: sterile wound irrigation kit
   description: Cleans wounds and prepares a surgical site. Does not cure an established infection.
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: wound-irrigation
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: wound-irrigation
   - type: AdvancedTreatment
     treatment: WoundCleaning
     delay: 5
@@ -25,6 +37,12 @@
   name: regional anesthetic kit
   description: Provides temporary regional pain control without putting the patient to sleep.
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: regional-anesthetic
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: regional-anesthetic
   - type: AdvancedTreatment
     treatment: LocalAnesthesia
     delay: 4
@@ -35,16 +53,29 @@
   name: bone fixation kit
   description: Stabilises a fracture through an open surgical access. The bone still needs time to heal.
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: bone-fixation
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: bone-fixation
   - type: AdvancedTreatment
     treatment: BoneFixation
     delay: 12
 
 - type: entity
-  parent: AdvancedSutureKit
+  parent: BaseItem
   id: AdvancedSurgicalClosureKit
   name: surgical closure kit
   description: Closes a prepared surgical access after bleeding and unstable fractures have been treated.
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: surgical-closure
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: surgical-closure
+    size: Small
   - type: AdvancedTreatment
     treatment: SurgicalClosure
     delay: 8
@@ -55,6 +86,13 @@
   name: trauma shears
   description: Releases an applied tourniquet. Uncontrolled bleeding can resume immediately.
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: trauma-shears
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: trauma-shears
+    storedRotation: 0
   - type: AdvancedTreatment
     treatment: TourniquetRemoval
     delay: 2

@@ -12,21 +12,32 @@ public abstract partial class SharedStackSystem
     // This means that when spawning a stack it should not be given directly to the player, but have some intermediary.
 
     /// <summary>
-    /// Gets or spawns an entity with a stack count of 1.
-    /// Useful when you don't know if something is a stack, and want to make sure you just have a single entity.
+    /// Offers one item to an operation, consuming it from a stack only if the operation succeeds.
     /// </summary>
-    /// <param name="stackEnt">An entity to pop one count off the stack.</param>
-    /// <returns>An entity with a stack count of 1, or a non-stack.</returns>
     [PublicAPI]
-    public EntityUid GetOne(Entity<StackComponent?> stackEnt)
+    public bool TryUseOne(Entity<StackComponent?> stackEnt, Func<EntityUid, bool> use)
     {
-        if (!Resolve(stackEnt.Owner, ref stackEnt.Comp, logMissing: false) // If it's not a stack, you already have the one
-            || stackEnt.Comp.Count == 1) // If it's at one, just use this
-            return stackEnt.Owner;
+        if (!Resolve(stackEnt.Owner, ref stackEnt.Comp, logMissing: false))
+            return use(stackEnt.Owner);
+
+        if (!stackEnt.Comp.Unlimited && stackEnt.Comp.Count <= 1)
+            return stackEnt.Comp.Count == 1 && use(stackEnt.Owner);
+
+        var stackId = _prototype.Index(stackEnt.Comp.StackTypeId);
+        var single = PredictedSpawnNextToOrDrop(stackId.Spawn, stackEnt.Owner);
+        var singleStack = Comp<StackComponent>(single);
+        singleStack.Unlimited = false;
+        SetCount((single, singleStack), 1);
+        Dirty(single, singleStack);
+
+        if (!use(single))
+        {
+            PredictedDel(single);
+            return false;
+        }
 
         ReduceCount(stackEnt, 1);
-        var stackId = _prototype.Index(stackEnt.Comp.StackTypeId);
-        return PredictedSpawnNextToOrDrop(stackId.Spawn, stackEnt.Owner);
+        return true;
     }
 
     #endregion

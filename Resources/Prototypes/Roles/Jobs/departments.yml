@@ -45,7 +45,6 @@
   - ERTMedical
   - ERTSecurity
   - ERTEngineer
-  - DeathSquad
   editorHidden: true
   weight: 120
 
@@ -71,7 +70,6 @@
   - ERTMedical
   - ERTSecurity
   - ERTEngineer
-  - DeathSquad
   primary: false
   weight: 100
 

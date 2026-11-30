@@ -490,6 +490,7 @@ namespace Content.Server.Atmos.EntitySystems
                 _deltaPressureInvalidEntityQueue.Clear();
             }
 
+            var timeCheck1 = 0;
             while (atmosphere.DeltaPressureCursor < count)
             {
                 var remaining = count - atmosphere.DeltaPressureCursor;
@@ -503,8 +504,10 @@ namespace Content.Server.Atmos.EntitySystems
 
                 atmosphere.DeltaPressureCursor += toProcess;
 
-                // Each submission already processes up to a thousand entities. Check the deadline
-                // after every submission rather than after another LagCheckIterations submissions.
+                if (timeCheck1++ < LagCheckIterations)
+                    continue;
+
+                timeCheck1 = 0;
                 if (_simulationStopwatch.Elapsed.TotalMilliseconds >= AtmosMaxProcessTime)
                     return false;
             }

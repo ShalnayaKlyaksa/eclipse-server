@@ -20,6 +20,12 @@
   parent: BaseToolSurgery
   description: A surgical tool used to cauterize open wounds.
   components:
+  - type: SurgicalInstrument
+  - type: AdvancedTreatment
+    treatment: Hemostatic
+    effectiveness: 0.35
+    delay: 4
+    reusable: true
   - type: Sprite
     sprite: Objects/Specific/Medical/Surgery/cautery.rsi
     state: cautery
@@ -39,8 +45,13 @@
   name: drill
   id: Drill
   parent: BaseToolSurgery
-  description: A surgical drill for making holes into hard material.
+  description: A surgical drill used to stabilize fractures through an open surgical site.
   components:
+  - type: SurgicalInstrument
+  - type: AdvancedTreatment
+    treatment: BoneFixation
+    delay: 12
+    reusable: true
   - type: Sprite
     sprite: Objects/Specific/Medical/Surgery/drill.rsi
     state: drill
@@ -77,14 +88,11 @@
     qualities:
     - Slicing
     speedModifier: 0.66 # pretend the sixes go on forever :)
-  - type: Utensil
-    types:
-      - Knife
   - type: Sprite
-    sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
+    sprite: _Eclipse/Objects/Medical/Surgery/scalpel.rsi
     state: scalpel
   - type: Item
-    sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
+    sprite: _Eclipse/Objects/Medical/Surgery/scalpel.rsi
     storedRotation: 90
   - type: MeleeWeapon
     wideAnimationRotation: 90
@@ -105,8 +113,10 @@
   - type: SurgicalInstrument
     sterile: false
   - type: Sprite
+    sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
     state: shiv
   - type: Item
+    sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
     heldPrefix: shiv
   - type: Fixtures
     fixtures:
@@ -127,8 +137,10 @@
   description: Made of more expensive materials, sharper and generally more reliable.
   components:
   - type: Sprite
+    sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
     state: advanced
   - type: Item
+    sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
     heldPrefix: advanced
   - type: MeleeWeapon
     damage:
@@ -142,8 +154,10 @@
   description: A scalpel which uses a directed laser to slice instead of a blade, for more precise surgery while also cauterizing as it cuts.
   components:
   - type: Sprite
+    sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
     state: laser
   - type: Item
+    sprite: Objects/Specific/Medical/Surgery/scalpel.rsi
     heldPrefix: laser
 
 # Scissors
@@ -154,6 +168,11 @@
   parent: BaseToolSurgery
   description: A surgical tool used to hold open incisions.
   components:
+  - type: SurgicalInstrument
+  - type: AdvancedTreatment
+    treatment: SurgicalRetraction
+    delay: 4
+    reusable: true
   - type: Sprite
     sprite: Objects/Specific/Medical/Surgery/scissors.rsi
     state: retractor
@@ -173,9 +192,10 @@
     delay: 10
     reusable: true
   - type: Sprite
+    sprite: _Eclipse/Objects/Medical/Surgery/hemostat.rsi
     state: hemostat
   - type: Item
-    heldPrefix: hemostat
+    sprite: _Eclipse/Objects/Medical/Surgery/hemostat.rsi
     storedRotation: 90
 
   # - type: entity
@@ -193,9 +213,6 @@
   description: For cutting wood and other objects to pieces. Or sawing bones, in case of emergency.
   components:
   - type: Sharp
-  - type: Utensil
-    types:
-      - Knife
   - type: Sprite
     sprite: Objects/Specific/Medical/Surgery/saw.rsi
     state: saw
@@ -234,6 +251,11 @@
   parent: Saw
   description: For heavy duty cutting.
   components:
+  - type: SurgicalInstrument
+  - type: AdvancedTreatment
+    treatment: SurgicalAccess
+    delay: 10
+    reusable: true
   - type: Sprite
     state: electric
   - type: Item

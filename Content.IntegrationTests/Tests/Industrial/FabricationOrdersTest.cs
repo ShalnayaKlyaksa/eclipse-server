@@ -6,6 +6,7 @@ using Content.Client._Eclipse.Industrial.Orders;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.Industrial.Orders;
 using Content.Server.Power.Components;
+using Content.Shared._Eclipse.Industrial;
 using Content.Shared._Eclipse.Industrial.Orders;
 using Content.Shared._Eclipse.Industrial.Prototypes;
 using Content.Shared.Access.Components;
@@ -36,6 +37,36 @@ public sealed class FabricationOrdersTest : GameTest
     {
         try { await Server.WaitAssertion(action); }
         catch (Exception error) { TestContext.Error.WriteLine(error); Assert.Fail(error.ToString()); }
+    }
+
+    [Test]
+    public async Task RetiredProductsRejectNewRequestsAndPreserveTheStationLedger()
+    {
+        var map = await Pair.CreateTestMap();
+        await Check(() =>
+        {
+            var station = SEntMan.SpawnEntity(null, map.GridCoords);
+            SEntMan.EnsureComponent<StationMemberComponent>(map.Grid.Owner).Station = station;
+            var medical = Terminal(map.GridCoords, "Medical");
+            var doctor = Actor(map.GridCoords, "Medical");
+            var system = SEntMan.System<FabricationOrderSystem>();
+            var ledger = SEntMan.EnsureComponent<StationFabricationOrdersComponent>(station);
+            ledger.Orders.Add(new FabricationOrderRecord
+            {
+                Id = ledger.NextId++,
+                Department = FabricationDepartment.Medical,
+                Product = "OrderWrench",
+                Quantity = 1,
+            });
+
+            var state = system.GetState(medical, SEntMan.GetComponent<FabricationOrderConsoleComponent>(medical));
+            Assert.That(state.Products.Select(product => product.Id), Does.Not.Contain("OrderWrench"));
+            Assert.That(system.Submit(medical, doctor, "OrderWrench", 1, "For the ward", false), Is.False);
+            Assert.That(state.Orders.Single().Product, Is.EqualTo("Wrench"));
+            Assert.That(system.Act(medical, doctor, state.Orders[0].Id, 0, FabricationOrderAction.Cancel, 1, ""), Is.True);
+            Assert.That(ledger.Orders.Single().Status, Is.EqualTo(FabricationOrderStatus.Cancelled));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
     }
 
     [Test]
@@ -116,9 +147,17 @@ public sealed class FabricationOrdersTest : GameTest
         {
             var outputs = SProtoMan.EnumeratePrototypes<IndustrialRecipePrototype>().SelectMany(r => r.Outputs.Keys)
                 .Concat(SProtoMan.EnumeratePrototypes<IndustrialFabricationRecipePrototype>().Select(r => r.Result.Id)).ToHashSet();
-            var products = SProtoMan.EnumeratePrototypes<FabricationOrderProductPrototype>().ToArray();
-            Assert.That(products.Length, Is.GreaterThanOrEqualTo(50));
-            foreach (var product in products) Assert.That(outputs, Does.Contain(product.Product.Id), product.ID);
+            var products = SProtoMan.EnumeratePrototypes<FabricationOrderProductPrototype>().Where(p => p.Requestable).ToArray();
+            var militaryOutputs = SProtoMan.EnumeratePrototypes<IndustrialRecipePrototype>()
+                .Where(recipe => recipe.Processor == IndustrialProcessorType.MilitaryAssembler)
+                .SelectMany(recipe => recipe.Outputs.Keys).ToHashSet();
+            Assert.That(products, Is.Not.Empty);
+            Assert.That(products.Select(product => product.Product.Id), Is.Unique);
+            foreach (var product in products)
+            {
+                Assert.That(outputs, Does.Contain(product.Product.Id), product.ID);
+                Assert.That(militaryOutputs, Does.Not.Contain(product.Product.Id), product.ID);
+            }
             foreach (var kind in new[] { "Dispatcher", "Medical", "Science", "Security", "Cargo", "Service", "Command" })
                 Assert.That(SProtoMan.EnumeratePrototypes<IndustrialFabricationRecipePrototype>()
                     .Any(r => r.Result.Id == "Fabrication" + kind + "Circuitboard" && r.RequiredTechnology == null), Is.True,

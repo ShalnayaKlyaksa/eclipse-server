@@ -190,6 +190,7 @@
   parentB: galaxythistle
   result: energyFlower
   chance: 0.2
+  trellisChance: 0.2
 - type: plantHybrid
   id: GardenBombomato
   parentA: tomato
@@ -202,6 +203,7 @@
   parentB: bloodTomato
   result: demonicWatermelon
   chance: 0.12
+  trellisChance: 0.12
 - type: plantHybrid
   id: GardenBloodTomato
   parentA: tomato
@@ -232,6 +234,7 @@
   parentB: gardenMint
   result: nectarBerry
   chance: 0.25
+  trellisChance: 0.25
 - type: entity
   parent: FoodProduceBase
   id: FoodGardenMint
@@ -420,7 +423,7 @@
   id: CocktailGarnish
 
 - type: entity
-  parent: hydroponicsSoil
+  parent: BasePlantBed
   id: GardenIrrigatedSoil
   name: irrigated garden bed
   description: A soil bed that shares moisture with other irrigated beds placed side by side.
@@ -428,8 +431,11 @@
   - type: Sprite
     sprite: _Eclipse/Structures/Botany/irrigated_bed.rsi
     state: bed
+  - type: PlantHolderVisuals
+    bedSpritePrefix: irrigated
   - type: IrrigatedSoil
   - type: PlantHolder
+    drawWarnings: true
     waterLevel: 0
 
 - type: entity

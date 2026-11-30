@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "Made by Xaoser for Eclipse",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "antibiotic"
+    },
+    {
+      "name": "antifungal"
+    },
+    {
+      "name": "antiviral"
+    },
+    {
+      "name": "opioid"
+    },
+    {
+      "name": "sedative"
+    },
+    {
+      "name": "bronchodilator"
+    },
+    {
+      "name": "antihistamine"
+    },
+    {
+      "name": "anticonvulsant"
+    },
+    {
+      "name": "anti-inflammatory"
+    },
+    {
+      "name": "insulin"
+    },
+    {
+      "name": "glucose"
+    },
+    {
+      "name": "naloxone"
+    },
+    {
+      "name": "fill-1"
+    },
+    {
+      "name": "fill-2"
+    },
+    {
+      "name": "fill-3"
+    },
+    {
+      "name": "fill-4"
+    },
+    {
+      "name": "fill-5"
+    },
+    {
+      "name": "fill-6"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    }
+  ]
+}

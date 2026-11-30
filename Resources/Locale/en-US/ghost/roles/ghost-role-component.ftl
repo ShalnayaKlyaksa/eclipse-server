@@ -165,7 +165,7 @@ ghost-role-information-cerberus-name = Cerberus, Evil Familiar
 ghost-role-information-cerberus-description = Obey your master. Spread chaos.
 
 ghost-role-information-ert-leader-name = ERT Leader
-ghost-role-information-ert-leader-description = Lead a team of specialists to resolve the station's issues.
+ghost-role-information-ert-leader-description = Lead an Imperial Response Corps team and help the station through an emergency. The team may stay on the station once its mission is complete.
 
 ghost-role-information-ert-chaplain-name = ERT Chaplain
 ghost-role-information-ert-chaplain-description = Assist with mourning to resolve the station's crew moral issues.
@@ -200,9 +200,6 @@ ghost-role-information-behonker-description = You are an antagonist, bring death
 ghost-role-information-hellspawn-name = Hellspawn
 ghost-role-information-hellspawn-description = Bring death to those who do not follow the great god Nar'Sie.
 
-ghost-role-information-Death-Squad-name = Death Squad Operative
-ghost-role-information-Death-Squad-description = One of VISH's top internal affairs agents. Await orders from Eidos or an official.
-ghost-role-information-Death-Squad-rules = You are required to obey orders given by your superior, you are effectively their [color={role-type-familiar-color}][bold]{role-type-familiar-name}[/bold][/color].
 
 ghost-role-information-LegionCat-name = LegionCat
 ghost-role-information-LegionCat-description = You're the faithful trained pet of nuclear operatives with a microbomb. Serve your master to the death!

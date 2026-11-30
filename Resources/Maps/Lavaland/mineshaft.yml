@@ -678,7 +678,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -3.575366,0.62506294
       parent: 1
-- proto: OreBagOfHolding
+- proto: OreBag
   entities:
   - uid: 733
     components:

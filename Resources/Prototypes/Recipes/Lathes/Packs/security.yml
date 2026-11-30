@@ -11,22 +11,10 @@
   - TargetLegion
   - Zipties
 
-# Practice ammo/mags and practice weapons
+# Range equipment
 - type: latheRecipePack
   id: SecurityPracticeStatic
   recipes:
-  - BoxShotgunPractice
-  - MagazineBoxLightRiflePractice
-  - MagazineBoxMagnumPractice
-  - MagazineBoxPistolPractice
-  - MagazineBoxRiflePractice
-  - WeaponDisablerPractice
-  - WeaponLaserCarbinePractice
-  - MagazineLightRiflePractice
-  - MagazineRiflePractice
-  - MagazinePistolPractice
-  - SpeedLoaderMagnumPractice
-  - MagazinePistolSubMachineGunPractice
   - WeaponFlareGunSecurity
 
 # Shared between secfab and emagged autolathe
@@ -73,6 +61,4 @@
 
 - type: latheRecipePack
   id: SecurityDisablers
-  recipes:
-  - WeaponDisabler
-  - WeaponDisablerSMG
+  recipes: []

@@ -1,0 +1,56 @@
+cmd-imperialdispatch-desc = Deploy an imperial detachment near the selected station.
+cmd-imperialdispatch-help = imperialdispatch <IKR|IPK|Helios|Avalon|Netos|ZeroShift> [network UID of the station, grid, or an entity on the station]
+cmd-imperialdispatch-no-station = Could not resolve the station. Specify its network UID.
+cmd-imperialdispatch-failed = The shuttle could not be deployed near the station.
+cmd-imperialdispatch-done = Deployed { $unit }. Shuttle network UID is { $shuttle }.
+
+job-name-zero-shift = Zero Shift operative
+job-description-zero-shift = Carry out the Zero Shift protocol.
+chat-radio-zero-shift = Zero Shift
+
+imperial-response-juggernaut = Zero Shift Juggernaut
+imperial-response-juggernaut-desc = Board the station, reach the proto core console and insert the Zero Shift key from your backpack. Raven provides reconnaissance and fire support.
+imperial-response-raven = Zero Shift Raven
+imperial-response-raven-desc = Stay aboard the shuttle. Pilot, enter the camera view at the Zero Potential console, and report what you see to Juggernaut. Use the camera actions to bolt doors and aim the shuttle battery.
+imperial-response-zero-rules = Destroy the station and eliminate everyone aboard. Your sole ally is the other Zero Shift operative. Use the default headset channel for private communications.
+imperial-response-console-auth = This console recognizes only the Raven operator.
+imperial-response-console-no-camera = No active cameras on the target station are responding.
+imperial-response-console-range = Target outside battery range. Move the shuttle closer.
+imperial-response-console-no-gun = The shuttle battery is disconnected or destroyed.
+
+imperial-response-ikr-leader = Imperial Response commander
+imperial-response-ikr-security = Imperial Response officer
+imperial-response-ikr-medic = Imperial Response medic
+imperial-response-ikr-announcement = The Imperial Response Corps has arrived to assist the station. Command should establish contact with the detachment commander.
+imperial-response-limit = Imperial Limit operative
+imperial-response-limit-leader = Imperial Limit commander
+imperial-response-limit-desc = The Imperial Limit Contingent deploys once station and Imperial Response resources are insufficient.
+imperial-response-limit-rules = Contact station command, suppress the threat, and return to the shuttle for departure.
+imperial-response-limit-announcement = The Imperial Limit Contingent has arrived to suppress the threat. Clear the way for its operatives.
+imperial-response-helios = Helios assault trooper
+imperial-response-helios-leader = Helios commander
+imperial-response-helios-desc = Helios conducts military operations against the most severe threats. You have heavy armor, pulse weapons, and an energy shield.
+imperial-response-helios-rules = Maintain formation, cover one another, and follow operational orders. Hold the retreat route if Avalon is on site.
+imperial-response-helios-announcement = Imperial Military Contingent Helios has begun an operation in the station sector. Follow military command's instructions.
+imperial-response-avalon = Avalon escort
+imperial-response-avalon-leader = Avalon commander
+imperial-response-avalon-desc = Avalon extracts high-value personnel from combat zones, including imperial representatives.
+imperial-response-avalon-rules = Locate the assigned person, provide cover and breathing gas, and escort them to the shuttle. Verify their condition before departure.
+imperial-response-avalon-announcement = Imperial Military Contingent Avalon has arrived to evacuate high-value personnel. Prepare a secure route to the landing point.
+imperial-response-netos = Netos operative
+imperial-response-netos-desc = Netos arrives covertly. Your phase cloak conceals you for up to twelve seconds on a charge.
+imperial-response-netos-rules = Locate and extract the station's destruction key. Clear obstacles covertly and conduct sabotage as ordered. Coordinate with Helios or Avalon if either is on site.
+
+imperial-response-unit-zero_shift = Zero Shift
+chat-radio-imperial-operations = Imperial operations
+imperial-response-unit-ikr = Imperial Response Corps
+chat-radio-imperial-ikr = Imperial Response Corps
+imperial-response-unit-ipk = Imperial Limit Contingent
+chat-radio-imperial-ipk = Imperial Limit Contingent
+imperial-response-unit-helios = Helios
+chat-radio-imperial-helios = Helios
+imperial-response-unit-avalon = Avalon
+chat-radio-imperial-avalon = Avalon
+imperial-response-unit-netos = Netos
+chat-radio-imperial-netos = Netos
+imperial-response-deploy-verb = Deploy { $unit }

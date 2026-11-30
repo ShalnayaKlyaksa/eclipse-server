@@ -4,6 +4,7 @@
   antagonist: true
   setPreference: true
   objective: roles-antag-ash-legion-objective
+  guides: [ AshLegion ]
   requirements:
   - !type:OverallPlaytimeRequirement
     time: 5h
@@ -14,6 +15,7 @@
   antagonist: true
   setPreference: true
   objective: roles-antag-ash-legion-objective
+  guides: [ AshLegion ]
   requirements:
   - !type:OverallPlaytimeRequirement
     time: 5h
@@ -24,6 +26,7 @@
   antagonist: true
   setPreference: true
   objective: roles-antag-ash-legion-objective
+  guides: [ AshLegion ]
   requirements:
   - !type:OverallPlaytimeRequirement
     time: 5h

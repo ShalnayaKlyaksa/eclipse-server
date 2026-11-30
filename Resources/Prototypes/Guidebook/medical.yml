@@ -2,40 +2,90 @@
   id: Medical
   name: guide-entry-medical
   text: "/ServerInfo/Guidebook/Medical/Medical.xml"
+  openArticleFromCatalog: true
   children:
-  - EclipseClinicalMedicine
-  - EclipseBloodMedicine
-  - EclipseTraumaCare
-  - EclipseSurgicalDiagnostics
+  - EclipseMedicalHandbook
   - MedicalDoctor
   - Chemist
-  - Cloning
-  - Cryogenics
+
+- type: guideEntry
+  id: EclipseMedicalHandbook
+  name: guide-entry-eclipse-handbook
+  text: "/ServerInfo/Guidebook/Medical/Handbook/Index.xml"
+  openArticleFromCatalog: true
+  children:
+  - EclipseHandbookEmergency
+  - EclipseHandbookLaboratory
+  - EclipseHandbookDiseases
+  - EclipseHandbookSurgery
+  - EclipseHandbookPharmacy
+
+- type: guideEntry
+  id: EclipseHandbookEmergency
+  name: guide-entry-eclipse-handbook-emergency
+  text: "/ServerInfo/Guidebook/Medical/Handbook/Emergency.xml"
+  openArticleFromCatalog: true
+  children:
+  - EclipseTraumaCare
+  - EclipseBloodMedicine
+
+- type: guideEntry
+  id: EclipseHandbookSurgery
+  name: guide-entry-eclipse-handbook-surgery
+  text: "/ServerInfo/Guidebook/Medical/Handbook/Surgery.xml"
+  openArticleFromCatalog: true
+  children:
+  - EclipseSurgicalDiagnostics
+
+- type: guideEntry
+  id: EclipseHandbookLaboratory
+  name: guide-entry-eclipse-handbook-laboratory
+  text: "/ServerInfo/Guidebook/Medical/Handbook/Laboratory.xml"
+
+- type: guideEntry
+  id: EclipseHandbookDiseases
+  name: guide-entry-eclipse-handbook-diseases
+  text: "/ServerInfo/Guidebook/Medical/Handbook/Diseases.xml"
+  openArticleFromCatalog: true
+  children:
+  - EclipseClinicalMedicine
+
+- type: guideEntry
+  id: EclipseHandbookPharmacy
+  name: guide-entry-medical-medications
+  text: "/ServerInfo/Guidebook/Medical/Handbook/Pharmacy.xml"
+  openArticleFromCatalog: true
+  children:
+  - EclipseClinicalRecipes
 
 - type: guideEntry
   id: EclipseSurgicalDiagnostics
-  name: guide-entry-eclipse-surgical-diagnostics
+  name: guide-entry-medical-surgical-tools
   text: "/ServerInfo/Guidebook/Medical/EclipseSurgicalDiagnostics.xml"
 
 - type: guideEntry
   id: EclipseTraumaCare
-  name: guide-entry-eclipse-trauma
+  name: guide-entry-medical-severe-trauma
   text: "/ServerInfo/Guidebook/Medical/EclipseTraumaCare.xml"
 
 - type: guideEntry
   id: EclipseClinicalMedicine
-  name: guide-entry-eclipse-clinical
+  name: guide-entry-medical-differential
   text: "/ServerInfo/Guidebook/Medical/EclipseClinicalMedicine.xml"
 
 - type: guideEntry
   id: EclipseBloodMedicine
-  name: guide-entry-eclipse-blood
+  name: guide-entry-medical-transfusion
   text: "/ServerInfo/Guidebook/Medical/EclipseBloodMedicine.xml"
 
 - type: guideEntry
   id: MedicalDoctor
-  name: guide-entry-medicaldoctor
+  name: guide-entry-medical-admission
   text: "/ServerInfo/Guidebook/Medical/MedicalDoctor.xml"
+  openArticleFromCatalog: true
+  children:
+  - Cryogenics
+  - Cloning
 
 - type: guideEntry
   id: Cloning
@@ -51,12 +101,9 @@
   id: Chemist
   name: guide-entry-chemist
   text: "/ServerInfo/Guidebook/Medical/Chemist.xml"
+  openArticleFromCatalog: true
   children:
   - EclipseMedicalChemistry
-  - EclipseClinicalRecipes
-  # - Medicine
-  # Duplicate guide entries are currently not supported
-  # TODO GUIDEBOOK Maybe allow duplicate entries?
   - Botanicals
   - AdvancedBrute
 
@@ -73,11 +120,11 @@
 
 - type: guideEntry
   id: Botanicals
-  name: guide-entry-botanicals
+  name: guide-entry-medical-botanical-reagents
   text: "/ServerInfo/Guidebook/Medical/Botanicals.xml"
   filterEnabled: True
 
 - type: guideEntry
   id: AdvancedBrute
-  name: guide-entry-brute
+  name: guide-entry-medical-trauma-medications
   text: "/ServerInfo/Guidebook/Medical/AdvancedBrute.xml"

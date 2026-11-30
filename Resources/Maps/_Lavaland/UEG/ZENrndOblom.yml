@@ -1386,7 +1386,7 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 10.092518,10.510992
       parent: 1
-- proto: BluespaceBeaker
+- proto: LargeBeaker
   entities:
   - uid: 23
     components:

@@ -1,0 +1,56 @@
+- type: entity
+  parent: BaseItem
+  id: AdvancedSanitationMeter
+  name: handheld cleanliness meter
+  description: Use in hand to measure the local cleanliness and cleanroom class.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/sanitation_meter.rsi
+    state: icon
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/sanitation_meter.rsi
+    size: Small
+  - type: MedicalSanitationReader
+
+- type: entity
+  parent: BaseMachinePowered
+  id: AdvancedSanitationMonitor
+  name: room cleanliness monitor
+  description: Measures the cleanliness and cleanroom class while anchored and powered.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/sanitation_monitor.rsi
+    layers:
+    - state: base
+    - state: unclassified
+      visible: false
+      shader: unshaded
+      map: ["screen"]
+  - type: Icon
+    sprite: _Eclipse/Objects/Medical/sanitation_monitor.rsi
+    state: icon
+  - type: Transform
+    anchored: true
+  - type: ApcPowerReceiver
+    powerLoad: 50
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.MedicalSanitationVisuals.Grade:
+        screen:
+          "-1": { visible: false }
+          "0": { state: unclassified, visible: true }
+          "1": { state: clean, visible: true }
+          "2": { state: sterile, visible: true }
+  - type: RoomSanitation
+    reportOnExamine: false
+  - type: MedicalSanitationReader
+    requiresPower: true
+
+- type: entity
+  parent: BaseFlatpack
+  id: AdvancedSanitationMonitorFlatpack
+  name: cleanliness monitor flatpack
+  components:
+  - type: Flatpack
+    entity: AdvancedSanitationMonitor

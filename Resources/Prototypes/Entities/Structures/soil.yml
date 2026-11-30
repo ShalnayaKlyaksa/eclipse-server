@@ -1,7 +1,6 @@
 - type: entity
-  id: hydroponicsSoil
-  name: soil bed
-  description: A bed of loose soil for growing crops. Plant seeds and keep the soil watered and fertilized.
+  abstract: true
+  id: BasePlantBed
   placement:
     mode: SnapgridCenter
   components:
@@ -37,7 +36,6 @@
     state: soil
     noRot: true
   - type: PlantHolder
-    drawWarnings: false
   - type: SolutionContainerManager
     solutions:
       soil:
@@ -59,7 +57,14 @@
   - type: PlantHolderVisuals
 
 - type: entity
-  parent: hydroponicsSoil
+  parent: GardenIrrigatedSoil
+  id: hydroponicsSoil
+  components:
+  - type: PlantHolder
+    waterLevel: 100
+
+- type: entity
+  parent: BasePlantBed
   id: FungalSoil
   name: fungal soil
   description: A mix of organic matter and fungal root creating a soil to grow your plant in space. Seems to be dry.

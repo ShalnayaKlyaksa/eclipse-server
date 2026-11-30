@@ -2,6 +2,7 @@
   id: SOP
   name: guide-entry-sop
   text: "/ServerInfo/Corvax/Guidebook/SOP/SOP.xml"
+  openArticleFromCatalog: true
   children:
   - SOPService
   - SOPResearch

@@ -13,6 +13,8 @@ using Content.Shared._Eclipse.Power;
 using Content.Shared.Atmos;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.FixedPoint;
+using Content.Shared.NodeContainer;
+using Content.Shared.NodeContainer.NodeGroups;
 using Content.Shared.Power.Generator;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -54,7 +56,7 @@ public sealed class FuelPlantTest : GameTest
             var nodes = Server.System<NodeContainerSystem>();
             Assert.That(nodes.TryGetNode(reactor, "coolant_in", out PipeNode? inlet));
             Assert.That(nodes.TryGetNode(reactor, "coolant_out", out PipeNode? outlet));
-            Assert.That(auxiliary.ReceivedPower, Is.EqualTo(15000).Within(1));
+            Assert.That(auxiliary.ReceivedPower, Is.EqualTo(40000).Within(1));
 
             void Step(float inletMoles)
             {
@@ -78,14 +80,18 @@ public sealed class FuelPlantTest : GameTest
             Assert.That(supplier.MaxSupply, Is.Zero);
             Assert.That(generators.GetFuel(reactor), Is.EqualTo(1));
             for (var i = 0; i < 24; i++) Step(120);
-            Assert.That(supplier.MaxSupply, Is.EqualTo(140000).Within(1));
+            Assert.That(supplier.MaxSupply, Is.EqualTo(900000).Within(1));
             Assert.That(generators.GetFuel(reactor), Is.LessThan(1));
 
-            SEntMan.EventBus.RaiseLocalEvent(reactor, new PortableGeneratorSetTargetPowerMessage(240));
+            SEntMan.EventBus.RaiseLocalEvent(reactor, new PortableGeneratorSetTargetPowerMessage(1100));
             Step(120);
-            Assert.That(supplier.MaxSupply, Is.EqualTo(240000).Within(1));
-            for (var i = 0; i < 6; i++) Step(24);
-            Assert.That(supplier.MaxSupply, Is.InRange(140000, 239000));
+            Assert.That(supplier.MaxSupply, Is.EqualTo(1100000).Within(1));
+            plant.Temperature = 535;
+            for (var i = 0; i < 40; i++) Step(65);
+            Assert.That(supplier.MaxSupply, Is.EqualTo(1100000).Within(1));
+            Assert.That(plant.Temperature, Is.LessThan(535));
+            for (var i = 0; i < 6; i++) Step(42);
+            Assert.That(supplier.MaxSupply, Is.InRange(900000, 1099000));
             Assert.That(plant.Condition, Is.EqualTo(PowerPlantCondition.Limited));
 
             for (var i = 0; i < 8; i++) Step(0);
@@ -109,10 +115,13 @@ public sealed class FuelPlantTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var uid = SEntMan.SpawnEntity(prototype, map.GridCoords);
-            var nodes = SEntMan.GetComponent<Content.Shared.NodeContainer.NodeContainerComponent>(uid).Nodes;
-            Assert.That(nodes.ContainsKey("output_hv"), Is.EqualTo(prototype != "IndustrialMicroBlackHoleGenerator"), prototype);
-            Assert.That(nodes.ContainsKey("output_mv"), Is.EqualTo(prototype != "IndustrialMicroBlackHoleGenerator"), prototype);
-            Assert.That(nodes.ContainsKey("coolant_in"), Is.True, prototype);
+            var nodes = SEntMan.GetComponent<NodeContainerComponent>(uid).Nodes;
+            Assert.That(nodes["coolant_in"], Is.TypeOf<PipeNode>(), prototype);
+            if (prototype == "IndustrialMicroBlackHoleGenerator")
+                Assert.That(nodes.ContainsKey("output"), Is.False, prototype);
+            else
+                Assert.That(nodes["output"].NodeGroupID, Is.EqualTo(NodeGroupID.Apc), prototype);
+            Assert.That(nodes.ContainsKey("output_hv") || nodes.ContainsKey("output_mv"), Is.False, prototype);
             Assert.That(nodes.ContainsKey("coolant_out"), Is.True, prototype);
             if (prototype == "IndustrialGasGenerator")
             {

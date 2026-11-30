@@ -13,6 +13,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Components;
 using Content.Shared.Stacks;
 using Content.Shared.Tag;
 using Content.Shared.Research.Components;
@@ -32,9 +33,9 @@ namespace Content.IntegrationTests.Tests.Industrial;
 
 public sealed class IndustrialProgressionTest : GameTest
 {
-    [TestCase("IndustrialProducePipeLP", "BasicLiquidPipe", "SheetSteel1")]
+    [TestCase("IndustrialProducePipeLP", "BasicLiquidPipePack", "SheetSteel1")]
     [TestCase("IndustrialProducePipeGasStraight", "GasPipeStraight", "SheetSteel1")]
-    [TestCase("IndustrialProduceItemPipeLP", "LpItemPipe", "IndustrialIronPlate1")]
+    [TestCase("IndustrialProduceItemPipeLP", "LpItemPipePack", "IndustrialIronPlate1")]
     public async Task PipeFabricatorProducesPortableDisconnectedPipes(string recipe, string product, string material)
     {
         var map = await Pair.CreateTestMap();
@@ -51,7 +52,8 @@ public sealed class IndustrialProgressionTest : GameTest
             SEntMan.EventBus.RaiseLocalEvent(uid, new IndustrialProcessorToggleMessage { Actor = uid });
             Server.System<IndustrialProcessorSystem>().Update(30);
             var output = containers.GetContainer(uid, comp.OutputContainerId);
-            Assert.That(output.Count, Is.EqualTo(2));
+            var resources = Server.System<IndustrialResourceSystem>();
+            Assert.That(resources.Count(output.ContainedEntities, product), Is.EqualTo(2));
             foreach (var entity in output.ContainedEntities)
             {
                 Assert.That(SEntMan.GetComponent<MetaDataComponent>(entity).EntityPrototype?.ID, Is.EqualTo(product));
@@ -278,6 +280,7 @@ public sealed class IndustrialProgressionTest : GameTest
         await Server.WaitAssertion(() =>
         {
             var actor = InstantActor(map.GridCoords);
+            SEntMan.EnsureComponent<ComplexInteractionComponent>(actor);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, actor);
             var bench = SEntMan.SpawnEntity("IndustrialWorkbench", map.GridCoords);
             Assert.That(Server.System<SharedUserInterfaceSystem>().TryOpenUi(bench, IndustrialWorkbenchUiKey.Craft, actor), Is.True);

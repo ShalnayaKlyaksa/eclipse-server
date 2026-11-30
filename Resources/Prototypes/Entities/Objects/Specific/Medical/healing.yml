@@ -20,6 +20,8 @@
   id: Ointment
   suffix: Full
   components:
+  - type: AdvancedTreatment
+    treatment: BurnCare
   - type: Tag
     tags:
     - Ointment
@@ -71,6 +73,9 @@
   id: RegenerativeMesh
   suffix: Full
   components:
+  - type: AdvancedTreatment
+    treatment: BurnCare
+    effectiveness: 1.6
   - type: Tag
     tags:
     - Ointment
@@ -114,11 +119,13 @@
 
 - type: entity
   name: bruise pack
-  description: A therapeutic gel pack and bandages designed to treat blunt-force trauma.
+  description: A therapeutic gel pack for closed bruises.
   parent: BaseHealingItem
   id: Brutepack
   suffix: Full
   components:
+  - type: AdvancedTreatment
+    treatment: BruiseCare
   - type: Tag
     tags:
     - Brutepack
@@ -132,8 +139,6 @@
     damage:
       types:
         Blunt: -5
-        Piercing: -5
-        Slash: -5
     healingBeginSound:
       path: "/Audio/Items/Medical/brutepack_begin.ogg"
       params:
@@ -161,11 +166,14 @@
 
 - type: entity
   name: medicated suture
-  description: A suture soaked in medicine, treats blunt-force trauma effectively and closes wounds.
+  description: A medicated thread for closing clean cuts and punctures.
   parent: BaseHealingItem
   id: MedicatedSuture
   suffix: Full
   components:
+  - type: AdvancedTreatment
+    treatment: Suture
+    delay: 6
   - type: Tag
     tags:
     - Brutepack
@@ -179,7 +187,6 @@
       - Biological
     damage:
       types:
-        Blunt: -10
         Piercing: -10
         Slash: -10
     bloodlossModifier: -10 # a suture should stop ongoing bleeding
@@ -209,57 +216,14 @@
     count: 1
 
 - type: entity
-  name: blood pack
-  description: Contains a groundbreaking universal blood replacement created by VISH's advanced medical science.
-  parent: BaseHealingItem
-  id: Bloodpack
-  suffix: Full
-  components:
-  - type: Item
-    heldPrefix: bloodpack
-  - type: Tag
-    tags:
-    - Bloodpack
-  - type: Sprite
-    state: bloodpack
-  - type: Healing
-    damageContainers:
-      - Biological
-    damage:
-      types:
-        Bloodloss: -0.5 #lowers bloodloss damage
-    modifyBloodLevel: 15 #restores about 5% blood per use on standard humanoids.
-    healingBeginSound:
-      path: "/Audio/Items/Medical/brutepack_begin.ogg"
-      params:
-        volume: 1.0
-        variation: 0.125
-    healingEndSound:
-      path: "/Audio/Items/Medical/brutepack_end.ogg"
-      params:
-        volume: 1.0
-        variation: 0.125
-  - type: Stack
-    stackType: Bloodpack
-    count: 10
-  - type: StackPrice
-    price: 10
-
-- type: entity
-  parent: Bloodpack
-  id: Bloodpack1
-  suffix: Single
-  components:
-  - type: Stack
-    stackType: Bloodpack
-    count: 1
-
-- type: entity
   parent: BaseHealingItem
   id: Tourniquet
   name: tourniquet
   description: Stops bleeding! Hopefully.
   components:
+    - type: AdvancedTreatment
+      treatment: Tourniquet
+      delay: 2
     - type: Tag
       tags:
         - SecBeltEquip

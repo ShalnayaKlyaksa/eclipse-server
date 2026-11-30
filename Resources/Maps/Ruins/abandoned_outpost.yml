@@ -666,7 +666,7 @@ entities:
     - type: Transform
       pos: -7.5,7.5
       parent: 2
-- proto: BluespaceBeaker
+- proto: LargeBeaker
   entities:
   - uid: 112
     components:
@@ -1888,7 +1888,7 @@ entities:
     - type: Transform
       pos: 9.5,-9.5
       parent: 2
-- proto: SyringeBluespace
+- proto: Syringe
   entities:
   - uid: 116
     components:

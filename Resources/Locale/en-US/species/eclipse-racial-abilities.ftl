@@ -19,7 +19,6 @@ marking-AvianWingsTipped = Tipped wings
 marking-AvianTailHarpy = Fanned tail
 marking-AvianTailPhoenix = Phoenix tail
 marking-AvianTailRooster = Rooster tail
-guide-entry-legacy-species = Legacy species
 
 racial-lavrite-no-heat-sink = You need air cooler than your body to vent heat.
 racial-lavrite-not-overheated = Your body is at a normal temperature. There's no excess heat to vent yet.

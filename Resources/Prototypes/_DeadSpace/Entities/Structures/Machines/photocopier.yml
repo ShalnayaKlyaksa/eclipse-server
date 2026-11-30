@@ -130,7 +130,7 @@
   parent: BaseItem
   id: PhotocopierTonerCartridge
   name: тонер для копировального аппарата
-  description: Пахнет блюспейсом.
+  description: Пахнет тёплой бумагой и тонером.
   components:
   - type: Item
     sprite: _DeadSpace/Objects/Misc/tonercartridge.rsi

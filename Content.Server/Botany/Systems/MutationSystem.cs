@@ -98,10 +98,7 @@ public sealed class MutationSystem : EntitySystem
         // Deliberate species discoveries are obtainable without mutagen.
         foreach (var hybrid in _prototypeManager.EnumeratePrototypes<PlantHybridPrototype>())
         {
-            var first = _prototypeManager.Index(hybrid.ParentA).PacketPrototype;
-            var second = _prototypeManager.Index(hybrid.ParentB).PacketPrototype;
-            if (!((a.PacketPrototype == first && b.PacketPrototype == second)
-                  || (a.PacketPrototype == second && b.PacketPrototype == first)))
+            if (!hybrid.Matches(a, b, _prototypeManager))
                 continue;
             if (Random(hybrid.Chance))
             {

@@ -6,6 +6,7 @@ using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Body.Systems;
 using Content.Shared.Body;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.Chat;
 using Content.Shared.Rejuvenate;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared._Eclipse.MedicalChemistry;
@@ -21,6 +22,46 @@ public sealed class ClinicalMedicineTests : GameTest
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
     private void Dose(EntityUid patient, string reagent, int amount = 5)
         => Assert.That(SEntMan.System<SharedBloodstreamSystem>().TryAddToBloodstream(patient, new Solution(reagent, amount)), Is.True);
+
+    [Test]
+    public async Task SpeciesVariantRespiratoryDiseaseRequiresTheCorrectLaboratorySnapshot()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnEntity("MobTherianCanine", map.MapCoords);
+            var otherSpecies = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var clinical = SEntMan.System<AdvancedDiseaseSystem>();
+            var blood = SEntMan.System<AdvancedBloodSystem>();
+            var diagnostics = SEntMan.System<MedicalDiagnosticsSystem>();
+            var earlierSample = blood.Sample(patient)!.Value;
+
+            Assert.That(clinical.ApplyCondition(otherSpecies, "TherianRhinitis"), Is.False);
+            Assert.That(clinical.ApplyCondition(patient, "TherianRhinitis"), Is.True);
+            clinical.Advance((patient, SEntMan.GetComponent<AdvancedHealthComponent>(patient)), 1);
+            var disease = SEntMan.GetComponent<AdvancedDiseaseComponent>(patient);
+            Assert.That(disease.Symptoms.HasFlag(ClinicalSymptoms.Rhinitis | ClinicalSymptoms.Cough), Is.True);
+            var speech = new TransformSpeakerNameEvent(patient, "Patient");
+            SEntMan.EventBus.RaiseLocalEvent(patient, speech);
+            Assert.That(speech.SpeechVerb?.Id, Is.EqualTo("ClinicalNasalVoice"));
+
+            clinical.Diagnose(patient, ClinicalTest.Microbiology);
+            Assert.That(disease.Known, Is.Empty, "Bedside swabs do not detect this species-specific marker.");
+            Assert.That(diagnostics.AnalyzeSample(earlierSample, method: ClinicalTest.Microbiology), Is.True);
+            Assert.That(disease.Known, Is.Empty, "A sample collected before infection cannot diagnose it.");
+
+            var sample = blood.Sample(patient)!.Value;
+            Assert.That(diagnostics.AnalyzeSample(sample), Is.True);
+            Assert.That(disease.Known, Is.Empty, "Only microbiology identifies respiratory markers.");
+            Assert.That(diagnostics.AnalyzeSample(sample, method: ClinicalTest.Microbiology), Is.True);
+            Assert.That(disease.Known.Keys, Does.Contain("TherianRhinitis"));
+            var reports = SEntMan.GetComponent<MedicalDiagnosticHistoryComponent>(patient).Reports;
+            Assert.That(reports.Count, Is.EqualTo(2));
+            Assert.That(reports.Single(report => report.Kind == MedicalDiagnosticKind.Microbiology).DetectedConditions,
+                Is.EqualTo(new[] { "TherianRhinitis" }));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
 
     [Test]
     public async Task RealPatientProfileAndBatchPurityAffectClinicalDrugActivity()

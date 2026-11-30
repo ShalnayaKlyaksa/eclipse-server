@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Mind;
 using Content.Server.Bible.Components;
@@ -11,15 +12,21 @@ using Content.Shared.Interaction;
 using Content.Shared.Mind.Components;
 using Content.Shared.Speech;
 using Content.Shared.Storage.Components;
+using Content.Shared.Throwing;
+using Content.Shared.Tools.Systems;
 using Content.Shared.Bible;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Light.Components;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Graphics.RSI;
+using Robust.Shared.Input;
+using Robust.Shared.Maths;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
 using Robust.Shared.Network;
 using Robust.Client.GameObjects;
+using Robust.Client.Input;
 using PoltergeistSystem = Content.Server._Eclipse.Poltergeist.PoltergeistSystem;
 
 namespace Content.IntegrationTests.Tests.GameRules;
@@ -33,12 +40,16 @@ public sealed class PoltergeistTest : GameTest
     {
         var map = await Pair.CreateTestMap();
         EntityUid spirit = default;
+        NetEntity spiritNet = default;
         NetEntity vessel = default;
+        Vector2 start = default;
         await Server.WaitAssertion(() =>
         {
             spirit = SEntMan.SpawnEntity("MobPoltergeist", map.MapCoords);
+            spiritNet = SEntMan.GetNetEntity(spirit);
             var host = SEntMan.SpawnEntity("Crowbar", map.MapCoords);
             vessel = SEntMan.GetNetEntity(host);
+            start = SEntMan.System<SharedTransformSystem>().GetWorldPosition(host);
             var minds = SEntMan.System<MindSystem>();
             var mind = minds.GetOrCreateMind(ServerSession!.UserId);
             minds.TransferTo(mind, spirit);
@@ -52,18 +63,45 @@ public sealed class PoltergeistTest : GameTest
             Assert.That(Client.AttachedEntity, Is.EqualTo(host));
             Assert.That(CEntMan.GetComponent<InputComponent>(host).ContextName, Is.EqualTo("ghost"));
             var actions = CEntMan.GetComponent<ActionsComponent>(host);
-            Assert.That(actions.Actions.Count, Is.GreaterThanOrEqualTo(7));
+            Assert.That(actions.Actions.Count, Is.EqualTo(6));
             foreach (var action in actions.Actions)
                 Assert.That(CEntMan.EntityExists(action), Is.True, "Possession actions must be replicated to their controller.");
+            var mechanism = actions.Actions.Single(uid => CEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "ActionPoltergeistUse");
+            Assert.That(CEntMan.GetComponent<ActionComponent>(mechanism).Enabled, Is.False);
+            var sprites = Client.System<SpriteSystem>();
+            var spiritEntity = CEntMan.GetEntity(spiritNet);
+            Assert.That(sprites.TryGetLayer(spiritEntity, PoltergeistVisuals.Possessed, out var layer, true), Is.True);
+            Assert.That(layer!.Visible, Is.False, "The free spirit should not appear over its vessel.");
+            var rsi = sprites.LayerGetEffectiveRsi(spiritEntity, 0);
+            Assert.That(rsi!.TryGetState("spirit", out var animation), Is.True);
+            Assert.That(animation!.Size, Is.EqualTo(new Vector2i(64, 64)));
+            Assert.That(animation.RsiDirections, Is.EqualTo(RsiDirectionType.Dir4));
+            Assert.That(animation.DelayCount, Is.GreaterThan(1));
             var knock = actions.Actions.Single(uid => CEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "ActionPoltergeistKnock");
             Client.System<Content.Client.Actions.ActionsSystem>().TriggerAction((knock, CEntMan.GetComponent<ActionComponent>(knock)));
+            ClickWorld(vessel, 6);
         });
-        await Pair.RunTicksSync(5);
+        await Pair.RunTicksSync(25);
         await Server.WaitAssertion(() =>
         {
             var host = SEntMan.GetEntity(vessel);
             Assert.That(SEntMan.GetComponent<PoltergeistPossessedComponent>(host).RevealedUntil,
                 Is.GreaterThan(Server.ResolveDependency<IGameTiming>().CurTime), "A normal client request must execute the haunted object's action.");
+            var position = SEntMan.System<SharedTransformSystem>().GetWorldPosition(host);
+            Assert.That(position.X, Is.GreaterThan(start.X + 0.05f), "A plain click must slide the vessel toward the cursor.");
+            Assert.That(SEntMan.HasComponent<ThrownItemComponent>(host), Is.False, "Moving must not turn the vessel into a thrown item.");
+
+            var possession = SEntMan.GetComponent<PoltergeistPossessedComponent>(host);
+            possession.SealedUntil = SGameTiming.CurTime + TimeSpan.FromSeconds(10);
+            start = position;
+        });
+        await Client.WaitPost(() => ClickWorld(vessel, -6));
+        await Pair.RunTicksSync(5);
+        await Server.WaitAssertion(() =>
+        {
+            var host = SEntMan.GetEntity(vessel);
+            var position = SEntMan.System<SharedTransformSystem>().GetWorldPosition(host);
+            Assert.That(position.X, Is.GreaterThanOrEqualTo(start.X), "A sealed spirit must not be able to reverse its vessel with a click.");
         });
         await Server.WaitPost(() => SEntMan.System<PoltergeistSystem>().Leave((spirit, SEntMan.GetComponent<PoltergeistComponent>(spirit))));
         await Pair.RunTicksSync(5);
@@ -72,6 +110,9 @@ public sealed class PoltergeistTest : GameTest
             var host = CEntMan.GetEntity(vessel);
             Assert.That(CEntMan.HasComponent<PoltergeistPossessedComponent>(host), Is.False);
             Assert.That(CEntMan.HasComponent<InputComponent>(host), Is.False);
+            Assert.That(Client.System<SpriteSystem>().TryGetLayer(CEntMan.GetEntity(spiritNet),
+                PoltergeistVisuals.Possessed, out var layer, true), Is.True);
+            Assert.That(layer!.Visible, Is.True);
         });
         EntityUid observer = default;
         await Server.WaitAssertion(() =>
@@ -91,6 +132,20 @@ public sealed class PoltergeistTest : GameTest
             Assert.That(SEntMan.GetComponent<PoltergeistComponent>(spirit).Host, Is.Null);
             Assert.That(SEntMan.HasComponent<PoltergeistPossessedComponent>(SEntMan.GetEntity(vessel)), Is.False);
         });
+    }
+
+    private void ClickWorld(NetEntity vessel, float offset)
+    {
+        var input = Client.System<InputSystem>();
+        var inputMap = Client.ResolveDependency<IInputManager>().NetworkBindMap;
+        var use = EngineKeyFunctions.Use;
+        var position = CEntMan.GetComponent<TransformComponent>(CEntMan.GetEntity(vessel)).Coordinates;
+        var target = position.Offset(new Vector2(offset, 0));
+        var id = inputMap.KeyFunctionID(use);
+        input.HandleInputCommand(Client.Session, use,
+            new ClientFullInputCmdMessage(CGameTiming.CurTick, CGameTiming.TickFraction, id, target, default, BoundKeyState.Down, EntityUid.Invalid));
+        input.HandleInputCommand(Client.Session, use,
+            new ClientFullInputCmdMessage(CGameTiming.CurTick, CGameTiming.TickFraction, id, target, default, BoundKeyState.Up, EntityUid.Invalid));
     }
 
     [TestCase(false)]
@@ -141,6 +196,13 @@ public sealed class PoltergeistTest : GameTest
             state.PossessAfter = default;
             Assert.That(system.TryPossess((spirit, state), closet), Is.True);
             var wasOpen = storage.Open;
+            var welder = SEntMan.System<WeldableSystem>();
+            welder.SetWeldedState(closet, true);
+            var energy = state.Energy;
+            Perform<PoltergeistUseActionEvent>(spirit, new());
+            Assert.That(storage.Open, Is.EqualTo(wasOpen));
+            Assert.That(state.Energy, Is.EqualTo(energy));
+            welder.SetWeldedState(closet, false);
             Assert.That(Perform<PoltergeistUseActionEvent>(spirit, new()).Handled, Is.True);
             Assert.That(storage.Open, Is.EqualTo(!wasOpen));
             system.Leave((spirit, state));

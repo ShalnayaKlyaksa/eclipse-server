@@ -222,6 +222,40 @@
       effects:
       - !type:SatiateHunger
 
+- type: reagent
+  id: EclipseBeeSyrup
+  parent: BaseDrink
+  name: reagent-name-eclipse-bee-syrup
+  desc: reagent-desc-eclipse-bee-syrup
+  physicalDesc: reagent-physical-desc-syrupy
+  flavor: sweet
+  color: "#EDC878"
+  recognizable: true
+
+- type: reaction
+  id: EclipseSugarBeeSyrup
+  requiredMixerCategories:
+  - Stir
+  reactants:
+    Sugar:
+      amount: 1
+    Water:
+      amount: 1
+  products:
+    EclipseBeeSyrup: 2
+
+- type: reaction
+  id: EclipseHoneyBeeSyrup
+  requiredMixerCategories:
+  - Stir
+  reactants:
+    EclipseHoney:
+      amount: 1
+    Water:
+      amount: 1
+  products:
+    EclipseBeeSyrup: 2
+
 - type: culinaryIngredient
   id: EclipseCulinaryHerbalHoneycomb
   foods: [EclipseFoodHerbalHoneycomb]
@@ -241,8 +275,3 @@
   id: EclipseCulinaryHoney
   reagents: [EclipseHoney]
   traits: {Rapid: 2, Stability: 3, Stimulation: 1}
-
-- type: guideEntry
-  id: EclipseBeekeeping
-  name: guide-entry-eclipse-beekeeping
-  text: "/ServerInfo/Guidebook/Service/EclipseBeekeeping.xml"

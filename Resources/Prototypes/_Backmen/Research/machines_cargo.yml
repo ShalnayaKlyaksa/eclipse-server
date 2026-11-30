@@ -7,8 +7,7 @@
   discipline: Cargo
   tier: 1
   cost: 12000
-  recipeUnlocks:
-  - CargoTelepadMachineCircuitboard
+  hidden: true
   technologyPrerequisites:
   - Factorio
   - IndustrialAdvancedAutomation

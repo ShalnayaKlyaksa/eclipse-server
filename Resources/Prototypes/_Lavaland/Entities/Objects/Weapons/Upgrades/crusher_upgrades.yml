@@ -25,7 +25,7 @@
   id: CrusherUpgradeMainMarker
   parent: BaseCrusherUpgradeMain
   name: crusher upgrade capsule (kinetic marker)
-  description: Compact generator of a bluespace field that can be shot on a living target to make it more vulnerable to crusher attacks. Its projectile also can destroy some types of rocks.
+  description: A compact generator that fires a pulse to mark a target, making it more vulnerable to crusher attacks. The pulse also breaks certain rocks.
   components:
   - type: Sprite
     layers:

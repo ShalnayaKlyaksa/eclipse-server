@@ -52,10 +52,10 @@
     startSuccessMessage: power-plant-start-success
     startFailureMessage: power-plant-start-failure
   - type: FuelGenerator
-    minTargetPower: 140000
-    maxTargetPower: 240000
-    targetPower: 140000
-    optimalPower: 140000
+    minTargetPower: 900000
+    maxTargetPower: 1100000
+    targetPower: 900000
+    optimalPower: 900000
     optimalBurnRate: 0.005
     fuelEfficiencyConstant: 1
   - type: SolidFuelGeneratorAdapter
@@ -65,16 +65,17 @@
     storageLimit: 100
     materialWhiteList: [EclipseFusionFuel]
   - type: PowerPlant
-    heatCapacity: 20000
-    heatPerFuel: 28000000
+    heatCapacity: 25000
+    heatPerFuel: 8750000
     shutdownTemperature: 780
     warmupSeconds: 12
-    maximumHeatTransfer: 310000
+    maximumHeatTransfer: 120000
   - type: FusionReactor
+    nominalFlow: 36
   - type: PowerConsumer
     voltage: Medium
     node: auxiliary
-    drawRate: 15000
+    drawRate: 40000
   - type: PowerSupplier
     supplyRate: 0
     supplyRampRate: 1000000

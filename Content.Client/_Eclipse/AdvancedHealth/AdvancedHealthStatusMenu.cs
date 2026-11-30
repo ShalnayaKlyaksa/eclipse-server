@@ -1827,7 +1827,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             return;
         }
 
-        _bodyDoll.SetState(AdvancedHealthHudData.GetBodyParts(health));
+        var dead = IsTargetDead;
+        _bodyDoll.SetState(AdvancedHealthHudData.GetBodyParts(health, dead));
         _bodyDoll.SystemicWeakness = health.SystemicWeakness;
         RefreshBodyLayer(health);
         var functions = _entities.System<SharedMedicalConditionSystem>();
@@ -1839,7 +1840,6 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
 
         _patientLabel.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("advanced-health-chip-patient",
             ("name", _entities.GetComponent<MetaDataComponent>(_target).EntityName))), HealthMenuStyle.AmberBright);
-        var dead = IsTargetDead;
         var critical = _entities.TryGetComponent<MobStateComponent>(_target, out var state) && state.CurrentState == MobState.Critical;
         _entities.TryGetComponent<AdvancedNutritionComponent>(_target, out var nutrition);
         var alarm = dead || health.IsHeartStopped ? 1f : health.SmoothedConditionBadness;
@@ -1941,7 +1941,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             ("group", groupText), ("carry", carry));
 
         // Blood loss: hidden when none, blinking red at critical rate (>= 0.3 L/m).
-        var bleedPerMinute = health.BodyParts.Values.Sum(health.GetBloodLossRate) * 60f / 1000f;
+        var dead = IsTargetDead;
+        var bleedPerMinute = health.BodyParts.Values.Sum(part => health.GetBloodLossRate(part, dead)) * 0.06f;
         UpdateBleedingIcon(_bleedIcon, bleedPerMinute);
         _bleedRow.Visible = health.HasBlood && bleedPerMinute >= 0.005f;
         if (bleedPerMinute < 0.005f)
@@ -2148,7 +2149,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         _woundsCaption.Text = Loc.GetString(_viewMode == MedicalBodyViewMode.General
             ? "advanced-health-chip-conditions" : "advanced-health-layer-" + _viewMode.ToString().ToLowerInvariant());
         RefreshEquipment(slot);
-        var bleed = health.GetBloodLossRate(part) * 0.06f;
+        var bleed = health.GetBloodLossRate(part, IsTargetDead) * 0.06f;
         UpdateBleedingIcon(_zoneBleedingIcon, bleed);
         _zoneBleeding.Text = Loc.GetString("advanced-health-menu-liters-per-minute",
             ("value", bleed.ToString("0.00", CultureInfo.InvariantCulture)));
@@ -2242,7 +2243,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         }
         var beneficial = HealthMenuStyle.AmberBright;
         var severityColor = PartSeverity(part).Color;
-        var bleed = health.GetBloodLossRate(part) * 0.06f;
+        var bleed = health.GetBloodLossRate(part, IsTargetDead) * 0.06f;
         var partTitle = Loc.GetString($"advanced-health-part-{slot.ToString().ToLowerInvariant()}");
         if (section)
             _conditionRows.Add(($"section-{slot}", partTitle.ToUpperInvariant(), "", HealthMenuStyle.AmberBright));
@@ -2274,10 +2275,16 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             _conditionRows.Add(("foreign", Loc.GetString("advanced-health-cond-foreign-count",
                     ("count", Math.Max(part.ForeignBodyCount, part.Wounds.Count(wound => wound.HasForeignBody)))),
                 Loc.GetString("advanced-health-chip-foreign-detail"), HealthMenuStyle.Amber));
-        if (part.IsBandageDirty)
-            Condition("bandage", "advanced-health-window-status-dirty-bandage", "advanced-health-chip-dirty-bandage-detail", HealthMenuStyle.Amber);
-        else if (part.HasBandage)
-            Condition("bandage", "advanced-health-window-status-bandaged", "advanced-health-chip-bandage-detail", beneficial);
+        if (part.HasBandage)
+        {
+            var material = Loc.GetString($"advanced-health-dressing-material-{part.BandageMaterial.ToString().ToLowerInvariant()}");
+            _conditionRows.Add(("bandage",
+                Loc.GetString(part.IsBandageDirty ? "advanced-health-dressing-dirty" : "advanced-health-dressing-clean", ("material", material)),
+                Loc.GetString(part.IsBandageDirty ? "advanced-health-chip-dirty-bandage-detail" : "advanced-health-chip-clean-bandage-detail"),
+                part.IsBandageDirty ? HealthMenuStyle.Amber : beneficial));
+        }
+        if (part.HasInfectionWarning)
+            Condition("wound-infection-risk", "advanced-health-wound-infection-warning", "advanced-health-wound-infection-warning-detail", HealthMenuStyle.Amber);
         if (part.Wounds.Any(wound => wound.IsSutured))
             Condition("suture", "advanced-health-wound-flag-sutured", "advanced-health-chip-suture-detail", beneficial);
         if (part.IsSplinted)
@@ -2290,6 +2297,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             Condition("surgical-prepared", "advanced-health-surgical-prepared", "advanced-health-surgical-prepared-desc", beneficial);
         if (part.LocalAnesthesia > 0f)
             Condition("local-anesthesia", "advanced-health-local-anesthesia", "advanced-health-local-anesthesia-desc", beneficial);
+        if (part.IsSurgicallyRetracted)
+            Condition("surgical-retraction", "advanced-health-surgical-retraction", "advanced-health-surgical-retraction-desc", beneficial);
         if (part.Wounds.Any(wound => wound.Type == WoundType.Fracture && wound.IsBoneFixed))
             Condition("bone-fixed", "advanced-health-bone-fixed", "advanced-health-bone-fixed-desc", beneficial);
 

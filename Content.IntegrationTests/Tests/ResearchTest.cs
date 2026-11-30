@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Server.Spawners.Components;
+using Content.Server.StationEvents.Components;
 using Content.Shared.Lathe;
+using Content.Shared.Lathe.Prototypes;
 using Content.Shared.Research.Prototypes;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -11,6 +14,66 @@ namespace Content.IntegrationTests.Tests;
 [TestFixture]
 public sealed class ResearchTest : GameTest
 {
+    private static readonly EntProtoId AnomalyEventPrototype = "AnomalySpawn";
+
+    [Test]
+    public async Task SolumbriteDevicesAreEventOnly()
+    {
+        var server = Pair.Server;
+        var prototypes = server.ResolveDependency<IPrototypeManager>();
+        var components = server.ResolveDependency<IComponentFactory>();
+        string[] technologyIds =
+        [
+            "BluespaceCargoTransportMachines",
+            "BluespaceStorage",
+            "ChemistryBluespace",
+            "DeviceDesynchronizerу",
+            "QuantumLeaping",
+        ];
+        ProtoId<LatheRecipePrototype>[] recipeIds =
+        [
+            "BluespaceBeaker",
+            "CargoTelepadMachineCircuitboard",
+            "ClothingBackpackDuffelHolding",
+            "ClothingBackpackHolding",
+            "ClothingBackpackSatchelHolding",
+            "DeviceDesynchronizer",
+            "DeviceQuantumSpinInverter",
+            "OreBagOfHolding",
+            "SyringeBluespace",
+        ];
+        EntProtoId[] solumbriteAnomalies = ["AnomalyBluespace", "AnomalyTrapBluespace"];
+
+        await server.WaitAssertion(() =>
+        {
+            foreach (var id in technologyIds)
+            {
+                var technology = prototypes.Index<TechnologyPrototype>(id);
+                Assert.That(technology.Hidden, Is.True, id);
+            }
+
+            var researchRecipes = prototypes.EnumeratePrototypes<TechnologyPrototype>()
+                .SelectMany(technology => technology.RecipeUnlocks);
+            var latheRecipes = prototypes.EnumeratePrototypes<LatheRecipePackPrototype>()
+                .SelectMany(pack => pack.Recipes);
+            Assert.That(researchRecipes.Concat(latheRecipes).Intersect(recipeIds), Is.Empty);
+
+            var anomalyEvent = prototypes.Index(AnomalyEventPrototype);
+            Assert.That(anomalyEvent.TryGetComponent<AnomalySpawnRuleComponent>(out var rule, components), Is.True);
+            var eventSpawner = prototypes.Index<EntityPrototype>(rule!.AnomalySpawnerPrototype);
+            Assert.That(eventSpawner.TryGetComponent<RandomSpawnerComponent>(out var eventSpawnerComponent, components), Is.True);
+            Assert.That(eventSpawnerComponent!.RarePrototypes, Is.EquivalentTo(solumbriteAnomalies));
+
+            foreach (var id in new[] { "RandomAnomalySpawner", "RandomAnomalyInjectorSpawner" })
+            {
+                var spawner = prototypes.Index<EntityPrototype>(id);
+                Assert.That(spawner.TryGetComponent<RandomSpawnerComponent>(out var spawnerComponent, components), Is.True);
+                var outcomes = spawnerComponent!.Prototypes.Concat(spawnerComponent.RarePrototypes);
+                Assert.That(outcomes.Intersect(solumbriteAnomalies), Is.Empty, id);
+            }
+        });
+    }
+
     [Test]
     public async Task DisciplineValidTierPrerequesitesTest()
     {

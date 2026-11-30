@@ -1,7 +1,6 @@
 using System.Linq;
 using System.Numerics;
 using Content.Shared._Eclipse.AdvancedHealth;
-using Content.Shared.Buckle.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Input;
 using Robust.Client.Input;
@@ -11,7 +10,7 @@ using Robust.Shared.Timing;
 
 namespace Content.Client._Eclipse.AdvancedHealth;
 
-/// <summary>Visible injuries and treatment for a nearby patient; detailed chip data needs a table.</summary>
+/// <summary>Visible injuries and treatment for a nearby patient.</summary>
 public sealed class AdvancedHealthFieldWindow : DefaultWindow
 {
     private readonly IEntityManager _entities = IoCManager.Resolve<IEntityManager>();
@@ -49,7 +48,7 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
         _chip = new Button { Name = "MedicalChipReadings", Text = Loc.GetString("advanced-health-field-chip"), ToolTip = Loc.GetString("advanced-health-field-table") };
         _chip.OnPressed += _ =>
         {
-            if (!OnOperatingTable()) return;
+            if (!_entities.TryGetComponent<AdvancedHealthComponent>(_patient, out var health) || !CanOpenChip(health)) return;
             _chipWindow?.Close();
             _chipWindow = new AdvancedHealthStatusWindow(_patient, _medic);
             _chipWindow.Open();
@@ -84,8 +83,8 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
         Refresh();
     }
 
-    private bool OnOperatingTable() => _entities.TryGetComponent<BuckleComponent>(_patient, out var buckle)
-        && buckle.BuckledTo is { } table && _entities.HasComponent<OperatingTableComponent>(table);
+    private bool CanOpenChip(AdvancedHealthComponent health)
+        => _entities.System<SharedSurgicalPositionSystem>().CanOperateOn((_patient, health));
 
     private string Bleed(BodyPartState part) => Loc.GetString("advanced-health-bleeding-" + BodyPartState.GetBleedingLevel(part.Wounds.Sum(w => w.ExternalBleedingRate)).ToString().ToLowerInvariant());
 
@@ -105,7 +104,7 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
         if (_part != BodyPartTarget.Auto) health.BodyParts.TryGetValue(_part.ToSlot(), out selected);
         _selected.Text = selected == null ? Loc.GetString("advanced-health-field-no-part")
             : Loc.GetString("advanced-health-part-" + selected.Slot.ToString().ToLowerInvariant());
-        _chip.Disabled = !OnOperatingTable();
+        _chip.Disabled = !CanOpenChip(health);
         if (_chip.Disabled) _chipWindow?.Close();
     }
 

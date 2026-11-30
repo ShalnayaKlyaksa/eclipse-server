@@ -5,7 +5,8 @@
     Gauze: 3
     Brutepack: 3
     Ointment: 3
-    Bloodpack: 3
+    EclipsePackedCellsONeg: 3
+    EclipseRingersPack: 2
     ChemistryBottleEpinephrine: 3
     Syringe: 3
     PillCanisterTricordrazine: 2
@@ -20,7 +21,8 @@
     Tourniquet: 3
     Brutepack: 3
     AloeCream: 3 # Currently just a reskin of Ointment but it's something
-    Bloodpack: 3
+    EclipsePackedCellsONeg: 3
+    EclipseRingersPack: 2
     ChemistryBottleInaprovaline: 3
     Syringe: 3
     PillTricordrazine: 10
@@ -40,12 +42,29 @@
     AdvancedMedicineVialNeuroregen: 2
     AdvancedEmptyBloodBag: 8
     EclipsePackedCellsONeg: 4
+    EclipseHemolymphPackMO: 1
+    EclipseDenseBloodPackDI: 1
+    EclipseThermobloodPackAsh: 1
+    EclipseReptileBloodPackKO: 1
+    EclipseReptileBloodPackSO: 1
+    EclipseShadowkinBloodPackSO: 1
+    EclipseTherianBloodPackTO: 1
+    EclipseIchorPackAsh: 1
+    EclipseLightBloodPackVO: 1
+    EclipseRefinedBloodPackLight: 1
+    EclipseRefinedBloodPackShade: 1
+    EclipsePlasmaPackNeutral: 1
     AdvancedBloodTestKit: 8
     AdvancedClinicalBloodAnalyzerFlatpack: 2
+    AdvancedClinicalMicrobiologyAnalyzerFlatpack: 1
+    AdvancedSanitationMeter: 2
+    AdvancedSanitationMonitorFlatpack: 1
     AdvancedElectrocardiograph: 2
+    AdvancedManualVentilationBag: 2
     AdvancedInstrumentSterilizationKit: 16
-    AdvancedSterileScalpel: 2
-    AdvancedSterileHemostat: 2
+    AdvancedIntravenousStandFlatpack: 2
+    AdvancedIntravenousBag: 8
+    AdvancedAnestheticBag: 4
     AdvancedMedicalImager: 2
     AdvancedCultureTestKit: 8
     AdvancedThoracicDrainKit: 4
@@ -69,8 +88,8 @@
     AdvancedSurgicalClosureKit: 6
     AdvancedChestBurnGraftKit: 2
     AdvancedTraumaShears: 2
-    Scalpel: 2
-    Hemostat: 2
+    Scalpel: 4
+    Hemostat: 4
     # Medical Essential Gear
     ClothingBeltMedicalFilled: 2
     # Shared Essential
@@ -78,13 +97,21 @@
     JetInjector: 3
     # Paramed Essential Gear
     ClothingBeltMedicalEMTFilled: 1
+    AdvancedEmergencySalineKit: 2
     EmergencyRollerBedSpawnFolded: 1
     BoxBodyBag: 1
     # Extra Expendable Gear
     Gauze: 4
+    AdvancedPressureBandage: 4
+    Tourniquet: 4
+    AdvancedSplint: 4
+    AdvancedHemostaticPowder: 4
+    AdvancedForcepsPack: 2
+    MedicatedSuture: 3
     Brutepack: 4
     Ointment: 4
-    Bloodpack: 4
+    EclipseRingersPack: 4
+    EclipseSalinePack: 4
     # Optional / Situational Gear
     BoxBottle: 3
     Defibrillator: 2 # Easily shared between several people
@@ -104,7 +131,8 @@
     Tourniquet: 5
     Brutepack: 5
     AloeCream: 5
-    Bloodpack: 5
+    EclipsePackedCellsONeg: 5
+    EclipseRingersPack: 2
     ChemistryBottleInaprovaline: 5
     Syringe: 5
     PillTricordrazine: 10

@@ -7,6 +7,7 @@
   diagnostic: Microbiology
   requiredOrgan: Lungs
   airborne: true
+  signs: [ Cough, Rhinitis, Weakness ]
   progression: 0.0005
   naturalRecovery: 0.003
   fever: 2

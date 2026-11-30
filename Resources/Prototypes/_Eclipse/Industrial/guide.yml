@@ -2,15 +2,15 @@
   id: EclipseIndustrial
   name: guide-entry-eclipse-industrial
   text: /ServerInfo/Guidebook/Engineering/EclipseIndustry.xml
+  openArticleFromCatalog: true
   children:
   - EclipseIndustrialStart
-  - EclipseIndustrialProgression
-  - EclipseIndustrialLines
-  - EclipseIndustrialPower
-  - EclipseNuclearReactor
   - EclipseIndustrialRecipes
-  - EclipseIndustrialAdvanced
+  - EclipseIndustrialLines
   - EclipseIndustrialTroubleshooting
+  - EclipseIndustrialPower
+  - EclipseIndustrialProgression
+  - EclipseIndustrialAdvanced
 
 - type: guideEntry
   id: EclipseIndustrialStart

@@ -10,16 +10,23 @@ public sealed partial class AdvancedOrganHealthComponent : Component
     [DataField, AutoNetworkedField] public float Function = 1f;
     [DataField, AutoNetworkedField] public float? ExaminedIntegrity;
     [DataField, AutoNetworkedField] public List<MedicalCondition> KnownConditions = new();
+    [DataField, AutoNetworkedField] public string? DonorBloodType;
+    [DataField, AutoNetworkedField] public string? DonorBodyFluid;
 
     // Authoritative secrets: never included in the generated network state.
     [DataField] public float Integrity = 100f;
     [DataField] public bool SurgicallyStabilized;
+    [DataField] public string? GraftRecipientIdentity;
+    [DataField] public float RejectionDelay;
     [DataField] public List<MedicalCondition> Conditions = new();
     [DataField] public HashSet<string> Discovered = new();
 }
 
 public static class AdvancedOrganAnatomy
 {
+    public static bool IsTransplantable(string category) => category is
+        "Heart" or "Lungs" or "Stomach" or "Liver" or "Kidneys" or "Intestines";
+
     public static BodyPartSlot? Region(string category) => category switch
     {
         "Brain" or "Eyes" or "Ears" or "Tongue" => BodyPartSlot.Head,

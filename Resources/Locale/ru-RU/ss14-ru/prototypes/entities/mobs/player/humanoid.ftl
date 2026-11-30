@@ -1,6 +1,3 @@
-ent-RandomHumanoidSpawnerDeathSquad = Агент Эскадрона смерти
-    .desc = { "" }
-    .suffix = Роль ИКР, Эскадрон смерти
 
 # ERT Leader
 ent-RandomHumanoidSpawnerERTLeader = ИКР лидер

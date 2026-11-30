@@ -6,16 +6,17 @@ using Content.Shared.Actions.Components;
 using Content.Shared.Buckle.Components;
 using Content.Shared.Cloning.Events;
 using Content.Shared.Climbing.Components;
+using Content.Shared.Climbing.Systems;
 using Content.Shared.Gravity;
 using Content.Shared.Input;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Pulling.Components;
-using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Standing;
 using Content.Shared.Stunnable;
 using Content.Shared.Throwing;
+using Robust.Shared.Analyzers;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
@@ -26,6 +27,7 @@ using Robust.Shared.Physics.Dynamics;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Shared.Movement.Systems;
 
@@ -34,8 +36,9 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
     private const float GroundJumpDistance = 2.8f;
     private const float GroundJumpMinSpeed = 6.5f;
     private const float GroundJumpSpeedBonus = 0.75f;
-    private const int VaultLayers = (int) (CollisionGroup.TableLayer | CollisionGroup.LowImpassable);
-    private const float LandingClearance = 0.15f;
+    private const float SweepBackoff = 0.15f;
+    private const float WallClearance = 0.03f;
+    private const float MinShortJumpDuration = 0.25f;
     private static readonly SoundSpecifier GroundJumpSound =
         new SoundPathSpecifier("/Audio/Weapons/punchmiss.ogg", AudioParams.Default.WithPitchScale(1.33f).WithVolume(-5));
 
@@ -52,8 +55,9 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
     [Dependency] private SharedAdvancedExertionSystem _exertion = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
-    [Dependency] private SharedBroadphaseSystem _broadphase = default!;
     [Dependency] private RayCastSystem _rayCast = default!;
+    [Dependency] private ClimbSystem _climb = default!;
+    [Dependency] private IGameTiming _timing = default!;
 
     public override void Initialize()
     {
@@ -71,6 +75,8 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
         SubscribeLocalEvent<JumpAbilityComponent, CloningEvent>(OnClone);
 
         SubscribeLocalEvent<JumpFlightComponent, PreventCollideEvent>(OnJumpCollision);
+        SubscribeLocalEvent<JumpFlightComponent, AfterAutoHandleStateEvent>(OnJumpState);
+        SubscribeLocalEvent<JumpFlightComponent, LandEvent>(OnJumpLanding);
         SubscribeLocalEvent<JumpFlightComponent, StopThrowEvent>(OnStopJump);
 
         CommandBinds.Builder
@@ -129,7 +135,12 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
         var launchSpeed = Math.Max(GroundJumpMinSpeed, Math.Max(speed + GroundJumpSpeedBonus, Vector2.Dot(body.LinearVelocity, direction)));
         var distanceMultiplier = TryComp<JumpAbilityComponent>(uid, out var innateJump) ? innateJump.GroundJumpDistanceMultiplier : 1f;
         var path = direction * (GroundJumpDistance * distanceMultiplier);
-        var (jumpPath, obstacles) = PlanVault(uid, xform, position, rotation, path);
+        if (path == Vector2.Zero)
+            return;
+
+        var (jumpPath, obstacles) = PlanGroundJump(uid, xform, position, rotation, path);
+        if (jumpPath != path || obstacles != null)
+            launchSpeed = Math.Min(launchSpeed, jumpPath.Length() / MinShortJumpDuration);
 
         // Throwing adds its launch velocity to the existing velocity. Set the speed explicitly so
         // jumping while running gives the same small boost as jumping from a walk.
@@ -140,8 +151,8 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
             _physics.SetLinearVelocity(uid, previousVelocity, body: body);
             return;
         }
-        if (obstacles is { Count: > 0 })
-            _broadphase.RegenerateContacts((uid, body, null, xform));
+        if (obstacles != null)
+            _physics.RegenerateContacts((uid, body));
 
         _exertion.ChargeJump((uid, exertion));
     }
@@ -161,12 +172,10 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
         return null;
     }
 
-    private (Vector2 Path, List<EntityUid>? Obstacles) PlanVault(
+    private (Vector2 Path, List<EntityUid>? Obstacles) PlanGroundJump(
         EntityUid uid, TransformComponent xform, Vector2 position, Angle rotation, Vector2 path)
     {
-        if (xform.MapUid == null
-            || !TryComp<ClimbingComponent>(uid, out var climbing) || !climbing.CanClimb || climbing.IsClimbing
-            || !TryComp<FixturesComponent>(uid, out var fixtures))
+        if (xform.MapUid == null || !TryComp<FixturesComponent>(uid, out var fixtures))
             return (path, null);
 
         var fixture = fixtures.Fixtures.Values.FirstOrDefault(fixture => fixture.Hard && fixture.CollisionMask != 0);
@@ -174,64 +183,83 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
             return (path, null);
 
         var distance = path.Length();
+        if (distance < WallClearance)
+            return (path, null);
+
+        var canVault = TryComp<ClimbingComponent>(uid, out var climbing) && climbing.CanClimb
+            && (!climbing.IsClimbing || climbing.ClimbedByJump);
+
+        // Shape casts skip fixtures that overlap at the start. Start just behind the jumper
+        // so pressing jump while already touching the obstacle still detects its leading edge.
+        var direction = path / distance;
+        var sweepDistance = distance + SweepBackoff;
         var filter = new QueryFilter
         {
             MaskBits = fixture.CollisionMask,
             LayerBits = fixture.CollisionLayer,
             IsIgnored = target => target == uid,
         };
-        var forward = Sweep(position, path);
-        var landingFraction = 1f;
-        foreach (var hit in forward)
-        {
-            if (!CanVault(hit.Obstacle, hit.Fixture))
-                landingFraction = Math.Min(landingFraction, hit.Fraction - 0.03f / distance);
-        }
+        var hits = new List<(EntityUid Obstacle, float Distance)>();
+        var landingDistance = distance;
+        _rayCast.CastShape(xform.MapID, fixture.Shape, new Transform(position - direction * SweepBackoff, rotation),
+            direction * sweepDistance, filter, CollectHit);
 
-        if (landingFraction * distance < LandingClearance)
-            return (path, null);
+        if (landingDistance < WallClearance)
+            return (Vector2.Zero, null);
 
-        var jumpPath = path * landingFraction;
-        // The reverse sweep confirms clearance behind each obstacle, including one we touch at takeoff.
-        var backward = Sweep(position + jumpPath, -jumpPath);
-        var cleared = backward
-            .Where(hit => CanVault(hit.Obstacle, hit.Fixture) && hit.Fraction * jumpPath.Length() >= LandingClearance)
+        var obstacles = hits
+            .Where(hit => hit.Distance < landingDistance)
+            .OrderByDescending(hit => hit.Distance)
+            .ThenBy(hit => GetNetEntity(hit.Obstacle).Id)
+            .Select(hit => hit.Obstacle)
+            .Distinct()
             .ToList();
-        foreach (var hit in forward)
+        var jumpPath = landingDistance < distance ? direction * landingDistance : path;
+        return (jumpPath, obstacles.Count > 0 ? obstacles : null);
+
+        float CollectHit(FixtureProxy proxy, Vector2 point, Vector2 normal, float fraction, ref RayResult result)
         {
-            if (hit.Fraction < landingFraction && CanVault(hit.Obstacle, hit.Fixture)
-                && !cleared.Exists(landing => landing.Fixture == hit.Fixture))
-                return (path, null);
-        }
+            var hitDistance = fraction * sweepDistance - SweepBackoff;
+            if (canVault && _climb.IsVaultableSurface(proxy.Entity, proxy.Fixture))
+                hits.Add((proxy.Entity, hitDistance));
+            else
+                landingDistance = Math.Min(landingDistance, hitDistance - WallClearance);
 
-        return cleared.Count == 0
-            ? (path, null)
-            : (jumpPath, cleared.Select(hit => hit.Obstacle).Distinct().ToList());
-
-        List<(EntityUid Obstacle, Fixture Fixture, float Fraction)> Sweep(Vector2 origin, Vector2 travel)
-        {
-            var hits = new List<(EntityUid, Fixture, float)>();
-            _rayCast.CastShape(xform.MapID, fixture.Shape, new Transform(origin, rotation), travel, filter, CollectHit);
-            return hits;
-
-            float CollectHit(FixtureProxy proxy, Vector2 point, Vector2 normal, float fraction, ref RayResult result)
-            {
-                hits.Add((proxy.Entity, proxy.Fixture, fraction));
-                return 1f;
-            }
+            return 1f;
         }
     }
-
-    private bool CanVault(EntityUid obstacle, Fixture fixture) =>
-        (fixture.CollisionLayer & ~VaultLayers) == 0
-        && (fixture.CollisionLayer & VaultLayers) != 0
-        && TryComp<ClimbableComponent>(obstacle, out var climbable) && climbable.Vaultable;
 
     private void OnJumpCollision(Entity<JumpFlightComponent> ent, ref PreventCollideEvent args)
     {
         if (args.OurBody.BodyStatus == BodyStatus.InAir && ent.Comp.VaultedObstacles.Contains(args.OtherEntity)
-            && CanVault(args.OtherEntity, args.OtherFixture))
+            && _climb.IsVaultableSurface(args.OtherEntity, args.OtherFixture))
             args.Cancelled = true;
+    }
+
+    private void OnJumpState(Entity<JumpFlightComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        if (TryComp<PhysicsComponent>(ent, out var body) && body.Predict && body.CanCollide)
+            _physics.RegenerateContacts((ent, body));
+    }
+
+    private void OnJumpLanding(Entity<JumpFlightComponent> ent, ref LandEvent args)
+    {
+        if (ent.Comp.VaultedObstacles.Count == 0 || _standing.IsDown(ent.Owner)
+            || !TryComp<ClimbingComponent>(ent, out var climbing) || !climbing.CanClimb || climbing.IsClimbing)
+            return;
+
+        var map = Transform(ent).MapID;
+        foreach (var obstacle in ent.Comp.VaultedObstacles)
+        {
+            if (!TryComp<ClimbableComponent>(obstacle, out var surface) || !surface.Vaultable
+                || !TryComp<PhysicsComponent>(obstacle, out var body) || !body.CanCollide
+                || Transform(obstacle).MapID != map
+                || !_physics.TryGetDistance(ent, obstacle, out var distance) || distance > 0f)
+                continue;
+
+            _climb.Climb(ent, ent, obstacle, silent: true, climbing: climbing, comp: surface, moveToCenter: false);
+            break;
+        }
     }
 
     private void OnStopJump(Entity<JumpFlightComponent> ent, ref StopThrowEvent args)
@@ -316,7 +344,25 @@ public sealed partial class SharedJumpAbilitySystem : EntitySystem
     private bool LaunchJump(EntityUid user, Vector2 path, float speed, SoundSpecifier? sound,
         List<EntityUid>? obstacles = null, bool ability = false, bool restoreAirborne = false)
     {
-        _throwing.TryThrow(user, path, speed, playSound: ability && !restoreAirborne, doSpin: ability && !restoreAirborne, animated: false);
+        if (!ability && path == Vector2.Zero && TryComp<PhysicsComponent>(user, out var body))
+        {
+            // Use the normal flight and landing timer without applying an impulse into the obstacle.
+            _physics.SetAwake((user, body), true);
+            var start = _timing.CurTime;
+            AddComp(user, new ThrownItemComponent
+            {
+                ThrownTime = start,
+                LandTime = start + TimeSpan.FromSeconds(MinShortJumpDuration),
+                Animate = false,
+                StopOnSleep = false,
+            });
+            _physics.SetBodyStatus(user, body, BodyStatus.InAir);
+        }
+        else
+        {
+            _throwing.TryThrow(user, path, speed, playSound: ability && !restoreAirborne, doSpin: ability && !restoreAirborne, animated: false);
+        }
+
         if (!HasComp<ThrownItemComponent>(user))
             return false;
 

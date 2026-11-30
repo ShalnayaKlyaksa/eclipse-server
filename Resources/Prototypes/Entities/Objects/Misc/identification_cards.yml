@@ -1132,9 +1132,9 @@
       color: *color-centcomm-top
     - state: stripe_bottom
       color: *color-centcomm-bottom
-    - sprite: *icon-rsi
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
       offset: *icon-offset
-      state: ERTLeader
+      state: ikr
   - type: Item
     heldPrefix: gold
   - type: PresetIdCard
@@ -1152,9 +1152,9 @@
       color: *color-service-top
     - state: stripe_bottom
       color: *color-service-bottom
-    - sprite: *icon-rsi
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
       offset: *icon-offset
-      state: ERTChaplain
+      state: ikr_chaplain
   - type: Item
     heldPrefix: blue
   - type: PresetIdCard
@@ -1172,9 +1172,9 @@
       color: *color-engineering-top
     - state: stripe_bottom
       color: *color-engineering-bottom
-    - sprite: *icon-rsi
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
       offset: *icon-offset
-      state: ERTEngineer
+      state: ikr_engineer
   - type: Item
     heldPrefix: blue
   - type: PresetIdCard
@@ -1192,9 +1192,9 @@
       color: *color-service-top
     - state: stripe_bottom
       color: *color-service-bottom
-    - sprite: *icon-rsi
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
       offset: *icon-offset
-      state: ERTJanitor
+      state: ikr_janitor
   - type: Item
     heldPrefix: blue
   - type: PresetIdCard
@@ -1212,9 +1212,9 @@
       color: *color-medical-top
     - state: stripe_bottom
       color: *color-medical-bottom
-    - sprite: *icon-rsi
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
       offset: *icon-offset
-      state: ERTMedical
+      state: ikr_medic
   - type: Item
     heldPrefix: blue
   - type: PresetIdCard
@@ -1232,31 +1232,13 @@
       color: *color-security-top
     - state: stripe_bottom
       color: *color-security-bottom
-    - sprite: *icon-rsi
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
       offset: *icon-offset
-      state: ERTSecurity
+      state: ikr_security
   - type: Item
     heldPrefix: blue
   - type: PresetIdCard
     job: ERTSecurity
-
-- type: entity
-  parent: IDCardStandard
-  id: CentcomIDCardDeathsquad
-  name: death squad ID card
-  components:
-  - type: Sprite
-    layers:
-    - state: centcom
-    - state: stripe_top
-      color: *color-centcomm-top
-    - state: stripe_bottom
-      color: *color-centcomm-bottom
-    - sprite: *icon-rsi
-      offset: *icon-offset
-      state: DeathSquad
-  - type: PresetIdCard
-    job: DeathSquad
 
 - type: entity
   parent: IDCardStandard

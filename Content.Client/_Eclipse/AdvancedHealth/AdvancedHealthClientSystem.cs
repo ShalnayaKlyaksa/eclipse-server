@@ -1,11 +1,10 @@
+using Content.Client.Items;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Body;
 using Content.Shared.Hands.EntitySystems;
-using Content.Shared.Tag;
 using Content.Shared.Verbs;
 using Content.Shared.Interaction;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
 namespace Content.Client._Eclipse.AdvancedHealth;
@@ -16,17 +15,18 @@ namespace Content.Client._Eclipse.AdvancedHealth;
 public sealed class AdvancedHealthClientSystem : EntitySystem
 {
     [Dependency] private readonly SharedHandsSystem _hands = default!;
-    [Dependency] private readonly TagSystem _tags = default!;
 
     private AdvancedHealthFieldWindow? _fieldWindow;
     private AdvancedHealthTreatmentMinigameWindow? _injectionWindow;
     private MedicalDiagnosticReportWindow? _diagnosticWindow;
+    private ClinicalBloodAssayWindow? _assayWindow;
     private AdvancedHealthStatusWindow? _scannerChip;
     private int _nextInjectionId;
     public event Action<AdvancedHealthInjectionStatusEvent>? InjectionStatus;
 
     public override void Initialize()
     {
+        Subs.ItemStatus<AdvancedBandageRollComponent>(ent => new BandageStatusControl(ent.Comp));
         SubscribeLocalEvent<AdvancedHealthComponent, GetVerbsEvent<ExamineVerb>>(OnHealthVerb);
         SubscribeNetworkEvent<AdvancedHealthInjectionStatusEvent>(ev => InjectionStatus?.Invoke(ev));
         SubscribeNetworkEvent<AdvancedHealthOpenScannerChipEvent>(ev =>
@@ -44,6 +44,13 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
             _diagnosticWindow?.Close();
             _diagnosticWindow = new MedicalDiagnosticReportWindow(ev.Report);
             _diagnosticWindow.OpenCentered();
+        });
+        SubscribeNetworkEvent<ClinicalBloodAssayOpenedEvent>(ev =>
+        {
+            _assayWindow?.Close();
+            _assayWindow = new ClinicalBloodAssayWindow(ev.Channels, ev.Method,
+                (channel, background) => RaiseNetworkEvent(new ClinicalBloodAssaySubmittedEvent(ev.Analyzer, ev.AssayId, channel, background)));
+            _assayWindow.OpenCentered();
         });
         SubscribeNetworkEvent<AdvancedHealthOpenTreatmentEvent>(ev =>
         {
@@ -95,9 +102,6 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
     public void SendInjectionInput(int id, EntityUid target, EntityUid tool, BodyPartSlot slot,
         InjectionInputAction action, float depth = 0, bool held = false) =>
         RaiseNetworkEvent(new AdvancedHealthInjectionInputEvent(id, GetNetEntity(target), GetNetEntity(tool), slot, action, depth, held));
-
-    private static readonly ProtoId<TagPrototype> TourniquetTag = "Tourniquet";
-    private static readonly ProtoId<TagPrototype> OintmentTag = "Ointment";
 
     public void ReportTreatmentInjury(EntityUid target, BodyPartSlot slot, AdvancedTreatmentType treatment, EntityUid? tool, float severity)
         => RaiseNetworkEvent(new AdvancedHealthTreatmentInjuryEvent(GetNetEntity(target), slot, treatment,
@@ -179,6 +183,11 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
         if (!TryComp<AdvancedHealthComponent>(target, out var health) || !health.BodyParts.TryGetValue(slot, out var part)) return false;
         if (tool == null)
         {
+            if (part.HasBandage)
+            {
+                label = Loc.GetString("advanced-health-action-bandageremoval");
+                return true;
+            }
             if (!AdvancedTreatmentRules.IsNeeded(part, AdvancedTreatmentType.ForeignBodyRemoval)) return false;
             label = Loc.GetString("advanced-health-action-foreignbodyremoval");
             return true;
@@ -194,7 +203,35 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
             label = Loc.GetString("advanced-health-action-drawblood");
             return true;
         }
-        if (!TryGetHeldTreatment(user, out var treatment, out _) || !AdvancedTreatmentRules.IsNeeded(part, treatment)) return false;
+        var canOperate = user != target && EntityManager.System<SharedSurgicalPositionSystem>().CanOperateOn((target, health));
+        if (canOperate && part.IsSurgicalOpen && TryComp<OrganComponent>(tool.Value, out var graft)
+            && graft.Category is { } category && AdvancedOrganAnatomy.IsTransplantable(category.Id)
+            && AdvancedOrganAnatomy.Region(category.Id) == slot)
+        {
+            label = Loc.GetString("advanced-health-minigame-title-organimplantation");
+            return true;
+        }
+        if (!TryGetHeldTreatment(user, out var treatment, out _)) return false;
+        if (canOperate && TryComp<AimTargetComponent>(user, out var aim) && aim.SurgicalOrgan != SurgicalOrganTarget.None)
+        {
+            var selectedOrgan = aim.SurgicalOrgan.ToString();
+            if (AdvancedOrganAnatomy.Region(selectedOrgan) == slot)
+            {
+                if (treatment == AdvancedTreatmentType.InternalHemostasis && part.IsSurgicalOpen
+                    && !AdvancedTreatmentRules.IsNeeded(part, treatment, health.IsUnderGeneralAnesthesia))
+                {
+                    label = Loc.GetString("advanced-health-minigame-title-organextraction");
+                    return true;
+                }
+                if (treatment == AdvancedTreatmentType.WoundCleaning && !part.IsSurgicalOpen && !part.HasBandage && !part.IsDestroyed)
+                {
+                    label = Loc.GetString("advanced-health-action-woundcleaning");
+                    return true;
+                }
+            }
+        }
+        if (AdvancedTreatmentRules.IsOperative(treatment) && !canOperate
+            || !AdvancedTreatmentRules.IsNeeded(part, treatment, health.IsUnderGeneralAnesthesia)) return false;
         label = Loc.GetString("advanced-health-action-" + treatment.ToString().ToLowerInvariant());
         return true;
     }
@@ -204,6 +241,12 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
         if (!TryGetPartAction(user, target, slot, out var tool, out _)) return;
         if (tool == null)
         {
+            if (TryComp<AdvancedHealthComponent>(target, out var patient)
+                && patient.BodyParts.TryGetValue(slot, out var part) && part.HasBandage)
+            {
+                RaiseNetworkEvent(new AdvancedHealthRemoveDressingEvent(GetNetEntity(target), slot));
+                return;
+            }
             var pain = TryComp<AdvancedHealthComponent>(user, out var health) ? health.Pain : 0;
             new AdvancedHealthTreatmentMinigameWindow(target, slot, AdvancedTreatmentType.ForeignBodyRemoval, null, pain).OpenCentered();
         }
@@ -233,24 +276,6 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
         if (treatment == AdvancedTreatmentType.Injection)
             return EntityManager.System<InjectorSystem>().TryGetInjectionVolume(item, out _);
 
-        if (TryComp<AdvancedTreatmentComponent>(item, out var advanced))
-            return advanced.Treatment == treatment;
-
-        if (MetaData(item).EntityPrototype is not { } proto)
-            return false;
-
-        var id = proto.ID;
-        return treatment switch
-        {
-            AdvancedTreatmentType.Bandage or AdvancedTreatmentType.PressureBandage =>
-                HasComp<AdvancedBandageRollComponent>(item),
-            AdvancedTreatmentType.Tourniquet => _tags.HasTag(item, TourniquetTag),
-            AdvancedTreatmentType.Splint => id is "Brutepack" or "Brutepack1",
-            AdvancedTreatmentType.Hemostatic => _tags.HasTag(item, OintmentTag),
-            AdvancedTreatmentType.Suture => id is "MedicatedSuture" or "MedicatedSuture1" or "BrutepackAdvanced1",
-            AdvancedTreatmentType.ForeignBodyRemoval => id is "AdvancedForcepsPack",
-            AdvancedTreatmentType.ClinicalExamination => id is "HandheldHealthAnalyzer" or "BasicMedScanner",
-            _ => false,
-        };
+        return TryComp<AdvancedTreatmentComponent>(item, out var advanced) && advanced.Treatment == treatment;
     }
 }

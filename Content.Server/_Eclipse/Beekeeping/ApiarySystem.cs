@@ -1,12 +1,10 @@
 using System.Linq;
 using Content.Server.Atmos.EntitySystems;
-using Content.Server.Botany.Components;
 using Content.Server.Eclipse.Botany.Systems;
 using Content.Server.Power.Components;
 using Content.Shared._Eclipse.Beekeeping;
 using Content.Shared._Eclipse.Industrial;
 using Content.Shared._Eclipse.Industrial.Prototypes;
-using Content.Shared.Body.Components;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Construction;
@@ -21,11 +19,11 @@ using Content.Shared.Interaction;
 using Content.Shared.Inventory;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
-using Content.Shared.Nutrition.Components;
 using Content.Shared.Popups;
 using Content.Shared.Stacks;
 using Content.Shared.Tag;
 using Content.Shared.UserInterface;
+using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Containers;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -36,12 +34,15 @@ namespace Content.Server._Eclipse.Beekeeping;
 public sealed partial class ApiarySystem : EntitySystem
 {
     private static readonly ProtoId<TagPrototype> BeeTag = "Bee";
+    private const float AggressionDuration = 8f;
+    public const float RetaliationRange = 4f;
 
     [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedSolutionContainerSystem _solutions = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedStackSystem _stacks = default!;
     [Dependency] private InventorySystem _inventory = default!;
+    [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private DamageableSystem _damage = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
@@ -62,6 +63,8 @@ public sealed partial class ApiarySystem : EntitySystem
         SubscribeLocalEvent<ApiaryComponent, BreakageEventArgs>(OnBreak);
         SubscribeLocalEvent<ApiaryComponent, DestructionEventArgs>(OnDestroy);
         SubscribeLocalEvent<ApiaryComponent, MachineDeconstructedEvent>(OnDeconstructed);
+        SubscribeLocalEvent<ApiaryComponent, AttackedEvent>(OnAttacked);
+        SubscribeLocalEvent<ApiaryComponent, DamageChangedEvent>(OnDamaged);
         SubscribeLocalEvent<BeeSpecimenComponent, MapInitEvent>(OnBeeInit);
         SubscribeLocalEvent<BeeSpecimenComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<BeeAnalyzerComponent, AfterInteractEvent>(OnAnalyse);
@@ -87,6 +90,7 @@ public sealed partial class ApiarySystem : EntitySystem
             if (smoker.Charges <= 0) { Tell(ent, args.User, "apiary-smoker-empty"); return; }
             smoker.Charges--;
             ent.Comp.SmokeSeconds = 60;
+            CalmHive(ent.Comp);
             Tell(ent, args.User, "apiary-smoked");
         }
         else if (TryComp<ApiaryFrameComponent>(source, out var frame))
@@ -109,33 +113,25 @@ public sealed partial class ApiarySystem : EntitySystem
             && _solutions.TryGetSolution(source, drain.Solution, out var liquid))
         {
             var solution = liquid.Value.Comp.Solution;
+            var syrup = solution.GetTotalPrototypeQuantity(BeeSyrupSystem.Reagent);
             var water = solution.GetTotalPrototypeQuantity("Water");
-            var sugar = solution.GetTotalPrototypeQuantity("Sugar");
-            if (water > 0 && ent.Comp.Water < 200)
+            if (syrup > 0)
             {
-                var amount = FixedPoint2.Min(water, FixedPoint2.New(Math.Min(20, 200 - ent.Comp.Water)));
-                ent.Comp.Water += _solutions.RemoveReagent(liquid.Value, "Water", amount).Float();
+                var amount = FixedPoint2.Min(syrup, FixedPoint2.New(Math.Min(20, ApiaryComponent.SyrupCapacity - ent.Comp.Syrup)));
+                if (amount > 0)
+                    ent.Comp.Syrup += _solutions.RemoveReagent(liquid.Value, BeeSyrupSystem.Reagent, amount).Float();
+                else
+                    Tell(ent, args.User, "apiary-feed-full");
             }
-            else if (sugar > 0 && ent.Comp.Nectar < 200)
+            else if (water > 0)
             {
-                var amount = FixedPoint2.Min(sugar, FixedPoint2.New(Math.Min(10, (200 - ent.Comp.Nectar) / 2)));
-                ent.Comp.Nectar += _solutions.RemoveReagent(liquid.Value, "Sugar", amount).Float() * 2;
+                var amount = FixedPoint2.Min(water, FixedPoint2.New(Math.Min(20, ApiaryComponent.ReservoirCapacity - ent.Comp.Water)));
+                if (amount > 0)
+                    ent.Comp.Water += _solutions.RemoveReagent(liquid.Value, "Water", amount).Float();
+                else
+                    Tell(ent, args.User, "apiary-water-full");
             }
             else Tell(ent, args.User, "apiary-needs-forage");
-        }
-        else if (HasComp<ProduceComponent>(source) || MetaData(source).EntityPrototype?.ID.StartsWith("EclipseFood") == true)
-        {
-            if (ent.Comp.Nectar >= 200) { Tell(ent, args.User, "apiary-feed-full"); return; }
-            TryComp<EdibleComponent>(source, out var edible);
-            var foodName = TryComp<ProduceComponent>(source, out var produce) ? produce.SolutionName : edible?.Solution;
-            if (foodName != null && _solutions.TryGetSolution(source, foodName, out var food))
-            {
-                var amount = FixedPoint2.Min(FixedPoint2.New(5), food.Value.Comp.Solution.Volume);
-                if (amount <= 0) return;
-                _solutions.SplitSolution(food.Value, amount);
-                ent.Comp.Nectar = Math.Min(200, ent.Comp.Nectar + amount.Float() * 2);
-                if (food.Value.Comp.Solution.Volume <= 0 && (edible?.DestroyOnEmpty ?? true)) QueueDel(source);
-            }
         }
         else if (TryComp<StackComponent>(source, out var stack)
             && (stack.StackTypeId == "Steel" || stack.StackTypeId == "Gold" || stack.StackTypeId == "PlasmaOre"))
@@ -180,12 +176,13 @@ public sealed partial class ApiarySystem : EntitySystem
                 else Start(ent);
                 break;
             case ApiaryAction.Harvest:
+                if (ent.Comp.Output.ContainedEntities.Count == 0) return;
                 Sting(ent, args.Actor);
                 foreach (var uid in ent.Comp.Output.ContainedEntities.ToArray())
                 { _containers.Remove(uid, ent.Comp.Output); _hands.TryPickupAnyHand(args.Actor, uid); }
                 break;
             case ApiaryAction.Eject:
-                if (ent.Comp.Mother != null) return;
+                if (ent.Comp.Mother != null || ent.Comp.Input.ContainedEntities.Count == 0) return;
                 Sting(ent, args.Actor);
                 foreach (var uid in ent.Comp.Input.ContainedEntities.ToArray())
                 { _containers.Remove(uid, ent.Comp.Input); _hands.TryPickupAnyHand(args.Actor, uid); }
@@ -229,6 +226,7 @@ public sealed partial class ApiarySystem : EntitySystem
         ent.Comp.Father = Comp<BeeSpecimenComponent>(drone).Genome.Clone();
         ent.Comp.CycleSeconds = _prototypes.Index<BeeSpeciesPrototype>(ent.Comp.Mother.Dominant).CycleSeconds;
         ent.Comp.Progress = 0;
+        ent.Comp.ForageNectar = 0;
         ent.Comp.ForageSamples.Clear();
         ent.Comp.Enabled = true;
         foreach (var uid in new[] { princess, drone }) { _containers.Remove(uid, ent.Comp.Input); QueueDel(uid); }
@@ -249,9 +247,15 @@ public sealed partial class ApiarySystem : EntitySystem
             var gas = _atmos.GetContainingMixture(uid, true, true);
             hive.Temperature = gas?.Temperature ?? 0;
             hive.Pressure = gas?.Pressure ?? 0;
+            if (hive.AggressionSeconds > 0)
+            {
+                UpdateAggression((uid, hive), seconds);
+                Publish((uid, hive));
+                continue;
+            }
             if (hive.Mother == null || !hive.Enabled) { Publish((uid, hive)); continue; }
             var species = _prototypes.Index<BeeSpeciesPrototype>(hive.Mother.Dominant);
-            var tolerance = hive.Mother.Hardiness * 2 + (hive.FrameDurability > 0 ? ApiaryFrameRules.TemperatureTolerance(hive.FrameKind) : 0);
+            var tolerance = TemperatureTolerance(hive);
             var powered = TryComp<ApcPowerReceiverComponent>(uid, out var power) && power.Powered;
             if (gas == null || gas.Pressure < 40 || gas.Pressure > 160
                 || (!hive.ControlledClimate && (gas.Temperature < species.MinTemperature - tolerance || gas.Temperature > species.MaxTemperature + tolerance)))
@@ -265,18 +269,24 @@ public sealed partial class ApiarySystem : EntitySystem
     /// <summary>Advance supplied, climate-compatible work only. Incomplete and paused cycles never roll.</summary>
     public void AdvanceActive(Entity<ApiaryComponent> ent, float seconds)
     {
-        if (ent.Comp.Mother == null || !ent.Comp.Enabled || !float.IsFinite(seconds) || seconds <= 0) return;
+        if (ent.Comp.Mother == null || !ent.Comp.Enabled || ent.Comp.AggressionSeconds > 0 || !float.IsFinite(seconds) || seconds <= 0)
+            return;
         var species = _prototypes.Index<BeeSpeciesPrototype>(ent.Comp.Mother.Dominant);
         if (species.Tier >= 4 && !ent.Comp.ControlledClimate) { ent.Comp.Status = "apiary-status-advanced"; return; }
         if (species.NeedsMinerals && ent.Comp.Minerals <= 0) { ent.Comp.Status = "apiary-status-minerals"; return; }
         if (ent.Comp.Output.ContainedEntities.Count > 24) { ent.Comp.Status = "apiary-status-full"; return; }
         var step = Math.Min(seconds, Math.Max(0, ent.Comp.CycleSeconds - ent.Comp.Progress));
         var kind = ent.Comp.FrameDurability > 0 ? ent.Comp.FrameKind : "None";
-        var food = step * 0.04f * species.FoodMultiplier * ApiaryFrameRules.FoodMultiplier(kind);
+        var food = FoodNeeded(step, species, kind);
         var water = step * 0.06f * species.WaterMultiplier * ApiaryFrameRules.WaterMultiplier(kind);
-        if (ent.Comp.Nectar < food || ent.Comp.Water < water)
+        var nectar = Math.Min(ent.Comp.Nectar, food);
+        var syrup = food - nectar;
+        if (ent.Comp.Water < water)
+        { ent.Comp.Status = "apiary-status-water"; return; }
+        if (ent.Comp.Syrup < syrup)
         { ent.Comp.Status = "apiary-status-feed"; return; }
-        ent.Comp.Nectar -= food;
+        ent.Comp.Nectar -= nectar;
+        ent.Comp.Syrup -= syrup;
         ent.Comp.Water -= water;
         ent.Comp.Progress += step;
         ent.Comp.Status = "apiary-status-working";
@@ -316,18 +326,39 @@ public sealed partial class ApiarySystem : EntitySystem
         }
         AddOutput(ent, CreateBee(ent, Child(), BeeCaste.Princess));
         for (var i = 0; i < Math.Clamp(mother.Fertility, 1, 5) + ApiaryFrameRules.DroneBonus(frameKind); i++) AddOutput(ent, CreateBee(ent, Child(), BeeCaste.Drone));
-        var combs = Math.Max(1, 1 + mother.Productivity / 2 + species.CombBonus + ApiaryFrameRules.CombBonus(frameKind));
+        var maxCombs = MaxCombs(mother, species, frameKind);
+        var combs = ForagedCombs(ent.Comp, species, frameKind, maxCombs);
         for (var i = 0; i < combs; i++)
             AddOutput(ent, SpawnNextToOrDrop(species.Comb, ent));
-        if (species.Byproduct != null && _random.Prob(species.ByproductChance))
+        if (combs > 0 && species.Byproduct != null && _random.Prob(species.ByproductChance))
             AddOutput(ent, SpawnNextToOrDrop(species.Byproduct.Value, ent));
         var worked = mother.Clone(); worked.LineageSeconds += seconds;
         // Neither fertility, productivity nor frames multiply this probability or the number of rare rolls.
-        if (BeeGenetics.RareEligible(worked, species) && _random.Prob(species.RareChance))
+        if (combs > 0 && BeeGenetics.RareEligible(worked, species) && _random.Prob(species.RareChance))
             AddOutput(ent, SpawnNextToOrDrop(species.RareProduct!.Value, ent));
         var harvest = new ApiaryHarvestEvent(frameKind);
         RaiseLocalEvent(ent, ref harvest);
+        ent.Comp.ForageNectar = 0;
         ent.Comp.Status = "apiary-status-finished";
+    }
+
+    private static float TemperatureTolerance(ApiaryComponent hive) => (hive.Mother?.Hardiness ?? 0) * 2
+        + (hive.FrameDurability > 0 ? ApiaryFrameRules.TemperatureTolerance(hive.FrameKind) : 0);
+
+    private static float FoodNeeded(float seconds, BeeSpeciesPrototype species, string frameKind) =>
+        seconds * 0.04f * species.FoodMultiplier * ApiaryFrameRules.FoodMultiplier(frameKind);
+
+    private static int MaxCombs(BeeGenome mother, BeeSpeciesPrototype species, string frameKind) =>
+        Math.Max(1, 1 + mother.Productivity / 2 + species.CombBonus + ApiaryFrameRules.CombBonus(frameKind));
+
+    private static int ForagedCombs(ApiaryComponent hive, BeeSpeciesPrototype species, string frameKind, int maxCombs)
+    {
+        var food = FoodNeeded(hive.CycleSeconds, species, frameKind);
+        if (food <= 0)
+            return 0;
+
+        var share = Math.Min(1, hive.ForageNectar / food);
+        return Math.Clamp((int) MathF.Floor(share * maxCombs + 0.0001f), 0, maxCombs);
     }
 
     private void AddOutput(Entity<ApiaryComponent> ent, EntityUid output) => _containers.Insert(output, ent.Comp.Output);
@@ -385,6 +416,52 @@ public sealed partial class ApiarySystem : EntitySystem
     public bool Protected(EntityUid actor) => new[] { "head", "outerClothing", "gloves" }
         .All(slot => _inventory.TryGetSlotEntity(actor, slot, out var item) && HasComp<BeekeeperProtectionComponent>(item));
 
+    private void OnAttacked(Entity<ApiaryComponent> hive, ref AttackedEvent args) => Provoke(hive, args.User);
+
+    private void OnDamaged(Entity<ApiaryComponent> hive, ref DamageChangedEvent args)
+    {
+        if (args.DamageIncreased && args.Origin is { } origin)
+            Provoke(hive, origin);
+    }
+
+    private void Provoke(Entity<ApiaryComponent> hive, EntityUid offender)
+    {
+        if (hive.Comp.Mother == null || hive.Comp.SmokeSeconds > 0 || hive.Comp.AggressionSeconds > 0
+            || !TryComp<MobStateComponent>(offender, out var mob) || mob.CurrentState != MobState.Alive)
+            return;
+
+        hive.Comp.Aggressor = offender;
+        hive.Comp.AggressionSeconds = AggressionDuration;
+        Tell(hive, offender, "apiary-provoked");
+        Retaliate(hive, offender);
+        Publish(hive);
+    }
+
+    private void UpdateAggression(Entity<ApiaryComponent> hive, float seconds)
+    {
+        hive.Comp.AggressionSeconds -= seconds;
+        if (hive.Comp.AggressionSeconds <= 0 || hive.Comp.Aggressor is not { } offender
+            || !TryComp<MobStateComponent>(offender, out var mob) || mob.CurrentState != MobState.Alive)
+        {
+            CalmHive(hive.Comp);
+            return;
+        }
+
+        Retaliate(hive, offender);
+    }
+
+    private static void CalmHive(ApiaryComponent hive)
+    {
+        hive.AggressionSeconds = 0;
+        hive.Aggressor = null;
+    }
+
+    private void Retaliate(Entity<ApiaryComponent> hive, EntityUid offender)
+    {
+        if (!Protected(offender) && _interaction.InRangeUnobstructed(hive.Owner, offender, RetaliationRange))
+            InflictSting(hive, offender);
+    }
+
     private void Sting(Entity<ApiaryComponent> hive, EntityUid actor)
     {
         if (hive.Comp.SmokeSeconds > 0 || Protected(actor))
@@ -393,6 +470,11 @@ public sealed partial class ApiarySystem : EntitySystem
             .Select(uid => CompOrNull<BeeSpecimenComponent>(uid)?.Genome).FirstOrDefault(g => g != null);
         if (genome == null || !_random.Prob(_prototypes.Index<BeeSpeciesPrototype>(genome.Dominant).StingChance))
             return;
+        InflictSting(hive, actor);
+    }
+
+    private void InflictSting(Entity<ApiaryComponent> hive, EntityUid actor)
+    {
         _damage.TryChangeDamage(actor, new DamageSpecifier
         { DamageDict = new() { ["Piercing"] = FixedPoint2.New(1), ["Poison"] = FixedPoint2.New(1) } }, origin: hive.Owner);
         Tell(hive, actor, "apiary-sting");
@@ -427,7 +509,13 @@ public sealed partial class ApiarySystem : EntitySystem
             Loc.GetString("apiary-mutation", ("first", Species(p.First.Id)), ("second", Species(p.Second.Id)), ("result", Species(p.Result.Id)),
                 ("chance", MathF.Round(p.Chance * 100, 1)), ("generation", p.Generation), ("minutes", p.LineageSeconds / 60),
                 ("minerals", Loc.GetString(p.NeedsMinerals ? "apiary-minerals-required" : "apiary-minerals-optional")))));
-        _ui.SetUiState(ent.Owner, ApiaryUiKey.Key, new ApiaryState(ent.Comp.Status,
+        var activeFrame = ent.Comp.FrameDurability > 0 ? ent.Comp.FrameKind : "None";
+        var mother = ent.Comp.Mother;
+        var activeSpecies = mother == null ? null : _prototypes.Index<BeeSpeciesPrototype>(mother.Dominant);
+        var maxCombs = mother != null && activeSpecies != null ? MaxCombs(mother, activeSpecies, activeFrame) : 0;
+        var temperatureTolerance = TemperatureTolerance(ent.Comp);
+        _ui.SetUiState(ent.Owner, ApiaryUiKey.Key, new ApiaryState(
+            ent.Comp.AggressionSeconds > 0 ? "apiary-status-agitated" : ent.Comp.Status,
             ent.Comp.Mother == null ? Loc.GetString("apiary-no-queen") : Species(ent.Comp.Mother.Dominant),
             string.Join(", ", ent.Comp.Input.ContainedEntities.Select(uid => MetaData(uid).EntityName)),
             string.Join(", ", ent.Comp.Output.ContainedEntities.Select(uid => MetaData(uid).EntityName)), mutations,
@@ -461,6 +549,12 @@ public sealed partial class ApiarySystem : EntitySystem
             LineageMinutes = (ent.Comp.Mother?.LineageSeconds ?? 0) / 60,
             Temperature = ent.Comp.Temperature,
             Pressure = ent.Comp.Pressure,
+            ControlledClimate = ent.Comp.ControlledClimate,
+            MinTemperature = activeSpecies == null ? 0 : activeSpecies.MinTemperature - temperatureTolerance,
+            MaxTemperature = activeSpecies == null ? 0 : activeSpecies.MaxTemperature + temperatureTolerance,
+            Syrup = ent.Comp.Syrup,
+            MaxCombs = maxCombs,
+            ExpectedCombs = activeSpecies == null ? 0 : ForagedCombs(ent.Comp, activeSpecies, activeFrame, maxCombs),
             ForageComb = GardenPollinationSystem.PredictComb(ent.Comp) is { } comb ? _prototypes.Index(comb).Name : null,
         });
     }
@@ -475,7 +569,9 @@ public sealed partial class ApiarySystem : EntitySystem
         if (ent.Comp.Input == null) return;
         var mother = ent.Comp.Mother; var father = ent.Comp.Father;
         ent.Comp.Mother = ent.Comp.Father = null; ent.Comp.Enabled = false; ent.Comp.Progress = 0;
+        ent.Comp.ForageNectar = 0;
         ent.Comp.ForageSamples.Clear();
+        CalmHive(ent.Comp);
         if (mother != null) CreateBee(ent, mother, BeeCaste.Princess);
         if (father != null) CreateBee(ent, father, BeeCaste.Drone);
         foreach (var container in new[] { ent.Comp.Input, ent.Comp.Output })

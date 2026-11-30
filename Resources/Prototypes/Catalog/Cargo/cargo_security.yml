@@ -26,7 +26,7 @@
   product: CrateSecurityNonlethal
   cost: 4000
   category: cargoproduct-category-name-security
-  group: market
+  group: ArmoryEvents
 
 - type: cargoProduct
   id: SecuritySupplies

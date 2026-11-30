@@ -1,0 +1,300 @@
+- type: entity
+  parent: ClothingOuterHardsuitERTSecurity
+  id: ClothingOuterImperialLimit
+  name: imperial limit contingent hardsuit
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/ipk.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/ipk.rsi
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadImperialLimit
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.45
+        Slash: 0.45
+        Piercing: 0.4
+        Heat: 0.55
+        Caustic: 0.6
+  - type: ExplosionResistance
+    damageCoefficient: 0.35
+
+- type: entity
+  parent: ClothingOuterHardsuitJuggernaut
+  id: ClothingOuterImperialHelios
+  name: Helios assault hardsuit
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/helios.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/helios.rsi
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadImperialHelios
+
+- type: entity
+  parent: ClothingHeadHelmetHardsuitCybersun
+  id: ClothingHeadImperialHelios
+  name: Helios assault helmet
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Head/Hardsuits/helios.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Head/Hardsuits/helios.rsi
+  - type: PointLight
+    color: "#ffbf52"
+    energy: 3.5
+    radius: 7
+
+- type: entity
+  parent: ClothingOuterHardsuitERTMedical
+  id: ClothingOuterImperialAvalon
+  name: Avalon escort hardsuit
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/avalon.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/avalon.rsi
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadImperialAvalon
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.35
+        Slash: 0.4
+        Piercing: 0.38
+        Heat: 0.4
+        Caustic: 0.6
+  - type: ExplosionResistance
+    damageCoefficient: 0.35
+
+- type: entity
+  parent: ClothingHeadHelmetHardsuitERTMedical
+  id: ClothingHeadImperialAvalon
+  name: Avalon escort helmet
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Head/Hardsuits/avalon.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Head/Hardsuits/avalon.rsi
+  - type: PointLight
+    color: "#e3f4ff"
+
+- type: entity
+  parent: SuperCloakingDevice
+  id: ImperialNetosCloak
+  name: Netos phase cloak
+  description: A compact infiltrator's cloaking unit. It runs for up to twelve seconds on a charge.
+  components:
+  - type: PowerCellDraw
+    drawRate: 7.5
+  - type: ItemSlots
+    slots:
+      cell_slot:
+        name: power-cell-slot-component-slot-name-default
+        startingItem: ImperialNetosCloakCell
+        disableEject: true
+        swap: false
+
+- type: entity
+  parent: PowerCellSmallNuclear
+  id: ImperialNetosCloakCell
+  name: Netos capacitor
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Battery
+    maxCharge: 90
+    startingCharge: 90
+  - type: BatterySelfRecharger
+    autoRechargePauseTime: 40
+    autoRechargeRate: 9
+
+- type: entity
+  parent: PinpointerProtoCoreActivationKey
+  id: PinpointerImperialNetos
+  name: Netos destruction key tracker
+  description: An Imperial tracker tuned to the station's destruction key.
+  components:
+  - type: Pinpointer
+    targetName: activation key
+    component: ProtoCoreStationKey
+
+- type: randomHumanoidSettings
+  id: ImperialLimitOperator
+  parent: EventHumanoidCentcomm
+  speciesBlacklist: [ Diona, Vox, Vulpkanin ]
+  components:
+  - type: GhostRole
+    name: imperial-response-limit
+    description: imperial-response-limit-desc
+    job: ImperialLimit
+    rules: imperial-response-limit-rules
+    raffle: { settings: short }
+    mindRoles: [ MindRoleGhostRoleFamiliar ]
+  - type: Loadout
+    prototypes: [ ImperialLimitGear ]
+    roleLoadout: [ RoleSurvivalEVA ]
+
+- type: randomHumanoidSettings
+  id: ImperialHeliosOperator
+  parent: EventHumanoidCentcomm
+  speciesBlacklist: [ Diona, Vox, Vulpkanin ]
+  components:
+  - type: GhostRole
+    name: imperial-response-helios
+    description: imperial-response-helios-desc
+    job: ImperialHelios
+    rules: imperial-response-helios-rules
+    raffle: { settings: short }
+    mindRoles: [ MindRoleGhostRoleFamiliar ]
+  - type: Loadout
+    prototypes: [ ImperialHeliosGear ]
+    roleLoadout: [ RoleSurvivalEVA ]
+
+- type: randomHumanoidSettings
+  id: ImperialAvalonOperator
+  parent: EventHumanoidCentcomm
+  speciesBlacklist: [ Diona, Vox, Vulpkanin ]
+  components:
+  - type: GhostRole
+    name: imperial-response-avalon
+    description: imperial-response-avalon-desc
+    job: ImperialAvalon
+    rules: imperial-response-avalon-rules
+    raffle: { settings: short }
+    mindRoles: [ MindRoleGhostRoleFamiliar ]
+  - type: Loadout
+    prototypes: [ ImperialAvalonGear ]
+    roleLoadout: [ RoleSurvivalEVA ]
+
+- type: randomHumanoidSettings
+  id: ImperialNetosOperator
+  parent: EventHumanoidMindShielded
+  speciesBlacklist: [ Diona, Vox, Vulpkanin ]
+  components:
+  - type: GhostRole
+    name: imperial-response-netos
+    description: imperial-response-netos-desc
+    job: ImperialNetos
+    rules: imperial-response-netos-rules
+    raffle: { settings: short }
+    mindRoles: [ MindRoleGhostRoleFamiliar ]
+  - type: Loadout
+    prototypes: [ ImperialNetosGear ]
+    roleLoadout: [ RoleSurvivalEVA ]
+
+- type: startingGear
+  id: ImperialLimitGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitERTSecurity
+    back: ClothingBackpackERTSecurity
+    shoes: ClothingShoesBootsMagERT
+    mask: ClothingMaskGasERT
+    eyes: ClothingEyesHudSecurity
+    gloves: ClothingHandsGlovesCombat
+    outerClothing: ClothingOuterImperialLimit
+    id: ImperialLimitIDCard
+    ears: ClothingHeadsetImperialIPK
+    belt: ClothingBeltMilitaryWebbingERT
+    pocket1: CrowbarRed
+    pocket2: TelescopicShield
+  inhand: [ WeaponRifleLecter ]
+  storage:
+    back: [ MagazineRifle, MagazineRifle, GrenadeFlashBang, CombatMedipen, Handcuffs, Handcuffs ]
+
+- type: startingGear
+  id: ImperialHeliosGear
+  parent: ImperialLimitGear
+  equipment:
+    outerClothing: ClothingOuterImperialHelios
+    id: ImperialHeliosIDCard
+    ears: ClothingHeadsetImperialHelios
+    pocket2: EnergyShieldImperialHelios
+  inhand: [ WeaponPulseCarbine ]
+  storage:
+    back: [ StimpackMini, CombatMedipen, CombatMedipen, GrenadeFlashBang, GrenadeFlashBang ]
+
+- type: startingGear
+  id: ImperialAvalonGear
+  parent: ImperialLimitGear
+  equipment:
+    outerClothing: ClothingOuterImperialAvalon
+    id: ImperialAvalonIDCard
+    ears: ClothingHeadsetImperialAvalon
+    back: ClothingBackpackERTMedical
+    pocket2: EnergyShieldImperialAvalon
+  inhand: [ WeaponLaserCarbine ]
+  storage:
+    back: [ MedkitCombatFilled, BodyBagFolded, DoubleEmergencyOxygenTankFilled, ClothingMaskBreath, SmokeGrenade ]
+
+- type: startingGear
+  id: ImperialNetosGear
+  parent: ImperialLimitGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCentcomOfficerBlack
+    outerClothing: ClothingOuterImperialNetos
+    id: ImperialNetosIDCard
+    ears: ClothingHeadsetImperialNetos
+    pocket1: ImperialNetosCloak
+    pocket2: PinpointerImperialNetos
+  inhand: [ WeaponPistolCobra ]
+  storage:
+    back: [ MagazinePistolCaselessRifle, MagazinePistolCaselessRifle, Emag, C4, SmokeGrenade ]
+
+- type: imperialDetachment
+  id: IKR
+  name: imperial-response-unit-ikr
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: ikr }
+  shuttle: /Maps/Shuttles/AdminSpawn/ERT-Small-Base.yml
+  announcement: imperial-response-ikr-announcement
+  members:
+  - { settings: ERTLeader, name: imperial-response-ikr-leader, position: "-2.5, 7.5" }
+  - { settings: ERTSecurity, name: imperial-response-ikr-security, position: "-2.5, 4.5" }
+  - { settings: ERTMedical, name: imperial-response-ikr-medic, position: "-3.5, 4.5" }
+
+- type: imperialDetachment
+  id: IPK
+  name: imperial-response-unit-ipk
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: ipk }
+  shuttle: /Maps/Shuttles/AdminSpawn/ERT-Small-Base.yml
+  announcement: imperial-response-limit-announcement
+  members:
+  - { settings: ImperialLimitOperator, name: imperial-response-limit-leader, position: "-2.5, 7.5" }
+  - { settings: ImperialLimitOperator, name: imperial-response-limit, position: "-2.5, 4.5" }
+
+- type: imperialDetachment
+  id: Helios
+  name: imperial-response-unit-helios
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: helios }
+  shuttle: /Maps/Shuttles/AdminSpawn/ERT-Small-Base.yml
+  announcement: imperial-response-helios-announcement
+  members:
+  - { settings: ImperialHeliosOperator, name: imperial-response-helios-leader, position: "-2.5, 7.5" }
+  - { settings: ImperialHeliosOperator, name: imperial-response-helios, position: "-2.5, 4.5" }
+
+- type: imperialDetachment
+  id: Avalon
+  name: imperial-response-unit-avalon
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: avalon }
+  shuttle: /Maps/Shuttles/AdminSpawn/ERT-Small-Base.yml
+  announcement: imperial-response-avalon-announcement
+  members:
+  - { settings: ImperialAvalonOperator, name: imperial-response-avalon-leader, position: "-2.5, 7.5" }
+  - { settings: ImperialAvalonOperator, name: imperial-response-avalon, position: "-2.5, 4.5" }
+
+- type: imperialDetachment
+  id: Netos
+  name: imperial-response-unit-netos
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: netos }
+  shuttle: /Maps/Shuttles/AdminSpawn/ERT-Small-Base.yml
+  members:
+  - { settings: ImperialNetosOperator, name: imperial-response-netos, position: "-2.5, 7.5" }
+
+- type: imperialDetachment
+  id: ZeroShift
+  name: imperial-response-unit-zero_shift
+  icon: { sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi, state: zero_shift }
+  shuttle: /Maps/Shuttles/AdminSpawn/ZeroShift.yml
+  members:
+  - { settings: ZeroShiftJuggernaut, name: imperial-response-juggernaut, position: "-2.5, 4.5" }
+  - { settings: ZeroShiftRaven, name: imperial-response-raven, position: "-2.5, 7.5" }

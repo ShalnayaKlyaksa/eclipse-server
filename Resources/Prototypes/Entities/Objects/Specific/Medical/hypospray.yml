@@ -174,7 +174,7 @@
   id: AdminHypo
   name: experimental hypospray
   suffix: Admeme
-  description: The ultimate application of bluespace technology and rapid chemical administration.
+  description: An experimental hypospray with a solumbrite reservoir for rapid injections.
   components:
     - type: SolutionContainerManager
       solutions:

@@ -32,3 +32,4 @@
     reoccurrenceDelay: 45
   - type: ClinicalOutbreak
     conditions: [ ClinicalBronchospasm, ClinicalAppendicitis, ClinicalAnaphylaxis ]
+    includeSpeciesConditions: false

@@ -9,9 +9,13 @@ using Content.Shared._Eclipse.Industrial;
 using Content.Shared.Inventory;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reaction;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.FixedPoint;
 using Content.Shared.Interaction;
 using Content.Shared._Eclipse.Industrial.Prototypes;
+using Content.Shared.Weapons.Melee.Events;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Prototypes;
@@ -75,19 +79,35 @@ public sealed class ApiaryIntegrationTest : GameTest
             }
             var flower = SEntMan.SpawnEntity("FoodLily", map.MapCoords);
             Use(flower, hive);
-            Assert.That(apiary.Nectar, Is.GreaterThan(0), "Fresh flowers, including inedible produce, must feed bees.");
+            Assert.That(apiary.Nectar, Is.Zero, "Bees gather nectar by visiting live plants.");
+            Assert.That(apiary.Syrup, Is.Zero);
             var beaker = SEntMan.SpawnEntity("LargeBeaker", map.MapCoords);
             var solutions = SEntMan.System<SharedSolutionContainerSystem>();
             var drain = SEntMan.GetComponent<DrainableSolutionComponent>(beaker);
-            solutions.TryGetSolution(beaker, drain.Solution, out var liquid);
+            Assert.That(solutions.TryGetSolution(beaker, drain.Solution, out var liquid, out var beakerSolution), Is.True);
             solutions.TryAddReagent(liquid.Value, "Water", FixedPoint2.New(20));
             Use(beaker, hive);
             Assert.That(apiary.Water, Is.EqualTo(20));
+            system.AdvanceActive((hive, apiary), 120);
+            Assert.That(apiary.Status, Is.EqualTo("apiary-status-feed"));
+
+            var spoon = SEntMan.SpawnEntity("Spoon", map.MapCoords);
+            foreach (var sweetener in new[] { "Sugar", "EclipseHoney" })
+            {
+                solutions.TryAddReagent(liquid.Value, "Water", FixedPoint2.New(5));
+                solutions.TryAddReagent(liquid.Value, sweetener, FixedPoint2.New(5));
+                Assert.That(beakerSolution.GetTotalPrototypeQuantity(BeeSyrupSystem.Reagent), Is.EqualTo(FixedPoint2.Zero));
+                Assert.That(Server.System<ReactionMixerSystem>().TryMix(spoon, beaker), Is.True);
+                Use(beaker, hive);
+            }
+            Assert.That(apiary.Syrup, Is.EqualTo(20));
+            Assert.That(apiary.Water, Is.EqualTo(20));
+            Assert.That(apiary.Nectar, Is.Zero);
+
             var smoker = SEntMan.SpawnEntity("EclipseBeeSmoker", map.MapCoords);
             Use(smoker, hive);
             Assert.That(apiary.SmokeSeconds, Is.EqualTo(60));
             Assert.That(SEntMan.GetComponent<BeeSmokerComponent>(smoker).Charges, Is.EqualTo(9));
-            apiary.Nectar = apiary.Water = 200;
             system.AdvanceActive((hive, apiary), 119);
             Assert.That(apiary.CompletedCycles, Is.Zero);
             apiary.Enabled = false;
@@ -97,7 +117,8 @@ public sealed class ApiaryIntegrationTest : GameTest
             system.AdvanceActive((hive, apiary), 1);
             Assert.That(apiary.CompletedCycles, Is.EqualTo(1));
             var outputCount = apiary.Output.ContainedEntities.Count;
-            Assert.That(outputCount, Is.GreaterThanOrEqualTo(4));
+            Assert.That(outputCount, Is.EqualTo(3), "A syrup-fed colony raises offspring without producing combs.");
+            Assert.That(apiary.Syrup, Is.EqualTo(15.2).Within(0.01));
             foreach (var uid in apiary.Output.ContainedEntities)
                 if (SEntMan.TryGetComponent<BeeSpecimenComponent>(uid, out var child))
                 {
@@ -127,6 +148,7 @@ public sealed class ApiaryIntegrationTest : GameTest
             apiary.ControlledClimate = true;
             apiary.Minerals = 5;
             Assert.That(system.Start((hive, apiary)), Is.True);
+            apiary.Nectar = apiary.Water = apiary.ForageNectar = 200;
             system.AdvanceActive((hive, apiary), 480);
             Assert.That(apiary.CompletedCycles, Is.EqualTo(2));
             Assert.That(apiary.Output.ContainedEntities.Any(uid => SEntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "IndustrialAdvancedProcessor"), Is.False,
@@ -173,13 +195,16 @@ public sealed class ApiaryIntegrationTest : GameTest
             }
 
             StartColony("Industrious");
+            colony.ForageNectar = 9;
             apiaries.AdvanceActive((hive, colony), 180);
             Assert.That(colony.Nectar, Is.EqualTo(91).Within(0.01));
+            Assert.That(colony.ForageNectar, Is.Zero);
             var resources = Server.System<IndustrialResourceSystem>();
             Assert.That(resources.Count(colony.Output.ContainedEntities, "EclipseFoodEnergeticHoneycomb"), Is.EqualTo(3));
 
             colony.Minerals = 1;
             StartColony("Copper");
+            colony.ForageNectar = 7.2f;
             apiaries.AdvanceActive((hive, colony), 180);
             Assert.That(colony.Minerals, Is.Zero);
             var combs = colony.Output.ContainedEntities.Where(item => resources.Matches(item, "EclipseCopperHoneycomb")).ToArray();
@@ -198,6 +223,59 @@ public sealed class ApiaryIntegrationTest : GameTest
             Assert.That(input.Count, Is.Zero);
             Assert.That(resources.Count(output.ContainedEntities, "CableApcStack1"), Is.EqualTo(2));
             Assert.That(resources.Count(output.ContainedEntities, "EclipseBeeswax"), Is.EqualTo(1));
+
+            StartColony("Industrious");
+            colony.ForageNectar = 3.2f;
+            apiaries.AdvanceActive((hive, colony), 180);
+            Assert.That(resources.Count(colony.Output.ContainedEntities, "EclipseFoodEnergeticHoneycomb"), Is.EqualTo(4),
+                "A partial harvest adds one comb. Nectar stored from previous cycles only feeds the colony.");
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task AttackingTheHivePausesWorkAndSmokeEndsRetaliation()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var hive = SEntMan.SpawnEntity("EclipseApiary", map.GridCoords);
+            var colony = SEntMan.GetComponent<ApiaryComponent>(hive);
+            colony.Mother = new BeeGenome();
+            colony.Father = new BeeGenome();
+            colony.Enabled = true;
+            colony.CycleSeconds = 120;
+            colony.Water = colony.Nectar = 20;
+            var offender = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            var bystander = SEntMan.SpawnEntity("MobHuman", map.GridCoords);
+            var damage = Server.System<DamageableSystem>();
+            var apiaries = Server.System<ApiarySystem>();
+            var offenderDamage = damage.GetTotalDamage(offender);
+            var bystanderDamage = damage.GetTotalDamage(bystander);
+
+            SEntMan.EventBus.RaiseLocalEvent(hive, new AttackedEvent(offender, offender, map.GridCoords));
+            Assert.That(colony.Aggressor, Is.EqualTo(offender));
+            Assert.That(colony.AggressionSeconds, Is.Positive);
+            Assert.That(damage.GetTotalDamage(offender), Is.GreaterThan(offenderDamage));
+            Assert.That(damage.GetTotalDamage(bystander), Is.EqualTo(bystanderDamage));
+            apiaries.AdvanceActive((hive, colony), 5);
+            Assert.That(colony.Progress, Is.Zero);
+
+            var smoker = SEntMan.SpawnEntity("EclipseBeeSmoker", map.GridCoords);
+            var smoke = new InteractUsingEvent(offender, smoker, hive, map.GridCoords);
+            SEntMan.EventBus.RaiseLocalEvent(hive, smoke);
+            Assert.That(colony.AggressionSeconds, Is.Zero);
+            Assert.That(colony.Aggressor, Is.Null);
+            apiaries.AdvanceActive((hive, colony), 5);
+            Assert.That(colony.Progress, Is.EqualTo(5));
+
+            // The metal hive's structural modifier absorbs the first ten points of blunt damage.
+            var strike = new DamageSpecifier { DamageDict = new() { ["Blunt"] = FixedPoint2.New(15) } };
+            Assert.That(damage.TryChangeDamage(hive, strike, origin: bystander), Is.True);
+            Assert.That(colony.AggressionSeconds, Is.Zero, "Active smoke prevents retaliation even after a damaging hit.");
+            colony.SmokeSeconds = 0;
+            Assert.That(damage.TryChangeDamage(hive, strike, origin: bystander), Is.True);
+            Assert.That(colony.Aggressor, Is.EqualTo(bystander));
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

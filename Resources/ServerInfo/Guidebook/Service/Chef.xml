@@ -1,74 +1,30 @@
 <Document>
-# Шеф-повар
-[textlink="Экспериментальная кухня" link="EclipseExperimentalCooking"] — работа с плитой, духовкой, пароваркой и обработкой ингредиентов. Для мёда и воска загляните в [textlink="справочник пасеки" link="EclipseBeekeeping"].
+# Кухня
 
-Каждый человек должен есть, и работа шеф-повара заключается в том, чтобы убедиться, что у людей есть что-то, кроме мусора.
+## Первая партия
 
-Прежде всего, вам необходимо ознакомиться с кухней и имеющимися в вашем распоряжении инструментами.
+1. Проверьте запасы муки, воды, яиц, мяса и овощей. Договоритесь с ботаником о поставках. За мёдом и воском обратитесь на [textlink="пасеку" link="EclipseBeekeeping"].
+2. Выберите блюдо в [textlink="сборнике рецептов для микроволновки" link="FoodRecipes"]. Сверьте количество продуктов и жидкостей.
+3. Загрузите ингредиенты в микроволновку и запустите приготовление. Готовую партию подайте на раздачу. Расставьте мышеловки, если в кухне завелись мыши.
 
 <Box>
-<GuideEntityEmbed Entity="KitchenKnife"/>
-<GuideEntityEmbed Entity="LargeBeaker"/>
-<GuideEntityEmbed Entity="ReagentContainerFlour"/>
-<GuideEntityEmbed Entity="FoodContainerEgg"/>
-<GuideEntityEmbed Entity="MobCow"/>
-</Box>
-<Box>
-<GuideEntityEmbed Entity="VendingMachineChefvend" Caption="Шефвенд"/>
-<GuideEntityEmbed Entity="KitchenMicrowave"/>
-<GuideEntityEmbed Entity="KitchenSpike"/>
-<GuideEntityEmbed Entity="VendingMachineDinnerware" Caption="ПосудоМат"/>
+  <GuideEntityEmbed Entity="KitchenMicrowave"/>
+  <GuideEntityEmbed Entity="VendingMachineChefvend"/>
+  <GuideEntityEmbed Entity="VendingMachineDinnerware"/>
 </Box>
 
-## Подготовка кухни:
+## Подготовка продуктов
 
-Трудно выразить словами, как быть шеф-поваром, чувствуя взгляд на затылке, но вот некоторые основы.
+- [bold]Тесто.[/bold] Смешайте в мензурке 15 ед. муки и 10 ед. воды. Воду можно набрать из раковины.
+- [bold]Мука.[/bold] Установите в измельчитель мензурку, загрузите пшеницу и выберите измельчение.
+- [bold]Молоко.[/bold] Возьмите пустую ёмкость и нажмите на корову с зажатой клавишей Alt.
+- [bold]Мясо.[/bold] Примените кухонный нож к туше. Обезьян и других гуманоидов для разделки перетащите на мясной крюк.
 
-- Проверьте, что у вас есть под рукой, когда дело доходит до ингредиентов, в большинстве кухонь есть мука, рис, яйца, кубики обезьяны и несколько других вещей, с которых можно начать.
-- Попробуйте замесить тесто, смешав воду и муку в стакане. (Используйте раковины!)
-- Посмотрите в справочнике Вики (или в разделе Рецепты еды), что можно приготовить, и положите все перечисленные ингредиенты в микроволновую печь, чтобы приготовить еду.
-- Установите мышеловки. Если ничего не предпринимать, то останется лишь наблюдать как мыши уплетают весь ваш труд за обе щеки.
+<Box>
+  <GuideEntityEmbed Entity="KitchenReagentGrinder"/>
+  <GuideEntityEmbed Entity="FoodDough"/>
+  <GuideEntityEmbed Entity="KitchenSpike"/>
+</Box>
 
-Когда вы станете немного опытнее и будете знать, что вы можете приготовить, возможно, лучше составить несколько меню или "шпаргалку", чтобы вы могли дать список ингредиентов ботанику.
-
-## Замешивание теста:
-Добавьте муку и воду в мензурку. (Используйте раковину для воды!)
-<Box>
-<GuideEntityEmbed Entity="LargeBeaker"/>
-<GuideEntityEmbed Entity="ReagentContainerFlour"/>
-<GuideEntityEmbed Entity="DrinkWaterBottleFull" Caption="вода"/>
-<GuideEntityEmbed Entity="FoodDough"/>
-</Box>
-## Изготовление муки:
-Поместите пшеницу в измельчитель (не забудьте вставить мензурку) и измельчите её!
-<Box>
-<GuideEntityEmbed Entity="KitchenReagentGrinder"/>
-<GuideEntityEmbed Entity="LargeBeaker"/>
-<GuideEntityEmbed Entity="WheatBushel"/>
-<GuideEntityEmbed Entity="ReagentContainerFlour"/>
-</Box>
-## Получение растений:
-Обратитесь в гидропонику за тем, что вам нужно. Без ботаника вам, возможно, придется выращивать растения самостоятельно.
-<Box>
-<GuideEntityEmbed Entity="SignHydro1" Caption=" "/>
-<GuideEntityEmbed Entity="hydroponicsTray"/>
-<GuideEntityEmbed Entity="WheatBushel"/>
-</Box>
-## Сбор молока:
-Alt+ЛКМ на корове с контейнером в руке. (мензурка, ведро, кувшин для молока и т.д.).
-<Box>
-<GuideEntityEmbed Entity="Bucket"/>
-<GuideEntityEmbed Entity="MobCow"/>
-<GuideEntityEmbed Entity="DrinkMilkCarton"/>
-</Box>
-## Разделка туш:
-В большинстве случаев, вы можете использовать нож на мёртвом существе. Лучше всего делать это в холодильнике, так как в результате будет... грязно.
-
-Однако обезьян (и других гуманоидов) нужно перетащить на мясной крюк для разделки.
-<Box>
-<GuideEntityEmbed Entity="KitchenSpike"/>
-<GuideEntityEmbed Entity="KitchenKnife"/>
-<GuideEntityEmbed Entity="MobMonkey"/>
-<GuideEntityEmbed Entity="FoodMeat"/>
-</Box>
+Плита, духовка, пароварка и миска для подготовки позволяют менять свойства продуктов. [textlink="Экспериментальная кухня" link="EclipseExperimentalCooking"]
 </Document>

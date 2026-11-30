@@ -1,0 +1,39 @@
+- type: entity
+  parent: BaseItem
+  id: GardenCropStake
+  name: crop stake
+  description: Place one in each parent bed and two in the empty bed between them to crossbreed plants.
+  components:
+  - type: Item
+    size: Tiny
+  - type: Sprite
+    sprite: Objects/Misc/chopstick.rsi
+    state: icon
+  - type: GardenStake
+  - type: Construction
+    graph: GardenCropStake
+    node: stake
+  - type: GuideHelp
+    guides:
+    - Botany
+
+- type: constructionGraph
+  id: GardenCropStake
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: stake
+      steps:
+      - material: WoodPlank
+        amount: 1
+  - node: stake
+    entity: GardenCropStake
+
+- type: construction
+  id: GardenCropStake
+  graph: GardenCropStake
+  startNode: start
+  targetNode: stake
+  category: construction-category-tools
+  objectType: Item

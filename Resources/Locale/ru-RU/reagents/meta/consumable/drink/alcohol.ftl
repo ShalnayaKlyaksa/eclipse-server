@@ -263,7 +263,7 @@ reagent-name-silencer = глушитель
 reagent-desc-silencer = Напиток из рая мимов.
 
 reagent-name-singulo = сингуло
-reagent-desc-singulo = Блю-спейс напиток!
+reagent-desc-singulo = Напиток, закрученный в маленький вихрь.
 
 reagent-name-snow-white = Белый Снег
 reagent-desc-snow-white = Морозная свежесть.

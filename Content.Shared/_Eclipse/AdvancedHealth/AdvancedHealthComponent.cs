@@ -33,6 +33,8 @@ public sealed partial class AdvancedHealthComponent : Component
     [DataField, AutoNetworkedField] public float Oxygenation = 100f;
     /// <summary>Current respiratory rate in breaths per minute.</summary>
     [DataField, AutoNetworkedField] public float RespiratoryRate = 14f;
+    [DataField] public float ManualVentilationTime;
+    [DataField, AutoNetworkedField] public bool IsManuallyVentilated;
     /// <summary>Modelled tidal volume in litres, before anatomical airway/lung restrictions.</summary>
     [DataField, AutoNetworkedField] public float TidalVolume = 0.5f;
 
@@ -40,7 +42,7 @@ public sealed partial class AdvancedHealthComponent : Component
     {
         get
         {
-            if (!NeedsOxygen || IsHeartStopped || IsSuffocating)
+            if (!NeedsOxygen || IsHeartStopped && !IsManuallyVentilated || IsSuffocating)
                 return 0f;
             var capacity = PulmonaryFunction * (1f - ClinicalLungImpairment);
             if (BodyParts.TryGetValue(BodyPartSlot.Neck, out var neck))
@@ -49,15 +51,26 @@ public sealed partial class AdvancedHealthComponent : Component
         }
     }
 
-    /// <summary>Effective blood loss in ml/s; shared with the chip so tourniquets are reflected immediately.</summary>
-    public float GetBloodLossRate(BodyPartState part)
+    public bool HasViableVentilationAirway => NeedsOxygen && !IsBrainDestroyed
+        && PulmonaryFunction * (1f - ClinicalLungImpairment) > 0.05f
+        && BodyParts.TryGetValue(BodyPartSlot.Neck, out var neck) && !neck.IsDestroyed && neck.OrganFraction > 0.05f
+        && BodyParts.TryGetValue(BodyPartSlot.Chest, out var chest) && !chest.IsDestroyed;
+
+    /// <summary>Effective blood loss in ml/s. Open wounds can still drain after death.</summary>
+    public float GetBloodLossRate(BodyPartState part, bool postmortem = false)
     {
+        if (postmortem && (!HasBlood || BloodVolume <= 0f))
+            return 0f;
+
         var rate = 0f;
         var externalMultiplier = part.HasTourniquet && part.Slot.IsLimb()
             ? 1f - TourniquetEffectiveness : 1f;
         foreach (var wound in part.Wounds)
-            rate += Math.Max(0f, wound.ExternalBleedingRate * externalMultiplier)
-                + Math.Max(0f, wound.InternalBleedingRate);
+        {
+            rate += Math.Max(0f, wound.ExternalBleedingRate * externalMultiplier);
+            if (!postmortem)
+                rate += Math.Max(0f, wound.InternalBleedingRate);
+        }
         return rate;
     }
     /// <summary>True while the body's respirator is below its suffocation threshold.</summary>
@@ -78,6 +91,7 @@ public sealed partial class AdvancedHealthComponent : Component
     [DataField, AutoNetworkedField] public float ClinicalFever;
     [DataField, AutoNetworkedField] public float Analgesia;
     [DataField, AutoNetworkedField] public float Sedation;
+    public bool IsUnderGeneralAnesthesia => IsUnconscious && Sedation >= 0.8f && Analgesia >= 0.65f;
     [DataField, AutoNetworkedField] public float RespiratoryDepression;
     [DataField, AutoNetworkedField] public float ClinicalPulseDrive;
     /// <summary>Game physiology concentration in mmol/L, tuned separately from real treatment.</summary>
@@ -106,6 +120,7 @@ public sealed partial class AdvancedHealthComponent : Component
     [DataField, AutoNetworkedField] public float VascularTone = 1f;
     /// <summary>External chest-compression support (CPR) providing partial perfusion during arrest, 0..1.</summary>
     [DataField, AutoNetworkedField] public float CprSupport;
+    [DataField] public float PostShockRhythmTime;
     /// <summary>Extra sympathetic/inotropic drive from drugs (e.g. epinephrine), decays over time.</summary>
     [DataField, AutoNetworkedField] public float AdrenalineDrive;
 
@@ -267,6 +282,9 @@ public enum AdvancedTreatmentType : byte
     ChestBurnGraft,
     OrganExtraction,
     OrganImplantation,
+    BruiseCare,
+    BurnCare,
+    SurgicalRetraction,
 }
 
 [RegisterComponent]

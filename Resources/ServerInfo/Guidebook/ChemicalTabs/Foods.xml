@@ -1,8 +1,5 @@
 <Document>
-# Foods
-
-These reagents are mostly used in the kitchen. Very helpful for Chefs and/or Service Workers.
+# Пищевые вещества
 
 <GuideReagentGroupEmbed Group="Foods"/>
-
 </Document>

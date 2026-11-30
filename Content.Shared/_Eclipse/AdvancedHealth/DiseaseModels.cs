@@ -1,13 +1,12 @@
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
+using Content.Shared.Humanoid.Prototypes;
 
 namespace Content.Shared._Eclipse.AdvancedHealth;
 
 /// <summary>
-/// A disease definition. Diseases progress while the immune system is too weak to clear them and
-/// apply medical effects and debuffs (weakness, clumsiness, etc.). This is the foundation — more
-/// effects (melee/accuracy hooks) can be layered on later.
+/// Clinical presentation, host eligibility, test method, treatment and progression of a condition.
 /// </summary>
 [Prototype]
 public sealed partial class AdvancedDiseasePrototype : IPrototype
@@ -20,6 +19,8 @@ public sealed partial class AdvancedDiseasePrototype : IPrototype
     [DataField] public ClinicalTest Diagnostic = ClinicalTest.Examination;
     [DataField] public BodyPartSlot Region = BodyPartSlot.Chest;
     [DataField] public string? RequiredOrgan;
+    [DataField] public ProtoId<SpeciesPrototype>? RequiredSpecies;
+    [DataField] public bool SampleOnly;
     [DataField] public bool Airborne;
     [DataField] public bool Bloodborne;
     [DataField] public MedicationClass Treatment;
@@ -33,6 +34,9 @@ public sealed partial class AdvancedDiseasePrototype : IPrototype
     [DataField] public float Fever;
     [DataField] public float GlucoseRise;
     [DataField] public float OrganImpairment;
+    [DataField] public float Nausea;
+    [DataField] public float GastricBleeding;
+    [DataField] public List<ClinicalSymptoms> Signs = new();
     [DataField] public ProtoId<AdvancedDiseasePrototype>? Complication;
     /// <summary>Short status word shown for the debuff it causes, e.g. "Слабость".</summary>
     [DataField] public LocId? StatusLabel;
@@ -66,6 +70,7 @@ public sealed partial class AdvancedDiseasePrototype : IPrototype
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 public sealed partial class AdvancedDiseaseComponent : Component
 {
+    public float RespiratorySymptomCooldown;
     public float NauseaExposure;
     public float VomitCooldown;
     public float VomitSymptomsRemaining;
@@ -97,4 +102,5 @@ public enum ClinicalSymptoms : ushort
 {
     None = 0, Fever = 1, Breathlessness = 2, Pain = 4, CirculatoryFailure = 8,
     Sedation = 16, DrugReaction = 32, GlucoseAbnormal = 64, Nausea = 128, Vomiting = 256, Hematemesis = 512,
+    Cough = 1024, Rhinitis = 2048, Weakness = 4096,
 }

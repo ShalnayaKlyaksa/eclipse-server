@@ -1,16 +1,23 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.IntegrationTests.Fixtures;
+using Content.Server.Ame;
+using Content.Server.Ame.Components;
+using Content.Server.Ame.EntitySystems;
 using Content.Server.GameTicking;
 using Content.Server.Power.Components;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Power.NodeGroups;
 using Content.Server.Power.Pow3r;
 using Content.Shared.Maps;
+using Content.Shared.Ame.Components;
 using Content.Shared.Power.Components;
 using Content.Shared.NodeContainer;
 using Robust.Server.GameObjects;
+using Robust.Shared.Containers;
 using Robust.Shared.EntitySerialization;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.Power;
 
@@ -41,6 +48,56 @@ public sealed class StationPowerTests : GameTest
     {
         Dirty = true,
     };
+
+    [Test]
+    public async Task BoxStartsWithAWorkingStationEngine()
+    {
+        EntityUid controller = default;
+        await Server.WaitAssertion(() =>
+        {
+            // Game map prototypes are registered only on the server.
+            ProtoId<GameMapPrototype> box = "Box";
+            var map = SProtoMan.Index(box);
+            Server.System<GameTicker>().LoadGameMap(map, out _, DeserializationOptions.Default with { InitializeMaps = true });
+        });
+        await Server.WaitRunTicks(2);
+
+        await Server.WaitAssertion(() =>
+        {
+            var furnaces = SEntMan.EntityQueryEnumerator<PowerConsumerComponent, MetaDataComponent>();
+            var controllers = SEntMan.EntityQueryEnumerator<AmeControllerComponent>();
+            Assert.That(controllers.MoveNext(out controller, out _), Is.True);
+            Assert.That(controllers.MoveNext(out _, out _), Is.False);
+            var nodes = SEntMan.GetComponent<NodeContainerComponent>(controller);
+            Assert.That(nodes.Nodes["ame"].NodeGroup, Is.TypeOf<AmeNodeGroup>());
+            Assert.That(((AmeNodeGroup) nodes.Nodes["ame"].NodeGroup).CoreCount, Is.EqualTo(4));
+
+            var supplier = SEntMan.GetComponent<PowerSupplierComponent>(controller);
+            Assert.That(supplier.Net, Is.TypeOf<PowerNet>());
+            Assert.That(((PowerNet) supplier.Net).Chargers, Is.Not.Empty);
+            var containers = Server.System<SharedContainerSystem>();
+            var fuel = containers.GetContainer(controller, SharedAmeControllerComponent.FuelSlotId)
+                .ContainedEntities.Single();
+            Assert.That(SEntMan.GetComponent<AmeFuelContainerComponent>(fuel).FuelAmount, Is.Positive);
+
+            PowerConsumerComponent furnace = null;
+            while (furnaces.MoveNext(out var consumer, out var metadata))
+            {
+                if (metadata.EntityPrototype?.ID == "IndustrialBlastFurnace")
+                    furnace = consumer;
+            }
+            Assert.That((furnace?.Net as PowerNet)?.Dischargers, Is.Not.Empty, "The mapped furnace needs an active MV feed.");
+
+            Server.System<AmeControllerSystem>().SetInjecting(controller, true);
+        });
+        await RunSeconds(11);
+
+        await Server.WaitAssertion(() =>
+        {
+            var supplier = SEntMan.GetComponent<PowerSupplierComponent>(controller);
+            Assert.That(supplier.MaxSupply, Is.EqualTo(180618f).Within(1));
+        });
+    }
 
     [Explicit]
     [Test, TestCaseSource(nameof(GameMaps))]

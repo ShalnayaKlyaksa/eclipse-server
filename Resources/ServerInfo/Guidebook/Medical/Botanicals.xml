@@ -1,7 +1,7 @@
 <Document>
-# Ботаника
+# Лекарства из растений
 
-Ботаника и Химия часто могут сотрудничать для производства лекарств получше (или развлекательных коктейлей). Возможно, стоит дать им необходимые удобрения, а взамен попросить несколько лекарственных растений.
+Договоритесь с ботаником, какие растения нужны для приготовления препаратов. Для каждого сырья проверьте состав и способ обработки в карточке реагента.
 
 <Box>
 <GuideEntityEmbed Entity="FoodGalaxythistle"/>
@@ -12,9 +12,4 @@
 </Box>
 
 <GuideReagentGroupEmbed Group="Botanical"/>
-<GuideReagentEmbed Reagent="UnstableMutagen"/>
-<GuideReagentEmbed Reagent="Cryoxadone"/>
-<GuideReagentEmbed Reagent="Dylovene"/>
-<GuideReagentEmbed Reagent="Phalanximine"/>
-
 </Document>

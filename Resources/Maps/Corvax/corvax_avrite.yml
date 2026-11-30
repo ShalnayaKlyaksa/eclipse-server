@@ -147751,7 +147751,7 @@ entities:
     - type: Transform
       pos: 23.5,-48.5
       parent: 2
-- proto: ClosetBluespace
+- proto: ClosetMaintenance
   entities:
   - uid: 20040
     components:

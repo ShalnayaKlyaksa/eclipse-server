@@ -1,25 +1,17 @@
 <Document>
-  # Atmospherics
-  Atmospherics is the engineering subdepartment responsible for maintaining the station's atmosphere, and ensuring that it is safe and breathable for the crew.
+# Атмосфера
 
-  Atmospherics is run by Atmospheric Technicians, who are overseen by the Chief Engineer.
+Атмосферный техник отвечает за подачу воздуха, отвод отходов и изоляцию аварийных отсеков. Держите под рукой газоанализатор, атмос голопроектор, гермокостюм и запас воздуха.
 
-  <Box>
-    <GuideEntityEmbed Entity="ToyFigurineAtmosTech" Caption="Atmosian"/>
-    <GuideEntityEmbed Entity="ToyFigurineChiefEngineer" Caption="CE"/>
-  </Box>
-  <Box>
-    [color=#999999][italic][italic][/color]
-  </Box>
+## С чего начать
 
-  ## Responsibilities
-  Generally, you'll be responding to [textlink="atmospheric upsets" link="AtmosphericUpsets"] throughout the station.
-  These can range from minor leaks to full-on [textlink="fires" link="Fires"] or [textlink="spacing" link="Spacing"] incidents.
+1. На [textlink="консоли атмосферной сигнализации" link="AtmosphericAlertsComputer"] найдите отсеки с тревогой. Сверьте давление, температуру и состав воздуха [textlink="газоанализатором" link="AtmosTools"].
+2. Отделите опасный отсек пожарными шлюзами или временным барьером. Выберите инструкцию для [textlink="разгерметизации" link="Spacing"], [textlink="пожара" link="Fires"] или [textlink="перепада давления" link="DeltaPressure"].
+3. Устраните причину. Проверьте воздух после ремонта и верните [textlink="воздушную сигнализацию" link="AirAlarms"] в штатный режим.
 
-  People from other departments may also request [textlink="canned gasses" link="GasCanisters"] for their department duties, such as [textlink="plasma" link="Gasses"] for the [textlink="Research Department" link="Science"] or [textlink="carbon dioxide" link="Gasses"] for [textlink="Chemistry" link="Chemist"].
+## Что обслуживать
 
-  In your downtime, you may seek to improve the station by setting up rooms with different atmospheres for [textlink="Voxes" link="Vox"] and other species, or by setting up production of [textlink="exotic gasses" link="Gasses"] for the station's needs.
-
-  When there's no work to do, you may be expected to help regular Station Engineers with their tasks, and mentor new Station Engineers and Atmospheric Technicians.
-
+- [textlink="Трубопроводы станции" link="AtmosphericsSystems"]. Подача, отходы, сигналы и хранение газа.
+- [textlink="Оборудование для газа" link="GasManipulation"]. Трубы, насосы, клапаны, канистры и термомашины.
+- [textlink="Справочник газов" link="Gasses"]. Свойства и применение каждого газа.
 </Document>

@@ -491,58 +491,50 @@
 
 - type: jobIcon
   parent: JobIcon
-  id: JobIconDeathSquad
-  icon:
-    sprite: *icon-rsi
-    state: DeathSquad
-  jobName: job-name-deathsquad
-
-- type: jobIcon
-  parent: JobIcon
   id: JobIconERTLeader
   icon:
-    sprite: *icon-rsi
-    state: ERTLeader
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: ikr
   jobName: job-name-ertleader
 
 - type: jobIcon
   parent: JobIcon
   id: JobIconERTChaplain
   icon:
-    sprite: *icon-rsi
-    state: ERTChaplain
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: ikr_chaplain
   jobName: job-name-ertchaplain
 
 - type: jobIcon
   parent: JobIcon
   id: JobIconERTEngineer
   icon:
-    sprite: *icon-rsi
-    state: ERTEngineer
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: ikr_engineer
   jobName: job-name-ertengineer
 
 - type: jobIcon
   parent: JobIcon
   id: JobIconERTSecurity
   icon:
-    sprite: *icon-rsi
-    state: ERTSecurity
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: ikr_security
   jobName: job-name-ertsecurity
 
 - type: jobIcon
   parent: JobIcon
   id: JobIconERTMedic
   icon:
-    sprite: *icon-rsi
-    state: ERTMedical
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: ikr_medic
   jobName: job-name-ertmedic
 
 - type: jobIcon
   parent: JobIcon
   id: JobIconERTJanitor
   icon:
-    sprite: *icon-rsi
-    state: ERTJanitor
+    sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+    state: ikr_janitor
   jobName: job-name-ertjanitor
 
 - type: jobIcon

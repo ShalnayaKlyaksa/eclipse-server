@@ -1,0 +1,13 @@
+guide-entry-cl-chapter-23 = 23X
+guide-entry-cl-chapter-24 = 24X
+guide-entry-cl-chapter-33 = 33X
+guide-entry-cl-chapter-34 = 34X
+guide-entry-cl-chapter-44 = 44X
+guide-entry-cl-chapter-51 = 51X
+guide-entry-cl-chapter-52 = 52X
+guide-entry-cl-chapter-53 = 53X
+guide-entry-cl-chapter-54 = 54X
+guide-entry-cl-chapter-61 = 61X
+guide-entry-cl-chapter-62 = 62X
+guide-entry-cl-chapter-63 = 63X
+guide-entry-cl-chapter-64 = 64X

@@ -11,6 +11,7 @@ namespace Content.Server._Eclipse.AdvancedHealth;
 public sealed partial class ClinicalOutbreakComponent : Component
 {
     [DataField] public List<ProtoId<AdvancedDiseasePrototype>> Conditions = new() { "SpaceFlu", "ClinicalGastroenteritis", "ClinicalCellulitis" };
+    [DataField] public bool IncludeSpeciesConditions = true;
 }
 
 /// <summary>A single patient starts a clinical incident; no station-wide instant infection.</summary>
@@ -18,17 +19,25 @@ public sealed class ClinicalOutbreakSystem : StationEventSystem<ClinicalOutbreak
 {
     [Dependency] private readonly AdvancedDiseaseSystem _clinical = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private readonly IPrototypeManager _prototypes = default!;
 
     protected override void Started(EntityUid uid, ClinicalOutbreakComponent comp, GameRuleComponent rule, GameRuleStartedEvent args)
     {
-        if (!TryGetRandomStation(out var station) || comp.Conditions.Count == 0) return;
+        if (!TryGetRandomStation(out var station)) return;
+        var conditions = new List<ProtoId<AdvancedDiseasePrototype>>(comp.Conditions);
+        if (comp.IncludeSpeciesConditions)
+            foreach (var condition in _prototypes.EnumeratePrototypes<AdvancedDiseasePrototype>())
+                if (condition.RequiredSpecies != null)
+                    conditions.Add(condition.ID);
+        _random.Shuffle(conditions);
         var candidates = new List<EntityUid>();
         var query = EntityQueryEnumerator<ActorComponent, AdvancedHealthComponent, TransformComponent>();
         while (query.MoveNext(out var patient, out _, out _, out var transform))
             if (StationSystem.GetOwningStation(patient, transform) == station) candidates.Add(patient);
         _random.Shuffle(candidates);
         foreach (var patient in candidates)
-            if (_clinical.ApplyCondition(patient, _random.Pick(comp.Conditions), 0.25f))
+        foreach (var condition in conditions)
+            if (_clinical.ApplyCondition(patient, condition, 0.25f))
             {
                 ChatSystem.DispatchStationAnnouncement(station.Value, Loc.GetString("clinical-outbreak-announcement"));
                 return;

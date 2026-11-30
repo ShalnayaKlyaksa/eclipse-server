@@ -2,7 +2,7 @@
   parent: BaseMachinePowered
   id: FaxMachineBase
   name: long range fax machine
-  description: Bluespace technologies on the application of bureaucracy.
+  description: A long-range transmitter for scanning and printing documents.
   components:
   - type: Sprite
     sprite: Structures/Machines/fax_machine.rsi

@@ -241,7 +241,7 @@
   - type: DamageSquareImmunity
   - type: GuideHelp
     guides:
-    - MinorAntagonists
+    - SpaceDragon
 
 - type: entity
   parent: BaseMobDragon

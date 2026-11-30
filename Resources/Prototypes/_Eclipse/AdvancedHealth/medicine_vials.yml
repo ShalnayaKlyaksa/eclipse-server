@@ -4,6 +4,11 @@
   id: AdvancedMedicineVialBase
   name: medicine vial
   description: A labelled 30-unit medicine vial. Draw the solution with a syringe.
+  components:
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/medicine_vial.rsi
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/medicine_vial.rsi
 
 - type: entity
   parent: AdvancedMedicineVialBase

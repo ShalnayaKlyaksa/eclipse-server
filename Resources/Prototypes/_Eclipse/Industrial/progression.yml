@@ -492,15 +492,6 @@
     IndustrialSiliconDioxide1: 1
   minimumTier: Basic
 - type: industrialRecipe
-  id: IndustrialFormIronPlates
-  processor: Assembler
-  time: 4
-  inputs:
-    IndustrialIronIngot: 1
-  outputs:
-    IndustrialIronPlate1: 1
-  minimumTier: Basic
-- type: industrialRecipe
   id: IndustrialCrushIronIngot
   processor: Crusher
   time: 6
@@ -743,7 +734,6 @@
   genericUnlocks:
   - unlockDescription: industrial-tech-salvageequipment-desc
   recipeUnlocks:
-  - OreBagOfHolding
   - AdvancedMineralScannerEmpty
   - ClothingShoesBootsJump
 - type: technology
@@ -908,9 +898,11 @@
   requireDataDisk: true
 - type: industrialRecipe
   id: IndustrialProduceAdvancedLaser
-  processor: Assembler
+  processor: MilitaryAssembler
+  requireSelection: true
   time: 20
   inputs:
+    IndustrialWeaponComponents: 1
     SheetPlasteel: 8
     IndustrialAdvancedBoard: 2
     IndustrialAdvancedProcessor: 2
@@ -1484,22 +1476,12 @@
 - type: industrialFabricationRecipe
   id: PrepareIndustrialSampleMetallurgy
   result: IndustrialResearchSampleMetallurgy
-  ingredients: &id001
+  ingredients:
     IndustrialAlloyBlank: 1
     IndustrialSiliconDioxide: 2
     IndustrialPrintedBoard: 1
   duration: 15
   requiredTechnology: IndustrialMetallurgy
-- type: industrialRecipe
-  id: AutoPrepareIndustrialSampleMetallurgy
-  processor: Assembler
-  minimumTier: Industrial
-  requiredTechnology: IndustrialMetallurgy
-  time: 8
-  inputs: *id001
-  outputs:
-    IndustrialResearchSampleMetallurgy: 1
-  requireDataDisk: true
 - type: entity
   id: IndustrialResearchSampleElectronics
   parent: BaseItem
@@ -1515,21 +1497,11 @@
 - type: industrialFabricationRecipe
   id: PrepareIndustrialSampleElectronics
   result: IndustrialResearchSampleElectronics
-  ingredients: &id002
+  ingredients:
     IndustrialAdvancedBoard: 1
     IndustrialAdvancedProcessor: 1
   duration: 15
   requiredTechnology: IndustrialPrecisionElectronics
-- type: industrialRecipe
-  id: AutoPrepareIndustrialSampleElectronics
-  processor: Assembler
-  minimumTier: Industrial
-  requiredTechnology: IndustrialPrecisionElectronics
-  time: 8
-  inputs: *id002
-  outputs:
-    IndustrialResearchSampleElectronics: 1
-  requireDataDisk: true
 - type: entity
   id: IndustrialAdvancedLaserCarbine
   parent: WeaponLaserCarbine

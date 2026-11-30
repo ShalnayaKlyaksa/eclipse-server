@@ -2,6 +2,7 @@
   id: Chemicals
   name: guide-entry-chemicals
   text: "/ServerInfo/Guidebook/Chemicals.xml"
+  openArticleFromCatalog: true
   children:
   - Elements
   - Medicine
@@ -13,7 +14,6 @@
   - Biological
   - Special
   - Others
-  filterEnabled: True
 
 - type: guideEntry
   id: Elements

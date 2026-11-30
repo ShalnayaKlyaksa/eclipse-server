@@ -1,22 +1,24 @@
 - type: guideEntry
   id: Engineering
-  name: guide-entry-engineering
+  name: guide-entry-eclipse-engineering
   text: "/ServerInfo/Guidebook/Engineering/Engineering.xml"
+  openArticleFromCatalog: true
   children:
-  - Construction
-  - EclipseIndustrial
   - Power
   - Atmospherics
-  - ShuttleCraft
+  - Construction
+  - EclipseIndustrial
   - Networking
+  - ShuttleCraft
 
 - type: guideEntry
   id: Construction
-  name: guide-entry-construction
+  name: guide-entry-eclipse-engineering-construction
   text: "/ServerInfo/Guidebook/Engineering/Construction.xml"
+  openArticleFromCatalog: true
   children:
-  - Airlocks
   - ExpandingRepairingStation
+  - Airlocks
   - WirePanels
 
 - type: guideEntry
@@ -28,6 +30,7 @@
   id: Airlocks
   name: guide-entry-airlocks
   text: "/ServerInfo/Guidebook/Engineering/Airlocks.xml"
+  openArticleFromCatalog: true
   children:
   - AirlockSecurity
 
@@ -45,21 +48,23 @@
   id: Atmospherics
   name: guide-entry-atmospherics
   text: "/ServerInfo/Guidebook/Engineering/Atmospherics.xml"
+  openArticleFromCatalog: true
   children:
-  - GasManipulation
-  - AtmosphericsSystems
   - AtmosphericUpsets
   - AtmosTools
+  - AtmosphericsSystems
+  - GasManipulation
   - Gasses
 
 - type: guideEntry
   id: GasManipulation
-  name: guide-entry-gasmanipulation
+  name: guide-entry-eclipse-engineering-gas-equipment
   text: "/ServerInfo/Guidebook/Engineering/GasManipulation.xml"
+  openArticleFromCatalog: true
   children:
-  - AtmosphereInOut
   - Pipes
   - Pumps
+  - AtmosphereInOut
   - Valves
   - MixingAndFiltering
   - GasCanisters
@@ -81,6 +86,7 @@
   id: AtmosphereInOut
   name: guide-entry-atmosphereinout
   text: "/ServerInfo/Guidebook/Engineering/AtmosphereInOut.xml"
+  openArticleFromCatalog: true
   children:
   - AirVent
   - PassiveVent
@@ -117,6 +123,7 @@
   id: Valves
   name: guide-entry-valves
   text: "/ServerInfo/Guidebook/Engineering/Valves.xml"
+  openArticleFromCatalog: true
   children:
   - ManualValve
   - SignalValve
@@ -185,6 +192,7 @@
   id: AtmosphericsSystems
   name: guide-entry-atmosphericssystems
   text: "/ServerInfo/Guidebook/Engineering/AtmosphericsSystems.xml"
+  openArticleFromCatalog: true
   children:
   - PipeNetworks
   - DeviceMonitoringAndControl
@@ -200,6 +208,7 @@
   id: DeviceMonitoringAndControl
   name: guide-entry-devicemonitoringandcontrol
   text: "/ServerInfo/Guidebook/Engineering/DeviceMonitoringAndControl.xml"
+  openArticleFromCatalog: true
   children:
   - AirAlarms
   - AtmosphericAlertsComputer
@@ -232,11 +241,12 @@
 
 - type: guideEntry
   id: AtmosphericUpsets
-  name: guide-entry-atmosphericupsets
+  name: guide-entry-eclipse-engineering-atmos-emergencies
   text: "/ServerInfo/Guidebook/Engineering/AtmosphericUpsets.xml"
+  openArticleFromCatalog: true
   children:
-  - Fires
   - Spacing
+  - Fires
   - DeltaPressure
 
 - type: guideEntry
@@ -271,8 +281,9 @@
 
 - type: guideEntry
   id: Networking
-  name: guide-entry-networking
+  name: guide-entry-eclipse-engineering-device-links
   text: "/ServerInfo/Guidebook/Engineering/Networking.xml"
+  openArticleFromCatalog: true
   children:
   - AccessConfigurator
 
@@ -285,12 +296,12 @@
   id: Power
   name: guide-entry-power
   text: "/ServerInfo/Guidebook/Engineering/Power.xml"
+  openArticleFromCatalog: true
   children:
-    - Generators
-    - InspectingPower
-    - PowerStorage
-    - Ramping
-    - VoltageNetworks
+  - InspectingPower
+  - VoltageNetworks
+  - Generators
+  - PowerStorage
 
 - type: guideEntry
   id: InspectingPower
@@ -303,27 +314,24 @@
   text: "/ServerInfo/Guidebook/Engineering/PowerStorage.xml"
 
 - type: guideEntry
-  id: Ramping
-  name: guide-entry-ramping
-  text: "/ServerInfo/Guidebook/Engineering/Ramping.xml"
-
-- type: guideEntry
   id: VoltageNetworks
-  name: guide-entry-voltagenetworks
+  name: guide-entry-eclipse-engineering-voltage
   text: "/ServerInfo/Guidebook/Engineering/VoltageNetworks.xml"
 
 - type: guideEntry
   id: Generators
   name: guide-entry-generators
   text: "/ServerInfo/Guidebook/Engineering/Generators.xml"
+  openArticleFromCatalog: true
   children:
-  - PortableGenerator
   - AME
-  - SingularityTeslaEngine
+  - SolarPanels
+  - PortableGenerator
   - TEG
   - RTG
+  - EclipseNuclearReactor
+  - SingularityTeslaEngine
   - Supermatter
-  - SolarPanels
 
 - type: guideEntry
   id: AME
@@ -334,6 +342,7 @@
   id: SingularityTeslaEngine
   name: guide-entry-singularityteslaengine
   text: "/ServerInfo/Guidebook/Engineering/SingularityTeslaEngine.xml"
+  openArticleFromCatalog: true
   children:
   - SingularityEngine
   - TeslaEngine

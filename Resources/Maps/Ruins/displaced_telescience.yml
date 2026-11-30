@@ -1914,7 +1914,6 @@ entities:
       minPointsPerSecond: 40
       maxPointsPerSecond: 170
       growingPointMultiplier: 0
-      corePrototype: AnomalyBluespace
       coreInertPrototype: MobAbomination
       animationTime: 7
       offset: 0,0.05
@@ -2040,7 +2039,7 @@ entities:
     - type: Transform
       pos: 1.579378,-6.642523
       parent: 1
-- proto: BluespaceBeaker
+- proto: LargeBeaker
   entities:
   - uid: 471
     components:
@@ -2767,8 +2766,8 @@ entities:
   - uid: 158
     components:
     - type: MetaData
-      desc: An experimental telepad, akin to cargo telepads. Something went horribly wrong with this one.
-      name: experimental telepad
+      desc: The empty housing of an experimental solumbrite telepad. Its core is missing.
+      name: ruined solumbrite telepad
     - type: Transform
       pos: 2.5,-1.5
       parent: 1
@@ -2777,6 +2776,7 @@ entities:
     - CargoTelepad
     - Anchorable
     - Construction
+    - Machine
 - proto: Catwalk
   entities:
   - uid: 159
@@ -3269,7 +3269,7 @@ entities:
   - uid: 223
     components:
     - type: MetaData
-      desc: Bluespace technologies on the application of bureaucracy. This one looks really old.
+      desc: A long-range fax machine. This one looks really old.
       name: old long range fax machine
     - type: Transform
       pos: 4.5,-8.5
@@ -4867,7 +4867,7 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -3.5,-4.5
       parent: 1
-- proto: SyringeBluespace
+- proto: Syringe
   entities:
   - uid: 472
     components:

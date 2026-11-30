@@ -1,29 +1,16 @@
-﻿<Document>
-  # Wire Panels
-  Some station devices like airlocks, vending machines, and arcade consoles have wire panels, which control certain aspects of their functionality.
+<Document>
+# Панели проводки
 
-  These panels can be opened using a screwdriver to access the wiring inside.
+Сервисные панели есть у шлюзов, торговых автоматов и некоторых приборов. Откройте панель отвёрткой. При работе с проводкой используйте изолированные перчатки.
 
-  <Box>
-    <GuideEntityEmbed Entity="Wirecutter"/>
-    <GuideEntityEmbed Entity="Screwdriver"/>
-    <GuideEntityEmbed Entity="Multitool"/>
-  </Box>
+<Box>
+  <GuideEntityEmbed Entity="Screwdriver"/>
+  <GuideEntityEmbed Entity="Wirecutter"/>
+  <GuideEntityEmbed Entity="Multitool"/>
+  <GuideEntityEmbed Entity="ClothingHandsGlovesColorYellow"/>
+</Box>
 
-  From here you can use wirecutters and a multitool to interact with the wiring. Note that interacting with the wiring often requires insulated gloves, as if the wire is live, you can get shocked.
+Мультитул подаёт импульс по целому проводу. Кусачки разъединяют и восстанавливают провод. Перед ремонтом проверьте назначение проводов и состояние индикаторов. Разрыв может отключить питание, повлиять на блокировки или запустить действие прибора.
 
-  <Box>
-    <GuideEntityEmbed Entity="ClothingHandsGlovesColorYellow"/>
-  </Box>
-
-  You can cut and mend wires using the wirecutters and pulse wires using the multitool.
-
-  Cutting wires often completely disables or restores functionality to a device.
-  It may also trigger unintended functionality like shocking people, dropping door bolts, or exploding.
-
-  Pulsing wires can have a variety of effects, but oftentimes it either temporarily disables or enables functionality.
-
-  You can't pulse wires if the wire you're trying to pulse is cut. You have to mend the wire first.
-
-
+После ремонта проверьте работу оборудования и закройте панель. Если проводка [textlink="защищена облицовкой" link="AirlockSecurity"], осмотрите устройство и выберите штатный способ обслуживания.
 </Document>

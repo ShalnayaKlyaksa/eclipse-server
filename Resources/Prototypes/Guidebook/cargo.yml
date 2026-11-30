@@ -2,6 +2,7 @@
   id: Cargo
   name: guide-entry-cargo
   text: "/ServerInfo/Guidebook/Cargo/Cargo.xml"
+  openArticleFromCatalog: true
   children:
   - CargoBounties
   - Salvage

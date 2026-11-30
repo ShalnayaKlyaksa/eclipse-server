@@ -80,7 +80,8 @@ namespace Content.Shared.Throwing
 
         private void OnSleep(EntityUid uid, ThrownItemComponent thrownItem, ref PhysicsSleepEvent @event)
         {
-            StopThrow(uid, thrownItem);
+            if (thrownItem.StopOnSleep)
+                StopThrow(uid, thrownItem);
         }
 
         private void HandlePullStarted(PullStartedMessage message)

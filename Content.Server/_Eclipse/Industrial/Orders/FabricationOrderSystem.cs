@@ -69,6 +69,7 @@ public sealed class FabricationOrderSystem : EntitySystem
     {
         if (!Context(console, actor, out var terminal, out var station)) return false;
         if (terminal.Dispatcher || string.IsNullOrWhiteSpace(product) || !_prototypes.TryIndex<FabricationOrderProductPrototype>(product, out var entry) ||
+            !entry.Requestable ||
             quantity < 1 || quantity > entry.MaxQuantity || string.IsNullOrWhiteSpace(reason) || reason.Length > 240 || reason.Any(ch => char.IsControl(ch) && ch != '\n' && ch != '\r'))
             return Deny(console, actor, "fabrication-orders-invalid");
         var ledger = EnsureComp<StationFabricationOrdersComponent>(station);
@@ -170,10 +171,11 @@ public sealed class FabricationOrderSystem : EntitySystem
             var researched = licenses.Any(t => t == null || knowledge.Contains(t));
             var missing = researched ? null : licenses.Where(t => t != null).Select(t => _prototypes.Index<TechnologyPrototype>(t!))
                 .OrderBy(t => t.Cost).FirstOrDefault();
-            return new FabricationOrderProductInfo(product.ID, product.Product.Id, _prototypes.Index(product.Product).Name,
-                product.Category, product.MaxQuantity, researched, missing == null ? null : Loc.GetString(missing.Name));
+            return (product.Requestable, Info: new FabricationOrderProductInfo(product.ID, product.Product.Id,
+                _prototypes.Index(product.Product).Name, product.Category, product.MaxQuantity, researched,
+                missing == null ? null : Loc.GetString(missing.Name)));
         }).ToArray();
-        var catalog = products.ToDictionary(p => p.Id);
+        var catalog = products.ToDictionary(p => p.Info.Id, p => p.Info);
         var orders = new List<FabricationOrderInfo>();
         if (connected && TryComp<StationFabricationOrdersComponent>(station, out var ledger))
             foreach (var order in ledger.Orders)
@@ -183,7 +185,8 @@ public sealed class FabricationOrderSystem : EntitySystem
                     order.Reason, order.Urgent, order.Priority, order.Status, order.Assignee, order.Response,
                     Math.Max(0, (int) (_timing.CurTime - order.Created).TotalSeconds), product.Researched, product.Technology));
             }
-        return new(console.Dispatcher, console.Department, connected, products, orders.ToArray()) { Feedback = console.LastNotice };
+        var requestableProducts = products.Where(p => p.Requestable).Select(p => p.Info).ToArray();
+        return new(console.Dispatcher, console.Department, connected, requestableProducts, orders.ToArray()) { Feedback = console.LastNotice };
     }
 
     private void Refresh(EntityUid uid, FabricationOrderConsoleComponent console)

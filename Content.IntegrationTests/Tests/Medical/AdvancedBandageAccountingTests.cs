@@ -73,6 +73,7 @@ public sealed class AdvancedBandageAccountingTests : GameTest
             Assert.That(part.IsBandageDirty, Is.True);
             Assert.That(wound.IsDirty, Is.True);
             Assert.That(AdvancedTreatmentRules.IsNeeded(part, AdvancedTreatmentType.WoundCleaning), Is.False);
+            Assert.That(AdvancedTreatmentRules.IsNeeded(part, AdvancedTreatmentType.Bandage), Is.False);
 
             var verbs = SEntMan.System<SharedVerbSystem>();
             var label = Loc.GetString("advanced-health-remove-dirty-bandage",
@@ -88,9 +89,52 @@ public sealed class AdvancedBandageAccountingTests : GameTest
             var part = health.BodyParts[BodyPartSlot.LeftForearm];
             Assert.That(part.HasBandage, Is.False);
             Assert.That(part.IsBandageDirty, Is.False);
+            Assert.That(part.BandageExposure, Is.Zero);
             Assert.That(wound.ExternalBleedingRate, Is.GreaterThan(0));
             Assert.That(wound.InternalBleedingRate, Is.EqualTo(0.1f));
             Assert.That(AdvancedTreatmentRules.IsNeeded(part, AdvancedTreatmentType.WoundCleaning), Is.True);
+
+            var fresh = SEntMan.SpawnEntity("Gauze1", map.MapCoords);
+            Assert.That(ApplyWrap(patient, patient, fresh, part, AdvancedTreatmentType.Bandage, 1), Is.True);
+            SEntMan.System<AdvancedDiseaseSystem>().Advance((patient, health), 1);
+            Assert.That(part.HasBandage, Is.True);
+            Assert.That(part.IsBandageDirty, Is.False, "A new dressing needs its own contamination time.");
+            Assert.That(wound.IsDirty, Is.True, "A fresh dressing does not clean a contaminated wound.");
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [TestCase("Brutepack1", WoundType.Bruise, WoundType.Burn)]
+    [TestCase("Ointment1", WoundType.Burn, WoundType.Bruise)]
+    public async Task TopicalsTreatOnlyTheirIndicatedWound(string item, WoundType indicated, WoundType other)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid medicine = default;
+        var treated = new Wound { Type = indicated, Trauma = 5, Pain = 5 };
+        var untouched = new Wound { Type = other, Trauma = 5, Pain = 5 };
+        BodyPartState part = default!;
+        await Server.WaitAssertion(() =>
+        {
+            var medic = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            medicine = SEntMan.SpawnEntity(item, map.MapCoords);
+            part = SEntMan.GetComponent<AdvancedHealthComponent>(patient).BodyParts[BodyPartSlot.LeftForearm];
+            part.SkinIntegrity = 90f;
+            part.Wounds.AddRange([treated, untouched]);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(medic, medicine), Is.True);
+            var use = new AfterInteractEvent(medic, medicine, patient, map.GridCoords, true);
+            SEntMan.EventBus.RaiseLocalEvent(medicine, use);
+            Assert.That(use.Handled, Is.True);
+            Assert.That(part.Wounds, Has.Count.EqualTo(2));
+        });
+
+        await Pair.RunTicksSync(210);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(part.Wounds, Is.EqualTo(new[] { untouched }));
+            Assert.That(untouched.Pain, Is.EqualTo(5f));
+            Assert.That(part.SkinIntegrity, Is.GreaterThan(90f));
+            Assert.That(SEntMan.Deleted(medicine), Is.True);
             SEntMan.DeleteEntity(map.MapUid);
         });
     }
@@ -138,12 +182,7 @@ public sealed class AdvancedBandageAccountingTests : GameTest
             var tool = SEntMan.SpawnEntity(null, map.MapCoords);
             var roll = SEntMan.EnsureComponent<AdvancedBandageRollComponent>(tool);
             roll.Durability = 12;
-            var system = SEntMan.System<AdvancedTreatmentSystem>();
-            // Exercise the actual server accounting independently of the client's quality report and work cost.
-            var apply = typeof(AdvancedTreatmentSystem).GetMethod("ApplyBandageSegments", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            Assert.That(apply, Is.Not.Null, "The server bandage accounting method must be available.");
-            bool Apply(int percent) => (bool) apply.Invoke(system,
-                new object[] { patient, patient, tool, part.Slot, part, treatment, percent, false })!;
+            bool Apply(int percent) => ApplyWrap(patient, patient, tool, part, treatment, percent);
 
             Assert.That(Apply(7), Is.True);
             Assert.That(roll.Durability, Is.EqualTo(5));
@@ -164,5 +203,51 @@ public sealed class AdvancedBandageAccountingTests : GameTest
             Assert.That(Apply(1), Is.False);
             Assert.That(roll.Durability, Is.EqualTo(98));
         });
+    }
+
+    [TestCase("Gauze1", AdvancedTreatmentType.Bandage)]
+    [TestCase("MaterialCloth1", AdvancedTreatmentType.Bandage)]
+    [TestCase("AdvancedPressureBandage", AdvancedTreatmentType.PressureBandage)]
+    public async Task DressingRelievesPainAndItsSlipsCannotInjureThePatient(string item, AdvancedTreatmentType treatment)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var health = SEntMan.GetComponent<AdvancedHealthComponent>(patient);
+            var part = health.BodyParts[BodyPartSlot.LeftForearm];
+            var wound = new Wound { Type = WoundType.Cut, ExternalBleedingRate = 2, Pain = 30 };
+            part.Wounds.Add(wound);
+            var dressing = SEntMan.SpawnEntity(item, map.MapCoords);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(patient, dressing), Is.True);
+
+            var physiology = SEntMan.System<AdvancedHealthTickSystem>();
+            physiology.Update(1);
+            var patientPain = health.Pain;
+            var woundPain = wound.Pain;
+            var trauma = health.TraumaLoad;
+            Assert.That(patientPain, Is.GreaterThan(0));
+
+            var injuries = SEntMan.System<AdvancedTreatmentInjurySystem>();
+            Assert.That(injuries.ApplyInjury(patient, patient, part.Slot, treatment, dressing, 1), Is.False);
+            Assert.That(health.Pain, Is.EqualTo(patientPain));
+            Assert.That(health.TraumaLoad, Is.EqualTo(trauma));
+
+            Assert.That(ApplyWrap(patient, patient, dressing, part, treatment, 5), Is.True);
+            Assert.That(wound.IsBandaged, Is.True);
+            Assert.That(wound.Pain, Is.EqualTo(woundPain), "Covering a wound does not treat its underlying damage.");
+            physiology.Update(1);
+            Assert.That(health.Pain, Is.LessThan(patientPain * 0.9f));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    // Exercise the server accounting independently of the client's quality report and work cost.
+    private bool ApplyWrap(EntityUid patient, EntityUid user, EntityUid tool, BodyPartState part,
+        AdvancedTreatmentType treatment, int percent)
+    {
+        var apply = typeof(AdvancedTreatmentSystem).GetMethod("ApplyBandageSegments", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        return (bool) apply.Invoke(SEntMan.System<AdvancedTreatmentSystem>(),
+            new object[] { patient, user, tool, part.Slot, part, treatment, percent, false })!;
     }
 }

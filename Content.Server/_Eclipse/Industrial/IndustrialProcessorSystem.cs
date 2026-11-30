@@ -2,6 +2,7 @@ using Robust.Shared.Map;
 using System.Linq;
 using Content.Server.Popups;
 using Content.Server.Power.Components;
+using Content.Server.Power.EntitySystems;
 using Content.Server.Stack;
 using Content.Shared._Eclipse.Industrial;
 using Content.Shared._Eclipse.Industrial.Prototypes;
@@ -18,6 +19,8 @@ namespace Content.Server._Eclipse.Industrial;
 
 public sealed partial class IndustrialProcessorSystem : SharedIndustrialProcessorSystem
 {
+    private const float StandbyPower = 50f;
+
     [Dependency] private AppearanceSystem _appearance = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
@@ -39,6 +42,7 @@ public sealed partial class IndustrialProcessorSystem : SharedIndustrialProcesso
         SubscribeLocalEvent<IndustrialProcessorComponent, Content.Shared.Temperature.OnTemperatureChangeEvent>(OnTemperatureChanged);
         SubscribeLocalEvent<StackComponent, StackCountChangedEvent>(OnStoredStackChanged);
         SubscribeLocalEvent<IndustrialProcessorComponent, AnchorStateChangedEvent>(OnAnchorChanged);
+        SubscribeLocalEvent<IndustrialProcessorComponent, PowerConsumerReceivedChanged>(OnMediumVoltageChanged);
         SubscribeLocalEvent<IndustrialProcessorComponent, EntityTerminatingEvent>(OnTerminating);
         SubscribeLocalEvent<IndustrialProcessorComponent, Content.Shared.Research.Components.TechnologyDatabaseModifiedEvent>(OnResearchChanged);
         SubscribeLocalEvent<IndustrialProcessorComponent, Content.Shared.Research.Components.TechnologyDatabaseSynchronizedEvent>(OnResearchSynced);
@@ -57,9 +61,12 @@ public sealed partial class IndustrialProcessorSystem : SharedIndustrialProcesso
 
     private void OnMapInit(Entity<IndustrialProcessorComponent> ent, ref MapInitEvent args)
     {
-        if (ent.Comp.ProcessorType == IndustrialProcessorType.Buffer)
+        if (ent.Comp.ProcessorType == IndustrialProcessorType.Buffer ||
+            ent.Comp.SelectedRecipe is { } selected && IsInvalidRecipe(ent.Comp.ProcessorType, selected))
             ent.Comp.SelectedRecipe = null;
         ApplyTierSettings(ent);
+        if (ent.Comp.CurrentRecipe is { } current && IsInvalidRecipe(ent.Comp.ProcessorType, current))
+            CancelCycle(ent);
         UpdateAppearance(ent);
         var procConnect = EntityManager.System<SharedIndustrialProcessorPipeConnectSystem>();
         if (procConnect.TryAutoBindPortsFromAdjacentPipes(ent))
@@ -69,6 +76,9 @@ public sealed partial class IndustrialProcessorSystem : SharedIndustrialProcesso
         _pipeNetwork.InvalidateProcessorConnections(ent);
         TryStartProcessing(ent);
     }
+
+    private bool IsInvalidRecipe(IndustrialProcessorType processor, ProtoId<IndustrialRecipePrototype> id)
+        => !PrototypeManager.TryIndex(id, out IndustrialRecipePrototype? recipe) || recipe.Processor != processor;
 
     private void OnTemperatureChanged(Entity<IndustrialProcessorComponent> ent, ref Content.Shared.Temperature.OnTemperatureChangeEvent args)
     {
@@ -170,9 +180,14 @@ public sealed partial class IndustrialProcessorSystem : SharedIndustrialProcesso
 
         if (TryComp<ApcPowerReceiverComponent>(ent, out var receiver))
         {
-            var baseLoad = ent.Comp.BasePowerLoad > 0 ? ent.Comp.BasePowerLoad : receiver.Load;
-            ent.Comp.BasePowerLoad = baseLoad;
-            receiver.Load = baseLoad * specs.PowerMultiplier;
+            if (HasComp<PowerConsumerComponent>(ent))
+                receiver.Load = 0;
+            else
+            {
+                var baseLoad = ent.Comp.BasePowerLoad > 0 ? ent.Comp.BasePowerLoad : receiver.Load;
+                ent.Comp.BasePowerLoad = baseLoad;
+                receiver.Load = baseLoad * specs.PowerMultiplier;
+            }
         }
 
         Dirty(ent);
@@ -201,6 +216,7 @@ public sealed partial class IndustrialProcessorSystem : SharedIndustrialProcesso
                 {
                     if (comp.CurrentRecipe is not { } id ||
                         !PrototypeManager.TryIndex(id, out IndustrialRecipePrototype? recipe) ||
+                        recipe.Processor != comp.ProcessorType ||
                         !_container.TryGetContainer(ent, comp.InputContainerId, out var input) ||
                         !Resources.CanAfford(input.ContainedEntities, recipe.Inputs) || !HasFluidIngredients(ent, recipe))
                         CancelCycle(ent);
@@ -373,16 +389,48 @@ public sealed partial class IndustrialProcessorSystem : SharedIndustrialProcesso
         // Power can change while the process remains paused or research-locked.
         if (HasComp<IndustrialCrusherVisualsComponent>(ent))
             _appearance.SetData(ent, IndustrialProcessorVisuals.Powered, IsPowered(ent));
-        if (ent.Comp.BasePowerLoad > 0 && TryComp<ApcPowerReceiverComponent>(ent, out var receiver))
+        if (TryComp<PowerConsumerComponent>(ent, out var consumer))
+        {
+            var working = ent.Comp.IsWorking && !ent.Comp.WaitingForOutput &&
+                state is IndustrialProcessorState.Working or IndustrialProcessorState.Unpowered;
+            var load = ent.Comp.CanWorkWithoutPower || HasComp<IndustrialHeatPoweredComponent>(ent) ? 0f
+                : working ? ent.Comp.BasePowerLoad * MachineTierHelper.GetSpecs(ent.Comp.Tier).PowerMultiplier : StandbyPower;
+            if (consumer.DrawRate != load)
+            {
+                consumer.DrawRate = load;
+                state = GetState(ent);
+            }
+            _appearance.SetData(ent, IndustrialProcessorVisuals.MediumVoltagePowered, IsPowered(ent));
+        }
+        else if (ent.Comp.BasePowerLoad > 0 && TryComp<ApcPowerReceiverComponent>(ent, out var receiver))
             receiver.Load = TryComp<IndustrialExtractorComponent>(ent, out var extractor)
-                ? extractor.State is IndustrialProcessorState.Working or IndustrialProcessorState.Unpowered ? ent.Comp.BasePowerLoad : 50f
+                ? extractor.State is IndustrialProcessorState.Working or IndustrialProcessorState.Unpowered ? ent.Comp.BasePowerLoad : StandbyPower
                 : ent.Comp.CanWorkWithoutPower ? 0f :
                 ent.Comp.IsWorking && ent.Comp.Enabled && !ent.Comp.WaitingForOutput && state != IndustrialProcessorState.Unresearched
-                    ? ent.Comp.BasePowerLoad * MachineTierHelper.GetSpecs(ent.Comp.Tier).PowerMultiplier : 50f;
+                    ? ent.Comp.BasePowerLoad * MachineTierHelper.GetSpecs(ent.Comp.Tier).PowerMultiplier : StandbyPower;
         if (ent.Comp.LastState == state)
             return;
         ent.Comp.LastState = state;
         _appearance.SetData(ent, IndustrialProcessorVisuals.State, state);
+    }
+
+    protected override bool IsPowered(Entity<IndustrialProcessorComponent> ent)
+    {
+        if (!TryComp<PowerConsumerComponent>(ent, out var consumer))
+            return base.IsPowered(ent);
+
+        return ent.Comp.CanWorkWithoutPower || Transform(ent).Anchored && consumer.NetworkLoad.Enabled
+            && consumer.Net is { IsConnectedNetwork: true } && consumer.DrawRate > 0
+            && consumer.ReceivedPower >= consumer.DrawRate * 0.99f;
+    }
+
+    private void OnMediumVoltageChanged(Entity<IndustrialProcessorComponent> ent, ref PowerConsumerReceivedChanged args)
+    {
+        if (ent.Comp.AutoStart && IsPowered(ent))
+            TryStartProcessing(ent);
+
+        UpdateAppearance(ent);
+        UpdateUserInterface(ent);
     }
 
     protected override void OnPortModeChanged(Entity<IndustrialProcessorComponent> ent)

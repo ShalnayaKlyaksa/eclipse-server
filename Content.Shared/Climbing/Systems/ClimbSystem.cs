@@ -13,12 +13,14 @@ using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.Stunnable;
 using Content.Shared.Verbs;
+using Robust.Shared.Analyzers;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Collision.Shapes;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Controllers;
+using Robust.Shared.Physics.Dynamics;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Player;
@@ -39,6 +41,7 @@ public sealed partial class ClimbSystem : VirtualController
     [Dependency] private readonly SharedInteractionSystem _interactionSystem = default!;
     [Dependency] private readonly SharedPopupSystem _popupSystem = default!;
     [Dependency] private readonly SharedPhysicsSystem _physics = default!;
+    [Dependency] private SharedBroadphaseSystem _broadphase = default!;
     [Dependency] private readonly SharedStunSystem _stunSystem = default!;
     [Dependency] private readonly SharedTransformSystem _xformSystem = default!;
 
@@ -57,7 +60,9 @@ public sealed partial class ClimbSystem : VirtualController
         SubscribeLocalEvent<ClimbingComponent, UpdateCanMoveEvent>(OnMoveAttempt);
         SubscribeLocalEvent<ClimbingComponent, EntParentChangedMessage>(OnParentChange);
         SubscribeLocalEvent<ClimbingComponent, ClimbDoAfterEvent>(OnDoAfter);
+        SubscribeLocalEvent<ClimbingComponent, PreventCollideEvent>(OnClimbCollision);
         SubscribeLocalEvent<ClimbingComponent, EndCollideEvent>(OnClimbEndCollide);
+        SubscribeLocalEvent<ClimbingComponent, AfterAutoHandleStateEvent>(OnClimbState);
         SubscribeLocalEvent<ClimbingComponent, BuckledEvent>(OnBuckled);
         SubscribeLocalEvent<ClimbingComponent, EntGotInsertedIntoContainerMessage>(OnStored);
 
@@ -259,7 +264,7 @@ public sealed partial class ClimbSystem : VirtualController
     }
 
     public void Climb(EntityUid uid, EntityUid user, EntityUid climbable, bool silent = false, ClimbingComponent? climbing = null,
-        PhysicsComponent? physics = null, FixturesComponent? fixtures = null, ClimbableComponent? comp = null)
+        PhysicsComponent? physics = null, FixturesComponent? fixtures = null, ClimbableComponent? comp = null, bool moveToCenter = true)
     {
         if (!Resolve(uid, ref climbing, ref physics, ref fixtures, false))
             return;
@@ -279,7 +284,7 @@ public sealed partial class ClimbSystem : VirtualController
         if (targetEvent.Cancelled)
             return;
 
-        if (!ReplaceFixtures(uid, climbing, fixtures))
+        if (!ReplaceFixtures(uid, climbing, fixtures, moveToCenter))
             return;
 
         var xform = _xformQuery.GetComponent(uid);
@@ -291,7 +296,7 @@ public sealed partial class ClimbSystem : VirtualController
         var localDirection = (-parentRot).RotateVec(worldDirection);
 
         // On top of it already so just do it in place.
-        if (localDirection.LengthSquared() < 0.01f)
+        if (!moveToCenter || localDirection.LengthSquared() < 0.01f)
         {
             climbing.NextTransition = null;
         }
@@ -306,6 +311,9 @@ public sealed partial class ClimbSystem : VirtualController
         }
 
         climbing.IsClimbing = true;
+        climbing.ClimbedByJump = !moveToCenter;
+        if (climbing.ClimbedByJump)
+            RefilterClimbContacts(uid, fixtures);
         Dirty(uid, climbing);
 
         _audio.PlayPredicted(comp.FinishClimbSound, climbable, user);
@@ -346,12 +354,12 @@ public sealed partial class ClimbSystem : VirtualController
     /// Replaces the current fixtures with non-climbing collidable versions so that climb end can be detected
     /// </summary>
     /// <returns>Returns whether adding the new fixtures was successful</returns>
-    private bool ReplaceFixtures(EntityUid uid, ClimbingComponent climbingComp, FixturesComponent fixturesComp)
+    private bool ReplaceFixtures(EntityUid uid, ClimbingComponent climbingComp, FixturesComponent fixturesComp, bool replaceMasks)
     {
         // Swap fixtures
         foreach (var (name, fixture) in fixturesComp.Fixtures)
         {
-            if (climbingComp.DisabledFixtureMasks.ContainsKey(name)
+            if (!replaceMasks || climbingComp.DisabledFixtureMasks.ContainsKey(name)
                 || fixture.Hard == false
                 || (fixture.CollisionMask & ClimbingCollisionGroup) == 0)
             {
@@ -377,6 +385,33 @@ public sealed partial class ClimbSystem : VirtualController
         return true;
     }
 
+    internal bool IsVaultableSurface(EntityUid uid, Fixture fixture) =>
+        fixture.Hard && (fixture.CollisionLayer & ~ClimbingCollisionGroup) == 0
+        && (fixture.CollisionLayer & ClimbingCollisionGroup) != 0
+        && _climbableQuery.TryComp(uid, out var climbable) && climbable.Vaultable;
+
+    private void OnClimbCollision(Entity<ClimbingComponent> ent, ref PreventCollideEvent args)
+    {
+        if (ent.Comp.ClimbedByJump && args.OurFixture.Hard && IsVaultableSurface(args.OtherEntity, args.OtherFixture))
+            args.Cancelled = true;
+    }
+
+    private void OnClimbState(Entity<ClimbingComponent> ent, ref AfterAutoHandleStateEvent args)
+    {
+        if (TryComp<PhysicsComponent>(ent, out var body) && body.Predict && body.CanCollide
+            && _fixturesQuery.TryComp(ent, out var fixtures))
+            RefilterClimbContacts(ent, fixtures);
+    }
+
+    private void RefilterClimbContacts(EntityUid uid, FixturesComponent fixtures)
+    {
+        foreach (var fixture in fixtures.Fixtures.Values)
+        {
+            if (fixture.Hard && (fixture.CollisionMask & ClimbingCollisionGroup) != 0)
+                _broadphase.Refilter(uid, fixture);
+        }
+    }
+
     private void OnClimbEndCollide(EntityUid uid, ClimbingComponent component, ref EndCollideEvent args)
     {
         if (args.OurFixtureId != ClimbingFixtureName
@@ -398,8 +433,7 @@ public sealed partial class ClimbSystem : VirtualController
             if (args.OtherEntity == otherEnt && args.OtherFixtureId == otherFixtureId)
                 continue;
 
-            if (otherFixture is { Hard: true } &&
-                _climbableQuery.HasComp(otherEnt))
+            if (otherFixture is { Hard: true } && IsClimbSupport(component, otherEnt, otherFixture))
             {
                 return;
             }
@@ -413,12 +447,15 @@ public sealed partial class ClimbSystem : VirtualController
                 continue;
 
             // If still colliding with a climbable, do not stop climbing
-            if (HasComp<ClimbableComponent>(otherFixture.Owner))
+            if (IsClimbSupport(component, otherFixture.Owner, otherFixture))
                 return;
         }
 
         StopClimb(uid, component);
     }
+
+    private bool IsClimbSupport(ClimbingComponent climbing, EntityUid uid, Fixture fixture) =>
+        climbing.ClimbedByJump ? IsVaultableSurface(uid, fixture) : _climbableQuery.HasComp(uid);
 
     private void StopClimb(EntityUid uid, ClimbingComponent? climbing = null, FixturesComponent? fixtures = null)
     {
@@ -439,6 +476,11 @@ public sealed partial class ClimbSystem : VirtualController
         _fixtureSystem.DestroyFixture(uid, ClimbingFixtureName, manager: fixtures);
         climbing.IsClimbing = false;
         climbing.NextTransition = null;
+        if (climbing.ClimbedByJump)
+        {
+            climbing.ClimbedByJump = false;
+            RefilterClimbContacts(uid, fixtures);
+        }
         var ev = new EndClimbEvent();
         RaiseLocalEvent(uid, ref ev);
         Dirty(uid, climbing);

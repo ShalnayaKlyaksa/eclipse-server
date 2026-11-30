@@ -157,7 +157,7 @@ public abstract partial class SharedStationAiSystem : EntitySystem
     {
         // We don't want to allow entities to access the AI just because the eye is nearby.
         // Only let the AI access entities through the eye.
-        if (args.Accessible || args.User != ent.Owner)
+        if (ent.Comp.UseEyeGrid || args.Accessible || args.User != ent.Owner)
             return;
 
         args.Handled = true;
@@ -209,6 +209,9 @@ public abstract partial class SharedStationAiSystem : EntitySystem
 
     private void OnAiInRange(Entity<StationAiOverlayComponent> ent, ref InRangeOverrideEvent args)
     {
+        if (ent.Comp.UseEyeGrid)
+            return;
+
         args.Handled = true;
         var targetXform = Transform(args.Target);
 

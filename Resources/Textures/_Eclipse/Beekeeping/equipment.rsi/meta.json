@@ -1,7 +1,7 @@
 {
   "version": 1,
   "license": "CC-BY-SA-3.0",
-  "copyright": "Hive sprites adapted for Eclipse from an OpenAI ImageGen concept. Frame and smoker by tgstation contributors. Source mapping in ../ATTRIBUTION.md.",
+  "copyright": "Hive sprites: Made by Xaoser for Eclipse. Frame and smoker by tgstation contributors. Source mapping in ../ATTRIBUTION.md.",
   "size": {
     "x": 32,
     "y": 32

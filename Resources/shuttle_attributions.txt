@@ -25,7 +25,7 @@
 - files: ["Shuttles/AdminSpawn/ERT-Small-CBURN.yml"]
   authors: TsjipTsjip, LuckyShotPictures, IProduceWidgets
 
-- files: ["Shuttles/AdminSpawn/ERT-Small-Deathsquad.yml"]
+- files: ["Shuttles/AdminSpawn/ZeroShift.yml"]
   authors: TsjipTsjip, LuckyShotPictures, IProduceWidgets
 
 - files: ["Shuttles/AdminSpawn/ERT-Small-Eng.yml"]

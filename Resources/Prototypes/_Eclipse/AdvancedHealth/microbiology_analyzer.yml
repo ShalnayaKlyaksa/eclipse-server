@@ -1,0 +1,27 @@
+- type: entity
+  parent: AdvancedClinicalBloodAnalyzer
+  id: AdvancedClinicalMicrobiologyAnalyzer
+  name: clinical microbiology analyzer
+  description: Analyzes a labeled sample for microbial markers. Requires power and calibration.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/microbiology_analyzer.rsi
+    layers:
+    - state: base
+    - state: powered
+      shader: unshaded
+      visible: false
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Icon
+    sprite: _Eclipse/Objects/Medical/microbiology_analyzer.rsi
+    state: icon
+  - type: ClinicalBloodAnalyzer
+    method: Microbiology
+
+- type: entity
+  parent: BaseFlatpack
+  id: AdvancedClinicalMicrobiologyAnalyzerFlatpack
+  name: microbiology analyzer flatpack
+  components:
+  - type: Flatpack
+    entity: AdvancedClinicalMicrobiologyAnalyzer

@@ -174,11 +174,11 @@
     stateDoorOpen: legion_open
     stateDoorClosed: legion_door
 
-# Bluespace closet
+# Solumbrite closet
 - type: entity
   id: ClosetBluespace
   name: suspicious closet
-  suffix: Bluespace
+  suffix: Solumbrite
   parent: ClosetMaintenance
   description: It's a storage unit... right?
   components:
@@ -193,11 +193,11 @@
       autoLinkProperties:
         bluespaceEffectOnTeleportSource: true
 
-# Unstable bluespace closet
+# Unstable solumbrite closet
 - type: entity
   id: ClosetBluespaceUnstable
   name: suspicious closet
-  suffix: Bluespace unstable
+  suffix: Solumbrite unstable
   parent: ClosetMaintenance
   description: It's a storage unit... right?
   components:

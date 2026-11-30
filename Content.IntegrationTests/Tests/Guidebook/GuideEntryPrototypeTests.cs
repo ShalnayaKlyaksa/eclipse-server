@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Client.Guidebook;
+using Content.Client.Guidebook.Components;
 using Content.Client.Guidebook.Controls;
 using Content.Client.Guidebook.Richtext;
 using Content.Client.UserInterface.ControlExtensions;
@@ -9,6 +10,8 @@ using Robust.Shared.Prototypes;
 using Content.IntegrationTests.Utility;
 using Content.Shared.Guidebook;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Roles;
+using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests.Guidebook;
@@ -37,14 +40,38 @@ public sealed class GuideEntryPrototypeTests : GameTest
             Assert.That(parser.TryAddMarkup(document, new ProtoId<GuideEntryPrototype>(overview.ID)), Is.True);
             var cards = document.GetControlOfType<GuideSpeciesCard>(true).Select(card => card.ToolTip);
             Assert.That(cards, Is.EquivalentTo(playable.Select(species => Loc.GetString(species.Name))));
+            Assert.That(overview.Children.Select(article => article.Id), Is.EquivalentTo(playable.Select(species => species.ID)));
 
             foreach (var species in playable)
             {
                 var article = new ProtoId<GuideEntryPrototype>(species.ID);
-                Assert.That(overview.Children, Does.Contain(article));
                 using var articleDocument = new Document();
                 Assert.That(parser.TryAddMarkup(articleDocument, article), Is.True, species.ID);
             }
+        });
+    }
+
+    [Test]
+    public async Task AntagonistArticlesMatchRoleAndDragonHelp()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var prototypes = Client.ResolveDependency<IPrototypeManager>();
+            var components = Client.ResolveDependency<IComponentFactory>();
+            var ashLegion = new ProtoId<GuideEntryPrototype>("AshLegion");
+            var spaceDragon = new ProtoId<GuideEntryPrototype>("SpaceDragon");
+            var overview = prototypes.Index(new ProtoId<GuideEntryPrototype>("Antagonists"));
+
+            Assert.That(overview.Children, Does.Contain(ashLegion));
+            Assert.That(overview.Children, Does.Contain(spaceDragon));
+            foreach (var role in new[] { "AshLegion", "AshLegionMedic", "AshLegionCommander" })
+                Assert.That(prototypes.Index<AntagPrototype>(role).Guides?.FirstOrDefault(), Is.EqualTo(ashLegion), role);
+            Assert.That(prototypes.Index<AntagPrototype>(new ProtoId<AntagPrototype>("Dragon")).Guides?.FirstOrDefault(),
+                Is.EqualTo(spaceDragon));
+
+            var dragon = prototypes.Index(new EntProtoId("MobDragon"));
+            Assert.That(dragon.TryGetComponent<GuideHelpComponent>(out var help, components), Is.True);
+            Assert.That(help!.Guides.FirstOrDefault(), Is.EqualTo(spaceDragon));
         });
     }
 

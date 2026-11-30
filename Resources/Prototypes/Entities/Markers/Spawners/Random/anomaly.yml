@@ -15,7 +15,6 @@
     - AnomalyGravity
     - AnomalyElectricity
     - AnomalyFlesh
-    - AnomalyBluespace
     - AnomalyIce
     - RandomRockAnomalySpawner
     - AnomalyLiquid
@@ -27,6 +26,20 @@
     rarePrototypes:
     - RandomAnomalyInjectorSpawner
     offset: 0.15 # not to put it higher. The anomaly sychnronizer looks for anomalies within this radius, and if the radius is higher, the anomaly can be attracted from a neighboring tile.
+
+- type: entity
+  id: RandomStationEventAnomalySpawner
+  name: station event anomaly spawner
+  parent: MarkerBase
+  components:
+  - type: RandomSpawner
+    prototypes:
+    - RandomAnomalySpawner
+    rareChance: 0.1
+    rarePrototypes:
+    - AnomalyBluespace
+    - AnomalyTrapBluespace
+    offset: 0
 
 - type: entity
   id: RandomRockAnomalySpawner
@@ -67,7 +80,6 @@
     - AnomalyTrapShadow
     - AnomalyTrapIce
     - AnomalyTrapFlora
-    - AnomalyTrapBluespace
     - AnomalyTrapFlesh
     - AnomalyTrapGravity
     - AnomalyTrapTech

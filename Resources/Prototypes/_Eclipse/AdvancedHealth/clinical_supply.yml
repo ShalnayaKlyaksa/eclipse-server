@@ -14,12 +14,21 @@
         - id: AdvancedBloodTestKit
           amount: 4
         - id: AdvancedClinicalBloodAnalyzerFlatpack
+        - id: AdvancedClinicalMicrobiologyAnalyzerFlatpack
+        - id: AdvancedSanitationMonitorFlatpack
+        - id: AdvancedSanitationMeter
         - id: MedicalScannerMachineCircuitboard
         - id: AdvancedElectrocardiograph
+        - id: AdvancedManualVentilationBag
+        - id: AdvancedIntravenousStandFlatpack
+        - id: AdvancedIntravenousBag
+          amount: 2
+        - id: AdvancedAnestheticBag
+          amount: 2
         - id: AdvancedInstrumentSterilizationKit
           amount: 8
-        - id: AdvancedSterileScalpel
-        - id: AdvancedSterileHemostat
+        - id: Scalpel
+        - id: Hemostat
         - id: AdvancedCultureTestKit
           amount: 4
         - id: AdvancedThoracicDrainKit
@@ -30,6 +39,8 @@
           amount: 2
         - id: ChemistryBottleClinicalAntibiotic
         - id: ChemistryBottleClinicalAntifungal
+        - id: ChemistryBottleClinicalAntiviral
+        - id: ChemistryBottleClinicalAntiInflammatory
         - id: ChemistryBottleClinicalOpioid
         - id: ChemistryBottleClinicalBronchodilator
         - id: ChemistryBottleClinicalInsulin
@@ -43,5 +54,71 @@
     state: bottle-1
   product: CrateClinicalMedicine
   cost: 6000
+  category: cargoproduct-category-name-medical
+  group: market
+
+- type: entity
+  parent: CrateMedical
+  id: CrateClinicalBloodSupplies
+  name: assorted transfusion supply crate
+  description: One pack of each standard blood group and species-specific fluid.
+  components:
+  - type: EntityStorage
+    capacity: 48
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: EclipseBloodPackONeg
+        - id: EclipseBloodPackOPos
+        - id: EclipseBloodPackANeg
+        - id: EclipseBloodPackAPos
+        - id: EclipseBloodPackBNeg
+        - id: EclipseBloodPackBPos
+        - id: EclipseBloodPackABNeg
+        - id: EclipseBloodPackABPos
+        - id: EclipseHemolymphPackMA
+        - id: EclipseHemolymphPackMB
+        - id: EclipseHemolymphPackMO
+        - id: EclipseDenseBloodPackDI
+        - id: EclipseDenseBloodPackDII
+        - id: EclipseDenseBloodPackDIII
+        - id: EclipseThermobloodPackAsh
+        - id: EclipseThermobloodPackEmber
+        - id: EclipseThermobloodPackSlag
+        - id: EclipseReptileBloodPackKA
+        - id: EclipseReptileBloodPackKB
+        - id: EclipseReptileBloodPackKO
+        - id: EclipseReptileBloodPackSA
+        - id: EclipseReptileBloodPackSB
+        - id: EclipseReptileBloodPackSO
+        - id: EclipseShadowkinBloodPackSA
+        - id: EclipseShadowkinBloodPackSB
+        - id: EclipseShadowkinBloodPackSO
+        - id: EclipseTherianBloodPackTA
+        - id: EclipseTherianBloodPackTB
+        - id: EclipseTherianBloodPackTO
+        - id: EclipseIchorPackSpark
+        - id: EclipseIchorPackAsh
+        - id: EclipseIchorPackVoid
+        - id: EclipseLightBloodPackVA
+        - id: EclipseLightBloodPackVB
+        - id: EclipseLightBloodPackVO
+        - id: EclipseRefinedBloodPackLight
+        - id: EclipseRefinedBloodPackShade
+        - id: EclipseRefinedBloodPackLineage
+        - id: EclipsePlasmaPackNeutral
+        - id: EclipsePlasmaPackCryo
+        - id: EclipsePlasmaPackElectro
+        - id: EclipsePlasmaPackAcid
+        - id: EclipsePlasmaPackNeuro
+
+- type: cargoProduct
+  id: ClinicalBloodSupplies
+  icon:
+    sprite: Objects/Specific/Medical/medical.rsi
+    state: bloodpack
+  product: CrateClinicalBloodSupplies
+  cost: 4500
   category: cargoproduct-category-name-medical
   group: market

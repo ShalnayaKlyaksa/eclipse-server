@@ -23,7 +23,7 @@ research-energyantimatter = Antimatter plants
 research-energysolarite = Solarite supermatter
 research-energytesla = Resonant discharge plants
 research-energywormhole = Stabilized wormholes
-research-energysingularity = Microsingularity containment
+research-energysingularity = Singularity containment
 
 guide-entry-eclipse-nuclear-reactor = Graphite reactor
 nuclear-ui-title = Reactor control station

@@ -1,38 +1,14 @@
 - type: entity
-  parent: Scalpel
-  id: AdvancedSterileScalpel
-  name: surgical scalpel
-  components:
-  - type: Sprite
-    sprite: _Eclipse/Objects/Medical/Surgery/scalpel.rsi
-    state: scalpel
-  - type: Item
-    sprite: _Eclipse/Objects/Medical/Surgery/scalpel.rsi
-    heldPrefix: null
-
-- type: entity
-  parent: Hemostat
-  id: AdvancedSterileHemostat
-  name: vascular hemostat
-  components:
-  - type: Sprite
-    sprite: _Eclipse/Objects/Medical/Surgery/hemostat.rsi
-    state: hemostat
-  - type: Item
-    sprite: _Eclipse/Objects/Medical/Surgery/hemostat.rsi
-    heldPrefix: null
-
-- type: entity
   parent: BaseItem
   id: AdvancedInstrumentSterilizationKit
   name: sterile instrument reprocessing pack
   description: Apply to a contaminated surgical instrument. Contains a single-use cleaning agent and sterile wrap.
   components:
   - type: Sprite
-    sprite: _Eclipse/Objects/Medical/Surgery/drapes.rsi
-    state: drapes
+    sprite: _Eclipse/Objects/Medical/sterilization_pack.rsi
+    state: icon
   - type: Item
-    sprite: _Eclipse/Objects/Medical/Surgery/drapes.rsi
+    sprite: _Eclipse/Objects/Medical/sterilization_pack.rsi
     size: Small
   - type: InstrumentSterilization
     delay: 5
@@ -44,13 +20,16 @@
   description: Use a labeled blood tube on the powered analyzer to print a laboratory report.
   components:
   - type: Sprite
-    sprite: Structures/Machines/mixer.rsi
+    sprite: _Eclipse/Objects/Medical/blood_analyzer.rsi
     layers:
-    - state: mixer_empty
-      color: "#b4d7ec"
-    - state: mixer_screens
+    - state: base
+    - state: powered
       shader: unshaded
+      visible: false
       map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Icon
+    sprite: _Eclipse/Objects/Medical/blood_analyzer.rsi
+    state: icon
   - type: Appearance
   - type: GenericVisualizer
     visuals:
@@ -77,9 +56,10 @@
   description: Records the heart rate in the chest region. Compares it with the patient's baseline.
   components:
   - type: Sprite
-    sprite: Objects/Specific/Medical/healthanalyzer.rsi
+    sprite: _Eclipse/Objects/Medical/electrocardiograph.rsi
     state: icon
-    color: "#a2d4b2"
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/electrocardiograph.rsi
   - type: AdvancedTreatment
     treatment: Electrocardiogram
     delay: 5

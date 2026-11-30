@@ -1,5 +1,6 @@
 ﻿using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
+using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.FixedPoint;
 using Robust.Shared.Prototypes;
 
@@ -16,14 +17,15 @@ public sealed partial class ModifyBloodLevelEntityEffectSystem : EntityEffectSys
 
     protected override void Effect(Entity<BloodstreamComponent> entity, ref EntityEffectEvent<ModifyBloodLevel> args)
     {
-        if (TryComp<Content.Shared._Eclipse.AdvancedHealth.AdvancedHealthComponent>(entity, out var advanced))
+        if (TryComp<AdvancedHealthComponent>(entity, out var advanced))
         {
             if (!advanced.HasBlood)
                 return;
             var reference = Math.Max(1f, (float) entity.Comp.BloodReferenceSolution.Volume);
-            advanced.BloodVolume = Math.Clamp(advanced.BloodVolume
-                + (args.Effect.Amount * args.Scale).Float() / reference * advanced.MaxBloodVolume,
-                0f, advanced.MaxBloodVolume);
+            var delta = args.Effect.AdvancedVolumePerUnit is { } perUnit
+                ? perUnit * args.Scale
+                : (args.Effect.Amount * args.Scale).Float() / reference * advanced.MaxBloodVolume;
+            advanced.BloodVolume = Math.Clamp(advanced.BloodVolume + delta, 0f, advanced.MaxBloodVolume);
             Dirty(entity.Owner, advanced);
             return;
         }
@@ -39,6 +41,10 @@ public sealed partial class ModifyBloodLevel : EntityEffectBase<ModifyBloodLevel
     /// </summary>
     [DataField]
     public FixedPoint2 Amount = 1.0f;
+
+    /// <summary>Blood volume in millilitres changed per reagent unit for advanced patients.</summary>
+    [DataField]
+    public float? AdvancedVolumePerUnit;
 
     public override string? EntityEffectGuidebookText(IPrototypeManager prototype, IEntitySystemManager entSys)
         => Loc.GetString("entity-effect-guidebook-modify-blood-level", ("chance", Probability), ("deltasign", MathF.Sign(Amount.Float())));

@@ -31,6 +31,8 @@
       amount: 1
     - id: LargeBeaker
       amount: 1
+    - id: Spoon
+    - id: ReagentContainerSugarSmall
     - id: MaterialWoodPlank
       amount: 1
     - id: SheetSteel

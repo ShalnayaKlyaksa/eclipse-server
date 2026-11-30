@@ -1,6 +1,7 @@
 <Document>
-# Drinks
-Knowing how to make a requested drink is important. Here are the different drinks in the game, including their recipes:
+# Напитки
+
+Выберите напиток или введите его название в фильтр, чтобы увидеть рецепт и пропорции.
 
 <GuideReagentGroupEmbed Group="Drinks"/>
 </Document>

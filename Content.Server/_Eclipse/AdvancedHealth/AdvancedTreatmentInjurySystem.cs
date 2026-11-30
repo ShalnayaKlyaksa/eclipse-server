@@ -27,16 +27,20 @@ public sealed class AdvancedTreatmentInjurySystem : EntitySystem
 
     public bool ApplyInjury(EntityUid user, EntityUid target, BodyPartSlot slot, AdvancedTreatmentType treatment, EntityUid? tool, float severity)
     {
-        if (!float.IsFinite(severity) || severity <= 0 || !Exists(user) || !Exists(target)
+        if (treatment is AdvancedTreatmentType.Bandage or AdvancedTreatmentType.PressureBandage
+            || !float.IsFinite(severity) || severity <= 0 || !Exists(user) || !Exists(target)
             || !TryComp<AdvancedHealthComponent>(target, out var health) || !health.BodyParts.TryGetValue(slot, out var part)
             || part.IsDestroyed || !_actions.CanInteract(user, target)
             || user != target && !_interaction.InRangeUnobstructed(user, target)) return false;
         var treatments = EntityManager.System<AdvancedTreatmentSystem>();
         if (!treatments.CanTreat(user, tool)) return false;
+        if (AdvancedTreatmentRules.IsOperative(treatment)
+            && (user == target || !EntityManager.System<SharedSurgicalPositionSystem>().CanOperateOn((target, health))))
+            return false;
         var transplant = treatment is AdvancedTreatmentType.OrganExtraction or AdvancedTreatmentType.OrganImplantation;
         if (transplant)
         {
-            if (!part.IsSurgicalOpen || part.LocalAnesthesia <= 0f || tool is not { } held
+            if (!part.IsSurgicalOpen || part.LocalAnesthesia <= 0f && !health.IsUnderGeneralAnesthesia || tool is not { } held
                 || !EntityManager.System<AdvancedOrganTransplantSystem>()
                     .CanInjure(user, (target, health), held, slot, treatment))
                 return false;
@@ -46,7 +50,7 @@ public sealed class AdvancedTreatmentInjurySystem : EntitySystem
             if (!Exists(item) || !_hands.IsHolding(user, item) || !treatments.MatchesTreatmentItem(item, treatment)) return false;
         }
         else if (treatment != AdvancedTreatmentType.ForeignBodyRemoval || _hands.GetActiveItem(user) != null) return false;
-        if (!transplant && !AdvancedTreatmentRules.IsNeeded(part, treatment)) return false;
+        if (!transplant && !AdvancedTreatmentRules.IsNeeded(part, treatment, health.IsUnderGeneralAnesthesia)) return false;
         var key = (user, target, slot);
         if (_lastInjury.TryGetValue(key, out var previous) && _timing.CurTime - previous < TimeSpan.FromSeconds(0.35)) return false;
         var wound = treatment switch

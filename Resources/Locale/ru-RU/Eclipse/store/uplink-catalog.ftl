@@ -138,7 +138,7 @@ uplink-ashlegion-micro-bomb-implanter-name = имплантер "Микробо�
 uplink-ashlegion-micro-bomb-implanter-desc = Взрывается при смерти или ручной активации. Уничтожает тело со всем снаряжением.
 
 uplink-ashlegion-storage-implanter-name = имплантер "хранилище"
-uplink-ashlegion-storage-implanter-desc = Прячьте предметы внутри себя благодаря новой блюспейс-технологии!
+uplink-ashlegion-storage-implanter-desc = Солумбритовый имплант для скрытого хранения предметов.
 
 uplink-ashlegion-freedom-implanter-name = имплантер "свобода"
 uplink-ashlegion-freedom-implanter-desc = Сбегите от этих противных сотрудников СБ при помощи этого импланта, который можно использовать аж три раза!

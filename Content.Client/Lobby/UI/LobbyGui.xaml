@@ -1128,7 +1128,7 @@
                                        Align="Center" />
                                 <TextureRect Name="StoreFeaturedImage"
                                              Access="Public"
-                                             TexturePath="/Textures/Clothing/OuterClothing/Hardsuits/deathsquad.rsi/icon.png"
+                                             TexturePath="/Textures/_Eclipse/Clothing/OuterClothing/Hardsuits/zero_potential.rsi/icon.png"
                                              Stretch="KeepAspectCentered"
                                              HorizontalExpand="True"
                                              VerticalExpand="True"

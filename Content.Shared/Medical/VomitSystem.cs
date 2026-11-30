@@ -65,7 +65,7 @@ public sealed class VomitSystem : EntitySystem
     /// Make an entity vomit, if they have a stomach.
     /// </summary>
     /// <returns>Whether any fluid was expelled. An empty stomach only produces dry heaves.</returns>
-    public bool Vomit(EntityUid uid, float thirstAdded = -40f, float hungerAdded = -40f, bool force = false)
+    public bool Vomit(EntityUid uid, float thirstAdded = -40f, float hungerAdded = -40f, bool force = false, bool bloody = false)
     {
         // Vomit only if entity is alive
         // Ignore condition if force was set to true
@@ -106,17 +106,18 @@ public sealed class VomitSystem : EntitySystem
         {
             _forensics.TransferDna(puddle, uid, false);
         }
-        PlayVomitEffects(uid, dry: false);
+        PlayVomitEffects(uid, dry: false, bloody);
         return true;
     }
 
-    private void PlayVomitEffects(EntityUid uid, bool dry)
+    private void PlayVomitEffects(EntityUid uid, bool dry, bool bloody = false)
     {
         if (!_netManager.IsServer)
             return;
 
         _audio.PlayPvs(_vomitSound, uid);
-        _popup.PopupEntity(Loc.GetString(dry ? "disease-dry-heave" : "disease-vomit", ("person", Identity.Entity(uid, EntityManager))), uid);
+        var message = dry ? "disease-dry-heave" : bloody ? "disease-bloody-vomit" : "disease-vomit";
+        _popup.PopupEntity(Loc.GetString(message, ("person", Identity.Entity(uid, EntityManager))), uid);
     }
 }
 

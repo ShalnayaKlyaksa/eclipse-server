@@ -1,0 +1,165 @@
+- type: entity
+  parent: BaseMachine
+  id: AdvancedIntravenousStand
+  name: IV drip
+  description: Hang an infusion bag or blood product, then drag the stand onto a patient within reach to connect the line.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/infusion_stand.rsi
+    layers:
+    - state: stand
+      map: ["ivStand"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.IntravenousStandVisuals.Status:
+        ivStand:
+          Empty: { state: stand }
+          Loaded: { state: loaded }
+          Connected: { state: connected }
+  - type: IntravenousStand
+  - type: ItemSlots
+    slots:
+      iv_bag:
+        whitelist:
+          components:
+          - IntravenousBag
+          - BloodProduct
+  - type: ContainerContainer
+    containers:
+      iv_bag: !type:ContainerSlot
+
+- type: entity
+  parent: BaseFlatpack
+  id: AdvancedIntravenousStandFlatpack
+  name: IV drip flatpack
+  components:
+  - type: Flatpack
+    entity: AdvancedIntravenousStand
+
+- type: entity
+  parent: Medkit
+  id: AdvancedEmergencySalineKit
+  name: emergency saline kit
+  description: Contains a flat-packed infusion stand, two saline bags, and gauze for emergency treatment of blood loss.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: emergency-saline-kit
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: emergency-saline-kit
+  - type: Storage
+    maxItemSize: Large
+    grid:
+    - 0,0,3,3
+    whitelist:
+      components:
+      - Flatpack
+      - BloodProduct
+      tags:
+      - Gauze
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: AdvancedIntravenousStandFlatpack
+        - id: EclipseSalinePack
+          amount: 2
+        - id: Gauze
+
+- type: entity
+  parent: BaseHealingItem
+  id: AdvancedIntravenousBag
+  name: refillable infusion bag
+  description: Fill the bag with a dose of medication and hang it on an infusion stand.
+  components:
+  - type: Sprite
+    layers:
+    - state: bloodpack-empty
+    - state: bloodpack-liquid-1
+      map: ["enum.SolutionContainerLayers.Fill"]
+      visible: false
+  - type: Item
+    heldPrefix: bloodpack
+  - type: Appearance
+  - type: SolutionContainerVisuals
+    solutionName: iv
+    maxFillLevels: 5
+    fillBaseName: bloodpack-liquid-
+  - type: IntravenousBag
+  - type: SolutionContainerManager
+    solutions:
+      iv:
+        maxVol: 20
+  - type: RefillableSolution
+    solution: iv
+  - type: InjectableSolution
+    solution: iv
+  - type: DrawableSolution
+    solution: iv
+  - type: ExaminableSolution
+    solution: iv
+    exactVolume: true
+
+- type: entity
+  parent: AdvancedIntravenousBag
+  id: AdvancedAnestheticBag
+  suffix: anesthetic
+  name: anesthetic infusion bag
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      iv:
+        maxVol: 20
+        reagents:
+        - ReagentId: ClinicalAnesthetic
+          Quantity: 6
+
+- type: reagent
+  parent: ClinicalSedative
+  id: ClinicalAnesthetic
+  name: reagent-name-clinical-anesthetic
+  desc: reagent-desc-clinical-anesthetic
+  color: '#a5e2cf'
+  metabolisms:
+    Bloodstream:
+      metabolismRate: 0.03
+      effects: []
+
+- type: clinicalMedication
+  id: ClinicalAnesthetic
+  reagent: ClinicalAnesthetic
+  class: Sedative
+  effectiveQuantity: 3
+  sedation: 0.9
+  analgesia: 0.9
+  respiratoryDepression: 0.10
+  overdoseQuantity: 7
+  toxicity: 0.25
+
+- type: reaction
+  id: ClinicalAnestheticPrecursor
+  minTemp: 355
+  reactants:
+    ClinicalPrecursor:
+      amount: 1
+    Nitrogen:
+      amount: 1
+    Acetone:
+      amount: 1
+  products:
+    ClinicalAnestheticPrecursor: 3
+
+- type: reagent
+  parent: BicaridinePrecursor
+  id: ClinicalAnestheticPrecursor
+  name: reagent-name-clinical-anesthetic-precursor
+
+- type: medicalSynthesis
+  id: ClinicalAnesthetic
+  precursor: ClinicalAnestheticPrecursor
+  medicine: ClinicalAnesthetic
+  minTemperature: 355
+  maxTemperature: 375
+  advanced: true

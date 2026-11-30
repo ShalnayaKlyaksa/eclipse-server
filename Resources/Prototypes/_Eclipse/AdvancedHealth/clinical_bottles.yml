@@ -1,5 +1,23 @@
 - type: entity
   parent: BaseChemistryBottleFilled
+  id: BaseClinicalMedicineBottle
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_bottles.rsi
+    layers:
+    - state: antibiotic
+    - &clinicalBottleFill
+      state: fill-1
+      map: ["enum.SolutionContainerLayers.Fill"]
+      visible: false
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_bottles.rsi
+  - type: SolutionContainerVisuals
+    fillBaseName: fill-
+
+- type: entity
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalAntibiotic
   name: "bacteriostatin bottle"
   components:
@@ -14,10 +32,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalAntifungal
   name: "fungistatin bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: antifungal
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-antifungal
   - type: SolutionContainerManager
@@ -29,10 +51,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalAntiviral
   name: "virostatin bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: antiviral
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-antiviral
   - type: SolutionContainerManager
@@ -44,10 +70,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalOpioid
   name: "neuralgin bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: opioid
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-opioid
   - type: SolutionContainerManager
@@ -59,10 +89,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalSedative
   name: "sedatin bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: sedative
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-sedative
   - type: SolutionContainerManager
@@ -74,10 +108,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalBronchodilator
   name: "broncholin bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: bronchodilator
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-bronchodilator
   - type: SolutionContainerManager
@@ -89,10 +127,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalAntihistamine
   name: "histablock bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: antihistamine
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-antihistamine
   - type: SolutionContainerManager
@@ -104,10 +146,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalAnticonvulsant
   name: "neurostabilin bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: anticonvulsant
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-anticonvulsant
   - type: SolutionContainerManager
@@ -119,10 +165,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalAntiInflammatory
   name: "antiphlogin bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: anti-inflammatory
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-anti-inflammatory
   - type: SolutionContainerManager
@@ -134,10 +184,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalInsulin
   name: "insulin analogue bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: insulin
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-insulin
   - type: SolutionContainerManager
@@ -149,10 +203,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalGlucose
   name: "glucose solution bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: glucose
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-glucose
   - type: SolutionContainerManager
@@ -164,10 +222,14 @@
           Quantity: 30
 
 - type: entity
-  parent: BaseChemistryBottleFilled
+  parent: BaseClinicalMedicineBottle
   id: ChemistryBottleClinicalNaloxone
   name: "reversin bottle"
   components:
+  - type: Sprite
+    layers:
+    - state: naloxone
+    - *clinicalBottleFill
   - type: Label
     currentLabel: reagent-name-clinical-naloxone
   - type: SolutionContainerManager

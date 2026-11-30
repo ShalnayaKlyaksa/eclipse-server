@@ -264,7 +264,7 @@ entities:
     - type: Transform
       pos: -5.4736495,1.4413903
       parent: 1
-- proto: StorageImplanter
+- proto: DnaScramblerImplanter
   entities:
   - uid: 82
     components:

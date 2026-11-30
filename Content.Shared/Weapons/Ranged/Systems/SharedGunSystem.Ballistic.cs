@@ -327,20 +327,26 @@ public abstract partial class SharedGunSystem
         bool suppressInsertionSound = false
     )
     {
-        inserted = _stack.GetOne(inserted);
+        if (IsFull(entity))
+            return false;
+
         var ammoEv = new BeforeAmmoLoadedEvent();
         RaiseLocalEvent(inserted, ref ammoEv);
 
-        if (!ammoEv.CanLoad)
+        var candidate = ammoEv.AmmoOverride ?? inserted;
+        if (!ammoEv.CanLoad || !CanInsertBallistic(entity, candidate))
             return false;
 
-        var ammo = ammoEv.AmmoOverride ?? inserted;
+        if (!_stack.TryUseOne(candidate, ammo =>
+            {
+                if ((ammo != candidate && !CanInsertBallistic(entity, ammo)) || !Containers.Insert(ammo, entity.Comp.Container))
+                    return false;
 
-        if (!CanInsertBallistic(entity, ammo))
+                entity.Comp.Entities.Add(ammo);
+                return true;
+            }))
             return false;
 
-        entity.Comp.Entities.Add(ammo);
-        Containers.Insert(ammo, entity.Comp.Container);
         if (!suppressInsertionSound)
         {
             Audio.PlayPredicted(entity.Comp.SoundInsert, entity, user);

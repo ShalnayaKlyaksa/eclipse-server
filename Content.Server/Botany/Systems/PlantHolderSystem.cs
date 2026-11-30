@@ -1,5 +1,6 @@
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Botany.Components;
+using Content.Server.Eclipse.Botany;
 using Content.Server.Hands.Systems;
 using Content.Server.Popups;
 using Content.Shared.Administration.Logs;
@@ -65,6 +66,12 @@ public sealed class PlantHolderSystem : EntitySystem
         SubscribeLocalEvent<PlantHolderComponent, InteractUsingEvent>(OnInteractUsing);
         SubscribeLocalEvent<PlantHolderComponent, InteractHandEvent>(OnInteractHand);
         SubscribeLocalEvent<PlantHolderComponent, SolutionTransferredEvent>(OnSolutionTransferred);
+        SubscribeLocalEvent<PlantHolderComponent, MapInitEvent>(OnMapInit);
+    }
+
+    private void OnMapInit(Entity<PlantHolderComponent> ent, ref MapInitEvent args)
+    {
+        ent.Comp.UpdateSpriteAfterUpdate = true;
     }
 
     public override void Update(float frameTime)
@@ -184,7 +191,7 @@ public sealed class PlantHolderSystem : EntitySystem
         {
             if (component.Seed == null)
             {
-                if (!_botany.TryGetSeed(seeds, out var seed))
+                if (!_botany.TryGetSeed(seeds, out var seed) || !TryPlantSeed(uid, seed, seeds.HealthOverride, component))
                     return;
 
                 args.Handled = true;
@@ -194,27 +201,11 @@ public sealed class PlantHolderSystem : EntitySystem
                     ("seedName", name),
                     ("seedNoun", noun)), args.User, PopupType.Medium);
 
-                component.Seed = seed;
-                component.Dead = false;
-                component.Age = 1;
-                if (seeds.HealthOverride != null)
-                {
-                    component.Health = seeds.HealthOverride.Value;
-                }
-                else
-                {
-                    component.Health = component.Seed.Endurance;
-                }
-                component.LastCycle = _gameTiming.CurTime;
-
                 if (TryComp<PaperLabelComponent>(args.Used, out var paperLabel))
                 {
                     _itemSlots.TryEjectToHands(args.Used, paperLabel.LabelSlot, args.User);
                 }
                 QueueDel(args.Used);
-
-                CheckLevelSanity(uid, component);
-                UpdateSprite(uid, component);
 
                 if (seed.PlantLogImpact != null)
                     _adminLogger.Add(LogType.Botany, seed.PlantLogImpact.Value, $"{ToPrettyString(args.User):player} planted  {Loc.GetString(seed.Name):seed} at Pos:{Transform(uid).Coordinates}.");
@@ -816,6 +807,21 @@ public sealed class PlantHolderSystem : EntitySystem
         UpdateSprite(uid, component);
     }
 
+    public bool TryPlantSeed(EntityUid uid, SeedData seed, float? healthOverride = null, PlantHolderComponent? component = null)
+    {
+        if (!Resolve(uid, ref component) || component.Seed != null)
+            return false;
+
+        component.Seed = seed;
+        component.Dead = false;
+        component.Age = 1;
+        component.Health = healthOverride ?? seed.Endurance;
+        component.LastCycle = _gameTiming.CurTime;
+        CheckLevelSanity(uid, component);
+        UpdateSprite(uid, component);
+        return true;
+    }
+
     public void RemovePlant(EntityUid uid, PlantHolderComponent? component = null)
     {
         if (!Resolve(uid, ref component))
@@ -869,6 +875,7 @@ public sealed class PlantHolderSystem : EntitySystem
             return;
 
         component.NutritionLevel += amount;
+        component.UpdateSpriteAfterUpdate |= component.DrawWarnings;
     }
 
     public void AdjustWater(EntityUid uid, float amount, PlantHolderComponent? component = null)
@@ -877,6 +884,7 @@ public sealed class PlantHolderSystem : EntitySystem
             return;
 
         component.WaterLevel += amount;
+        component.UpdateSpriteAfterUpdate |= component.DrawWarnings;
 
         // Water dilutes toxins.
         if (amount > 0)
@@ -974,12 +982,22 @@ public sealed class PlantHolderSystem : EntitySystem
         if (!component.DrawWarnings)
             return;
 
-        _appearance.SetData(uid, PlantHolderVisuals.WaterLight, component.WaterLevel <= 15, app);
-        _appearance.SetData(uid, PlantHolderVisuals.NutritionLight, component.NutritionLevel <= 8, app);
+        UpdateBedMoisture((uid, component));
+        _appearance.SetData(uid, PlantHolderVisuals.NutritionLight,
+            component.NutritionLevel <= 8 &&
+            (component.Seed?.NutrientConsumption != 0 || !HasComp<IrrigatedSoilComponent>(uid)), app);
+        _appearance.SetData(uid, PlantHolderVisuals.Weeds, component.WeedLevel >= 5, app);
         _appearance.SetData(uid, PlantHolderVisuals.AlertLight,
             component.WeedLevel >= 5 || component.PestLevel >= 5 || component.Toxins >= 40 || component.ImproperHeat ||
             component.ImproperLight || component.ImproperPressure || component.MissingGas > 0, app);
         _appearance.SetData(uid, PlantHolderVisuals.HarvestLight, component.Harvest, app);
+    }
+
+    public void UpdateBedMoisture(Entity<PlantHolderComponent> bed)
+    {
+        _appearance.SetData(bed, PlantHolderVisuals.WaterLight,
+            bed.Comp.WaterLevel <= 15 &&
+            (bed.Comp.Seed?.WaterConsumption != 0 || !HasComp<IrrigatedSoilComponent>(bed)));
     }
 
     /// <summary>

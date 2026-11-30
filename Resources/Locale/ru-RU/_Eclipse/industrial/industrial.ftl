@@ -227,6 +227,7 @@ industrial-port-toggle-west = Переключить западный порт
 
 
 industrial-examine-tier = Тир: {$tier}
+industrial-examine-medium-voltage = Проложите под машиной кабель среднего напряжения. Во время работы машина потребляет { $kilowatts } кВт.
 
 industrial-examine-port-north = Северный порт: {$mode}
 

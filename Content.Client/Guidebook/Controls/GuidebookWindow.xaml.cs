@@ -239,8 +239,6 @@ public sealed partial class GuidebookWindow : BaseWindow, ILinkClickHandler, IAn
                 if (saved.Count == 0) EntryContainer.AddChild(Paragraph(Loc.GetString("guidebook-no-bookmarks")));
                 break;
         }
-        Footer.Text = Loc.GetString(_view.Kind == ViewKind.Article ? "guidebook-single-article" : "guidebook-entry-count",
-            ("count", _catalog.Entries.Count));
         _updating = false;
         Scroll.SetScrollValue(Vector2.Zero);
         var view = _view;
@@ -259,13 +257,13 @@ public sealed partial class GuidebookWindow : BaseWindow, ILinkClickHandler, IAn
         foreach (var id in _catalog.Children(branch))
         {
             var hasChildren = _catalog.Children(id).Count > 0;
-            var button = NavButton(_catalog.Title(id) + (hasChildren ? "  ›" : ""),
+            var opensFolder = hasChildren && !_catalog.Entries[id].OpenArticleFromCatalog;
+            var button = NavButton(_catalog.Title(id) + (opensFolder ? "  ›" : ""),
                 () => { if (hasChildren) OpenCatalog(id); else OpenArticle(id); },
                 _view.Kind == ViewKind.Article && _view.Id == id);
             button.ToolTip = _catalog.Title(id);
             BranchList.AddChild(button);
         }
-        EntryCount.Text = Loc.GetString("guidebook-entry-count", ("count", _catalog.Entries.Count));
     }
     private void RenderBreadcrumbs()
     {
@@ -306,6 +304,8 @@ public sealed partial class GuidebookWindow : BaseWindow, ILinkClickHandler, IAn
         EntryContainer.AddChild(Paragraph(Loc.GetString("guidebook-search-count", ("count", results.Count), ("query", _view.Query))));
         foreach (var id in results.Skip(page * pageSize).Take(pageSize)) AddResult(id, _catalog.Snippet(id, _view.Query));
         if (results.Count == 0) EntryContainer.AddChild(Paragraph(Loc.GetString("guidebook-no-results")));
+        if (pages == 1) return;
+
         var paging = new BoxContainer();
         paging.AddChild(MakeButton(Loc.GetString("guidebook-previous"), () => Navigate(_view with { Page = page - 1, Scroll = 0 }, true)));
         ((Button) paging.GetChild(0)).Disabled = page == 0;

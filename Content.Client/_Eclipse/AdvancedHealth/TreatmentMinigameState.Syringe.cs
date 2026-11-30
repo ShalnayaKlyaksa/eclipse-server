@@ -40,6 +40,13 @@ internal sealed partial class TreatmentMinigameState
     private float _requestedPiston;
     private float _plungerGrabY;
     private float _pistonAtGrab;
+    private float _jabSampleY;
+    private float _jabSampleTime;
+    private float _recentJabSpeed;
+    private float _recentJabTime;
+
+    private const float MinJabSpeed = 240f;
+    private const float JabSampleWindow = 0.08f;
 
     public void SetInjectionContents(float injected, float remaining, float capacity)
     {
@@ -59,14 +66,18 @@ internal sealed partial class TreatmentMinigameState
 
     private void GrabSyringe()
     {
-        PlungerHeld = NeedleInserted && !NeedleBroken && Vector2.Distance(Cursor, PlungerGrip) <= 18;
-        Engaged = PlungerHeld || Vector2.Distance(Cursor, SyringeGrip) <= 28;
+        var inverseRotation = Matrix3x2.CreateRotation(-SyringeAngle);
+        var plunger = Vector2.TransformNormal(Cursor - PlungerGrip, inverseRotation);
+        var barrel = Vector2.TransformNormal(Cursor - SyringeGrip, inverseRotation);
+        PlungerHeld = NeedleInserted && !NeedleBroken && MathF.Abs(plunger.X) <= 22f && MathF.Abs(plunger.Y) <= 18f;
+        Engaged = PlungerHeld || MathF.Abs(barrel.X) <= 28f && barrel.Y is >= -40f and <= 53f;
         _itemGripOffset = SyringeTip - Cursor;
         _lastSyringeMoveTime = Time;
         _lastSyringePoint = SyringeTip;
         _plungerGrabY = Cursor.Y;
         _pistonAtGrab = _requestedPiston = PistonTravel;
         SyringePrimed = SyringeTip.Y <= TissueSurface - 38;
+        ResetJab(SyringeTip.Y);
     }
 
     private void MoveSyringe()
@@ -74,7 +85,8 @@ internal sealed partial class TreatmentMinigameState
         var point = Cursor + _itemGripOffset;
         var delta = point - _lastSyringePoint;
         if (delta.LengthSquared() < 0.0001f) return;
-        var elapsed = Math.Clamp(Time - _lastSyringeMoveTime, 1 / 120f, 0.1f);
+        var motionGap = Time - _lastSyringeMoveTime;
+        var elapsed = Math.Clamp(motionGap, 1 / 120f, 0.1f);
         var downSpeed = delta.Y / elapsed;
         _lastSyringeMoveTime = Time;
         _lastSyringePoint = point;
@@ -113,16 +125,23 @@ internal sealed partial class TreatmentMinigameState
             if (SyringeTip.Y < TissueSurface - 20) Complete();
             return;
         }
-        if (point.Y <= TissueSurface - 38) SyringePrimed = true;
-        var y = Math.Clamp(point.Y, TissueSurface - 100, TissueSurface - 1);
-        if (point.Y >= TissueSurface)
+        if (point.Y <= TissueSurface - 38)
         {
-            if (SyringePrimed && downSpeed >= 240)
+            SyringePrimed = true;
+            ResetJab(point.Y);
+        }
+        else if (motionGap > JabSampleWindow)
+            ResetJab(point.Y);
+        var jabSpeed = SyringePrimed ? MeasureJabSpeed(point.Y, delta.Y, downSpeed) : 0f;
+        var y = Math.Clamp(point.Y, TissueSurface - 100, TissueSurface - 1);
+        if (point.Y >= TissueSurface && delta.Y > 0f)
+        {
+            if (jabSpeed >= MinJabSpeed)
             {
                 NeedleInserted = true;
                 NeedleKick = 1;
                 _needleEntryX = Math.Clamp(point.X, 160, 480);
-                y = TissueSurface + Math.Clamp(downSpeed * 0.025f, 28, 44);
+                y = TissueSurface + Math.Clamp(jabSpeed * 0.025f, 28, 44);
                 // The puncture stops the hand; subsequent movement starts at the actual tip.
                 _itemGripOffset = new Vector2(_needleEntryX, y) - Cursor;
                 _lastSyringePoint = new Vector2(_needleEntryX, y);
@@ -130,6 +149,41 @@ internal sealed partial class TreatmentMinigameState
             else SyringePrimed = false;
         }
         SyringeTip = new Vector2(Math.Clamp(point.X, 160, 480), y);
+    }
+
+    private void ResetJab(float y)
+    {
+        _jabSampleY = y;
+        _jabSampleTime = Time;
+        _recentJabSpeed = 0f;
+    }
+
+    private float MeasureJabSpeed(float y, float deltaY, float downSpeed)
+    {
+        if (deltaY < -2f)
+        {
+            ResetJab(y);
+            return 0f;
+        }
+
+        // Several pointer events can share one frame. Use their accumulated movement and
+        // retain it briefly so a short final sample does not swallow a brisk puncture.
+        var travel = y - _jabSampleY;
+        var elapsed = Time - _jabSampleTime;
+        var sampledSpeed = travel >= 5f ? travel / Math.Max(elapsed, 1 / 120f) : 0f;
+        var speed = Math.Max(downSpeed, sampledSpeed);
+        if (speed >= MinJabSpeed)
+        {
+            _recentJabSpeed = speed;
+            _recentJabTime = Time;
+        }
+        if (elapsed >= JabSampleWindow)
+        {
+            _jabSampleY = y;
+            _jabSampleTime = Time;
+        }
+
+        return Time - _recentJabTime <= JabSampleWindow ? Math.Max(speed, _recentJabSpeed) : speed;
     }
 
     public void BreakNeedle(bool report = true)

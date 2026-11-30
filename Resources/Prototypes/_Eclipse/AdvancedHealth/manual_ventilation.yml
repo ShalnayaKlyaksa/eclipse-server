@@ -1,0 +1,13 @@
+- type: entity
+  parent: BaseItem
+  id: AdvancedManualVentilationBag
+  name: manual ventilation bag
+  description: A reusable bag and mask for brief respiratory support. Apply it to a patient with a viable airway and a breathable gas source.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/ventilation_bag.rsi
+    state: icon
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/ventilation_bag.rsi
+    size: Small
+  - type: ManualVentilationBag

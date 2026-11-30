@@ -1,8 +1,8 @@
 ﻿- type: entity
   id: HandTeleporter
   parent: [BaseItem, BaseGrandTheftContraband]
-  name: hand teleporter
-  description: "A VISH signature item--only the finest bluespace tech. Instructions: Use once to create a portal which teleports at random. Use again to link it to a portal at your current location. Use again to clear all portals."
+  name: solumbrite hand teleporter
+  description: An experimental VISH teleporter with a solumbrite core. The first activation opens a portal that leads to a random location. Activate again somewhere else on the same grid to link the two portals. Activate a third time to close them.
   components:
   - type: Sprite
     sprite: /Textures/Objects/Devices/hand_teleporter.rsi

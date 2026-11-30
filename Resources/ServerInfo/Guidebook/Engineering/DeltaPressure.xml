@@ -1,69 +1,28 @@
 <Document>
-  # Delta Pressure
-  Delta Pressure, or ΔP, is the difference in pressure between two areas.
-  This difference in pressure can exert a force on objects between the two areas, dealing [bold]pressure damage[/bold] to some objects in its way.
+# Перепад давления
 
-  Various objects made out of glass, such as Windows, Windoors, and Shutters can experience pressure damage if the ΔP between the two sides is high enough.
-  This damage can cause these objects to shatter, allowing gas to flow freely between the two areas.
+Стёкла, стеклянные двери и некоторые заслонки могут разрушаться при большой разнице давления по сторонам. Конструкция также получает повреждения при чрезмерном абсолютном давлении с одной стороны. Даже при одинаковом давлении в двух отсеках проверяйте его величину.
 
-  Different types of objects have different thresholds for how much ΔP they can withstand before shattering.
-  Generally, the stronger the glass, the higher the threshold. Objects that are thin will also have lower thresholds.
+При заполнении отсека следите за показаниями [textlink="газоанализатора" link="AtmosTools"] с обеих сторон. Для хранилищ и испытательных камер подбирайте ограждение по рабочему перепаду. После аварии проверяйте рамы и тонкие оконные секции.
 
-  Objects like walls, airlocks, and firelocks are not affected by ΔP.
+## Пороги для стёкол
 
-  ## Standard Glass and Objects
-  <Box>
-    <GuideEntityEmbed Entity="Window" Caption=""/>
-    <GuideEntityEmbed Entity="WindowDirectional" Caption=""/>
-    <GuideEntityEmbed Entity="Windoor" Caption=""/>
-    <GuideEntityEmbed Entity="ShuttersWindow" Caption=""/>
-    <GuideEntityEmbed Entity="InflatableWall" Caption=""/>
-  </Box>
+В каждой паре указаны пороги перепада для полноразмерного и направленного окна.
 
-  Standard full-size glass and other weak objects can withstand a ΔP of up to [color=orange][protodata="Window" comp="DeltaPressure" member="MinPressureDelta"/] kPa[/color] before starting to crack.
+- Обычное: [protodata="Window" comp="DeltaPressure" member="MinPressureDelta"/] и [protodata="WindowDirectional" comp="DeltaPressure" member="MinPressureDelta"/] кПа.
+- Армированное: [protodata="ReinforcedWindow" comp="DeltaPressure" member="MinPressureDelta"/] и [protodata="WindowReinforcedDirectional" comp="DeltaPressure" member="MinPressureDelta"/] кПа.
+- Плазменное: [protodata="PlasmaWindow" comp="DeltaPressure" member="MinPressureDelta"/] и [protodata="PlasmaWindowDirectional" comp="DeltaPressure" member="MinPressureDelta"/] кПа.
+- Армированное плазменное: [protodata="ReinforcedPlasmaWindow" comp="DeltaPressure" member="MinPressureDelta"/] и [protodata="PlasmaReinforcedWindowDirectional" comp="DeltaPressure" member="MinPressureDelta"/] кПа.
 
-  Quarter-size glass, such as directional windows, can withstand a ΔP of up to [color=orange][protodata="WindowDirectional" comp="DeltaPressure" member="MinPressureDelta"/] kPa[/color] before starting to crack.
+<GuideFoldout Title="Другие ограждения">
 
-  ## Reinforced Glass and Objects
-  <Box>
-    <GuideEntityEmbed Entity="ReinforcedWindow" Caption=""/>
-    <GuideEntityEmbed Entity="WindowReinforcedDirectional" Caption=""/>
-    <GuideEntityEmbed Entity="WindoorSecure" Caption=""/>
-    <GuideEntityEmbed Entity="ShuttleWindow" Caption=""/>
-  </Box>
+<Box>
+  <GuideEntityEmbed Entity="WindoorSecure"/>
+  <GuideEntityEmbed Entity="ShuttersWindow"/>
+  <GuideEntityEmbed Entity="ReinforcedUraniumWindow"/>
+</Box>
 
-  Reinforced full-size glass can withstand a ΔP of up to [color=orange][protodata="ReinforcedWindow" comp="DeltaPressure" member="MinPressureDelta"/] kPa[/color] before starting to crack.
+Урановое и плазменное стекло одного класса выдерживают одинаковый перепад. Стеклянные двери и заслонки имеют собственные характеристики. Сверяйте их по осмотру.
 
-  Reinforced quarter-size glass can withstand a ΔP of up to [color=orange][protodata="WindowReinforcedDirectional" comp="DeltaPressure" member="MinPressureDelta"/] kPa[/color] before starting to crack.
-
-  ## Plasma/Uranium Glass
-  <Box>
-    <GuideEntityEmbed Entity="PlasmaWindow" Caption=""/>
-    <GuideEntityEmbed Entity="PlasmaWindowDirectional" Caption=""/>
-    <GuideEntityEmbed Entity="WindoorPlasma" Caption=""/>
-    <GuideEntityEmbed Entity="UraniumWindow" Caption=""/>
-    <GuideEntityEmbed Entity="UraniumWindowDirectional" Caption=""/>
-    <GuideEntityEmbed Entity="WindoorUranium" Caption=""/>
-  </Box>
-
-  Plasma glass and uranium glass can withstand a ΔP of up to [color=orange][protodata="PlasmaWindow" comp="DeltaPressure" member="MinPressureDelta"/] kPa[/color] before starting to crack.
-
-  Plasma and uranium quarter-size glass can withstand a ΔP of up to [color=orange][protodata="PlasmaWindowDirectional" comp="DeltaPressure" member="MinPressureDelta"/] kPa[/color] before starting to crack.
-
-  ## Reinforced Plasma/Uranium Glass
-
-  <Box>
-    <GuideEntityEmbed Entity="ReinforcedPlasmaWindow" Caption=""/>
-    <GuideEntityEmbed Entity="PlasmaReinforcedWindowDirectional" Caption=""/>
-    <GuideEntityEmbed Entity="WindoorSecurePlasma" Caption=""/>
-    <GuideEntityEmbed Entity="ReinforcedUraniumWindow" Caption=""/>
-    <GuideEntityEmbed Entity="UraniumReinforcedWindowDirectional" Caption=""/>
-    <GuideEntityEmbed Entity="WindoorSecureUranium" Caption=""/>
-
-  </Box>
-
-  Reinforced plasma glass and uranium glass can withstand a ΔP of up to [color=orange][protodata="ReinforcedPlasmaWindow" comp="DeltaPressure" member="MinPressureDelta"/] kPa[/color] before starting to crack.
-
-  Reinforced plasma and uranium quarter-size glass can withstand a ΔP of up to [color=orange][protodata="PlasmaReinforcedWindowDirectional" comp="DeltaPressure" member="MinPressureDelta"/] kPa[/color] before starting to crack.
-
+</GuideFoldout>
 </Document>

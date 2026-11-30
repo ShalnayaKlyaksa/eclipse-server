@@ -19,6 +19,12 @@
   id: AdvancedMedicalImager
   name: "portable medical imager"
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/medical_imager.rsi
+    state: icon
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/medical_imager.rsi
+    heldPrefix: null
   - type: AdvancedTreatment
     treatment: MedicalImaging
     delay: 7
@@ -27,8 +33,15 @@
 - type: entity
   parent: AdvancedForcepsPack
   id: AdvancedCultureTestKit
-  name: "microbiology test kit"
+  name: rapid microbiology kit
+  description: Collects a swab and screens it for common infections at the bedside.
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: culture-test
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: culture-test
   - type: AdvancedTreatment
     treatment: MicrobiologyTest
     delay: 8
@@ -39,6 +52,12 @@
   id: AdvancedThoracicDrainKit
   name: "thoracic drainage kit"
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: thoracic-drain
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: thoracic-drain
   - type: AdvancedTreatment
     treatment: ThoracicDrain
     delay: 8
@@ -49,6 +68,12 @@
   id: AdvancedSourceControlKit
   name: "surgical source control kit"
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: source-control
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: source-control
   - type: AdvancedTreatment
     treatment: SourceControl
     delay: 12
@@ -59,6 +84,12 @@
   id: AdvancedOrganRepairKit
   name: "organ repair kit"
   components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    state: organ-repair
+  - type: Item
+    sprite: _Eclipse/Objects/Medical/clinical_supplies.rsi
+    heldPrefix: organ-repair
   - type: AdvancedTreatment
     treatment: OrganRepair
     delay: 12

@@ -263,7 +263,7 @@ reagent-name-silencer = silencer
 reagent-desc-silencer = A drink from Mime Heaven.
 
 reagent-name-singulo = singulo
-reagent-desc-singulo = A blue-space beverage!
+reagent-desc-singulo = A drink with a tiny vortex.
 
 reagent-name-snow-white = Snow White
 reagent-desc-snow-white = A cold refreshment.

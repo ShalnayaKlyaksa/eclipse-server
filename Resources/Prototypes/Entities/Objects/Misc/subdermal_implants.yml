@@ -105,7 +105,7 @@
   parent: BaseSubdermalImplant
   id: StorageImplant
   name: storage implant
-  description: This implant grants hidden storage within a person's body using bluespace technology.
+  description: This implant uses solumbrite to open a hidden storage pocket inside the body.
   categories: [ HideSpawnMenu ]
   components:
     - type: StorageImplant

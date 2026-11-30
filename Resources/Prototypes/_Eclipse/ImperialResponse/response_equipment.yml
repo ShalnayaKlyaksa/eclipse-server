@@ -1,0 +1,296 @@
+- type: entity
+  parent: ClothingHeadHelmetHardsuitERTSecurity
+  id: ClothingHeadImperialLimit
+  name: Imperial Limit hardsuit helmet
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Head/Hardsuits/ipk.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Head/Hardsuits/ipk.rsi
+  - type: PointLight
+    color: "#b495ff"
+
+- type: entity
+  parent: ClothingOuterHardsuitERTSecurity
+  id: ClothingOuterImperialNetos
+  name: Netos infiltration hardsuit
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/netos.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/OuterClothing/Hardsuits/netos.rsi
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadImperialNetos
+  - type: ClothingSpeedModifier
+    walkModifier: 0.97
+    sprintModifier: 0.97
+
+- type: entity
+  parent: ClothingHeadHelmetHardsuitERTSecurity
+  id: ClothingHeadImperialNetos
+  name: Netos infiltration helmet
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Head/Hardsuits/netos.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Head/Hardsuits/netos.rsi
+  - type: PointLight
+    color: "#648971"
+    energy: 1.5
+    radius: 3
+
+- type: entity
+  parent: EnergyShield
+  id: EnergyShieldImperialHelios
+  name: Helios energy shield
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/helios_shield.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/helios_shield.rsi
+  - type: PointLight
+    color: "#ffaa28"
+
+- type: entity
+  parent: EnergyShield
+  id: EnergyShieldImperialAvalon
+  name: Avalon energy shield
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/avalon_shield.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/avalon_shield.rsi
+  - type: PointLight
+    color: "#9dd3f6"
+
+- type: entity
+  parent: IDCardStandard
+  id: BaseImperialResponseID
+  abstract: true
+  components:
+  - type: Sprite
+    state: default
+
+- type: entity
+  parent: ClothingHeadsetAlt
+  id: BaseClothingHeadsetImperial
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Clothing/Ears/Headsets/imperial_response.rsi
+  - type: Clothing
+    sprite: _Eclipse/Clothing/Ears/Headsets/imperial_response.rsi
+
+- type: entity
+  parent: EncryptionKey
+  id: BaseEncryptionKeyImperial
+  abstract: true
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/imperial_response_cyphers.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/imperial_response_cyphers.rsi
+
+- type: radioChannel
+  id: ImperialOperations
+  name: chat-radio-imperial-operations
+  keycode: 'в'
+  frequency: 1745
+  color: "#bbccff"
+  longRange: true
+
+- type: radioChannel
+  id: ImperialIKR
+  name: chat-radio-imperial-ikr
+  keycode: 'б'
+  frequency: 1740
+  color: "#50d6e3"
+  longRange: true
+
+- type: entity
+  parent: BaseEncryptionKeyImperial
+  id: EncryptionKeyImperialIKR
+  name: Imperial Response Corps encryption key
+  components:
+  - type: EncryptionKey
+    channels: [ ImperialIKR, CentCom, Command, Common ]
+    defaultChannel: ImperialIKR
+  - type: Sprite
+    state: ikr
+
+- type: entity
+  parent: BaseClothingHeadsetImperial
+  id: ClothingHeadsetImperialIKR
+  name: Imperial Response Corps headset
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots: [ EncryptionKeyImperialIKR ]
+
+- type: radioChannel
+  id: ImperialIPK
+  name: chat-radio-imperial-ipk
+  keycode: 'л'
+  frequency: 1741
+  color: "#cc9cff"
+  longRange: true
+
+- type: entity
+  parent: BaseEncryptionKeyImperial
+  id: EncryptionKeyImperialIPK
+  name: Imperial Limit Contingent encryption key
+  components:
+  - type: EncryptionKey
+    channels: [ ImperialIPK, ImperialOperations, CentCom, Command ]
+    defaultChannel: ImperialIPK
+  - type: Sprite
+    state: ipk
+
+- type: entity
+  parent: BaseClothingHeadsetImperial
+  id: ClothingHeadsetImperialIPK
+  name: Imperial Limit Contingent headset
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots: [ EncryptionKeyImperialIPK ]
+
+- type: entity
+  parent: BaseImperialResponseID
+  id: ImperialLimitIDCard
+  name: Imperial Limit Contingent ID card
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+      offset: -0.15375, 0.0325
+      state: ipk
+  - type: PresetIdCard
+    job: ImperialLimit
+
+- type: radioChannel
+  id: ImperialHelios
+  name: chat-radio-imperial-helios
+  keycode: 'г'
+  frequency: 1742
+  color: "#ffb233"
+  longRange: true
+
+- type: entity
+  parent: BaseEncryptionKeyImperial
+  id: EncryptionKeyImperialHelios
+  name: Helios encryption key
+  components:
+  - type: EncryptionKey
+    channels: [ ImperialHelios, ImperialOperations, CentCom, Command ]
+    defaultChannel: ImperialHelios
+  - type: Sprite
+    state: helios
+
+- type: entity
+  parent: BaseClothingHeadsetImperial
+  id: ClothingHeadsetImperialHelios
+  name: Helios headset
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots: [ EncryptionKeyImperialHelios ]
+
+- type: entity
+  parent: BaseImperialResponseID
+  id: ImperialHeliosIDCard
+  name: Helios ID card
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+      offset: -0.15375, 0.0325
+      state: helios
+  - type: PresetIdCard
+    job: ImperialHelios
+
+- type: radioChannel
+  id: ImperialAvalon
+  name: chat-radio-imperial-avalon
+  keycode: 'а'
+  frequency: 1743
+  color: "#d6efff"
+  longRange: true
+
+- type: entity
+  parent: BaseEncryptionKeyImperial
+  id: EncryptionKeyImperialAvalon
+  name: Avalon encryption key
+  components:
+  - type: EncryptionKey
+    channels: [ ImperialAvalon, ImperialOperations, CentCom, Command ]
+    defaultChannel: ImperialAvalon
+  - type: Sprite
+    state: avalon
+
+- type: entity
+  parent: BaseClothingHeadsetImperial
+  id: ClothingHeadsetImperialAvalon
+  name: Avalon headset
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots: [ EncryptionKeyImperialAvalon ]
+
+- type: entity
+  parent: BaseImperialResponseID
+  id: ImperialAvalonIDCard
+  name: Avalon ID card
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+      offset: -0.15375, 0.0325
+      state: avalon
+  - type: PresetIdCard
+    job: ImperialAvalon
+
+- type: radioChannel
+  id: ImperialNetos
+  name: chat-radio-imperial-netos
+  keycode: 'е'
+  frequency: 1744
+  color: "#8edb99"
+  longRange: true
+
+- type: entity
+  parent: BaseEncryptionKeyImperial
+  id: EncryptionKeyImperialNetos
+  name: Netos encryption key
+  components:
+  - type: EncryptionKey
+    channels: [ ImperialNetos, ImperialOperations ]
+    defaultChannel: ImperialNetos
+  - type: Sprite
+    state: netos
+
+- type: entity
+  parent: BaseClothingHeadsetImperial
+  id: ClothingHeadsetImperialNetos
+  name: Netos headset
+  components:
+  - type: ContainerFill
+    containers:
+      key_slots: [ EncryptionKeyImperialNetos ]
+
+- type: entity
+  parent: BaseImperialResponseID
+  id: ImperialNetosIDCard
+  name: Netos ID card
+  components:
+  - type: Sprite
+    layers:
+    - state: default
+    - sprite: _Eclipse/Interface/ImperialResponse/insignia.rsi
+      offset: -0.15375, 0.0325
+      state: netos
+  - type: PresetIdCard
+    job: ImperialNetos

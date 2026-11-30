@@ -220,43 +220,6 @@
       Manipulator: 3
 
 - type: entity
-  id: VaccinatorMachineCircuitboard
-  parent: BaseMachineCircuitboard
-  name: vaccinator machine board
-  components:
-  - type: Sprite
-    state: medical
-  - type: MachineBoard
-    prototype: Vaccinator
-    stackRequirements:
-      Manipulator: 2
-      Cable: 5
-    tagRequirements:
-        GlassBeaker:
-          amount: 1
-          defaultPrototype: Beaker
-
-- type: entity
-  id: DiagnoserMachineCircuitboard
-  parent: BaseMachineCircuitboard
-  name: diagnoser machine board
-  components:
-  - type: Sprite
-    state: medical
-  - type: MachineBoard
-    prototype: DiseaseDiagnoser
-    stackRequirements:
-      Cable: 5
-    tagRequirements:
-      GlassBeaker:
-        amount: 1
-        defaultPrototype: Beaker
-    componentRequirements:
-      BotanySwab:
-        amount: 1
-        defaultPrototype: DiseaseSwab
-
-- type: entity
   id: ArtifactAnalyzerMachineCircuitboard
   parent: BaseMachineCircuitboard
   name: artifact analyzer machine board

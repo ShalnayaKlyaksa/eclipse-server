@@ -2,6 +2,9 @@
   id: market
 
 - type: cargoMarket
+  id: ArmoryEvents
+
+- type: cargoMarket
   id: SalvageJobReward2
 
 - type: cargoMarket

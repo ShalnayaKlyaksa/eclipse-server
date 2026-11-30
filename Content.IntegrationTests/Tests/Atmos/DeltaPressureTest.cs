@@ -118,7 +118,7 @@ public sealed class DeltaPressureTest : AtmosTest
         await Server.WaitAssertion(() =>
         {
             SAtmos.SetAtmosphereSimulation(ProcessEnt, false);
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < 32; i++)
                 SEntMan.SpawnAtPosition("DeltaPressureSolidTest", new EntityCoordinates(ProcessEnt, Vector2.Zero));
 
             var config = Server.CfgMan;
@@ -130,8 +130,8 @@ public sealed class DeltaPressureTest : AtmosTest
                 config.SetCVar(CCVars.AtmosMaxProcessTime, 0f);
 
                 Assert.That(SAtmos.RunProcessingStage(ProcessEnt, AtmosphereProcessingState.DeltaPressure), Is.False);
-                Assert.That(ProcessEnt.Comp1.DeltaPressureCursor, Is.EqualTo(1),
-                    "The time budget must be checked after each submitted batch.");
+                Assert.That(ProcessEnt.Comp1.DeltaPressureCursor, Is.EqualTo(31),
+                    "The time budget must be checked after 31 submitted batches.");
 
                 config.SetCVar(CCVars.AtmosMaxProcessTime, float.MaxValue);
                 Assert.That(SAtmos.RunProcessingStage(ProcessEnt, AtmosphereProcessingState.DeltaPressure), Is.True);

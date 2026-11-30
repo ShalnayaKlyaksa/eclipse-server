@@ -126,8 +126,8 @@
     containers:
       storagebase: !type:AllSelector
         children:
-        - id: Bloodpack
-          amount: 2
+        - id: EclipsePackedCellsONeg
+        - id: EclipseRingersPack
         - id: Gauze
         # Reagents focused on emergency response rather than outright healing
         - id: ChemistryBottleInaprovaline

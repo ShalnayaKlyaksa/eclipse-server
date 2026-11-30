@@ -12,7 +12,16 @@
           amount: 2
         - id: Gauze
           amount: 2
-        - id: Bloodpack
+        - id: EclipsePackedCellsONeg
+          amount: 2
+        - id: EclipseRingersPack
+          amount: 2
+        - id: AdvancedEmergencySalineKit
+        - id: AdvancedPressureBandage
+          amount: 2
+        - id: AdvancedSplint
+          amount: 2
+        - id: AdvancedHemostaticPowder
           amount: 2
         - id: BoxLatexGloves
         - id: BoxSterileMask
@@ -75,6 +84,7 @@
         - id: Drill
         - id: Saw
         - id: Hemostat
+        - id: AdvancedForcepsPack
         - id: ClothingMaskSterile
         - id: AdvancedWoundIrrigationKit
           amount: 4

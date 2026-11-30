@@ -15,12 +15,18 @@ using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.Metabolism;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
+using Content.Shared.Standing;
+using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -33,6 +39,176 @@ public sealed class PhysiologyProgressionTests : GameTest
     private static readonly ProtoId<ReagentPrototype> Vitamin = "Vitamin";
 
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
+
+    [Test]
+    public async Task CorpsesLoseBloodThroughOpenWounds()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid opened = default, closed = default;
+        await Server.WaitAssertion(() =>
+        {
+            opened = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            closed = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var mobs = SEntMan.System<MobStateSystem>();
+            mobs.ChangeMobState(opened, MobState.Dead);
+            mobs.ChangeMobState(closed, MobState.Dead);
+            var openHealth = SComp<AdvancedHealthComponent>(opened);
+            var closedHealth = SComp<AdvancedHealthComponent>(closed);
+            openHealth.BloodVolume = closedHealth.BloodVolume = 5000f;
+            openHealth.BodyParts[BodyPartSlot.Chest].Wounds.Add(new Wound
+            {
+                ExternalBleedingRate = 4000f / 60f,
+                InternalBleedingRate = 50f,
+            });
+            closedHealth.BodyParts[BodyPartSlot.Chest].Wounds.Add(new Wound { InternalBleedingRate = 50f });
+        });
+
+        await Pair.RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            var health = SComp<AdvancedHealthComponent>(opened);
+            Assert.That(health.BloodVolume, Is.EqualTo(4800f).Within(35f));
+            var mirrored = SEntMan.System<SharedBloodstreamSystem>().GetBloodLevel(opened);
+            Assert.That(mirrored, Is.EqualTo(health.BloodVolume / health.MaxBloodVolume).Within(0.01f));
+            Assert.That(SComp<AdvancedHealthComponent>(closed).BloodVolume, Is.EqualTo(5000f));
+            health.BloodVolume = 25f;
+        });
+
+        await Pair.RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            var health = SComp<AdvancedHealthComponent>(opened);
+            Assert.That(health.BloodVolume, Is.Zero);
+            Assert.That(health.GetBloodLossRate(health.BodyParts[BodyPartSlot.Chest], postmortem: true), Is.Zero);
+            Assert.That(SEntMan.System<SharedBloodstreamSystem>().GetBloodLevel(opened), Is.Zero.Within(0.001f));
+            Assert.That(SComp<MobStateComponent>(opened).CurrentState, Is.EqualTo(MobState.Dead));
+            Assert.That(health.HeartRate, Is.Zero);
+            Assert.That(health.Perfusion, Is.Zero);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task VentilationBagNeedsBreathableGasAndDoesNotRestartHeart(bool breathable)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+        await Server.WaitAssertion(() =>
+        {
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            if (breathable)
+                air.SetMoles(Gas.Oxygen, Atmospherics.MolesCellStandard * 0.21f);
+            air.SetMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard * 0.79f);
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+
+            var location = new MapCoordinates(5, 5, map.MapId);
+            var medic = SEntMan.SpawnEntity("MobHuman", location);
+            patient = SEntMan.SpawnEntity("MobHuman", location);
+            var bag = SEntMan.SpawnEntity("AdvancedManualVentilationBag", location);
+            SComp<AdvancedHealthComponent>(medic).NeedsOxygen = false;
+            var health = SComp<AdvancedHealthComponent>(patient);
+            health.IsHeartStopped = true;
+            health.RespiratoryRate = 0f;
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(medic, bag), Is.True);
+            var use = new AfterInteractEvent(medic, bag, patient, SComp<TransformComponent>(patient).Coordinates, true);
+            SEntMan.EventBus.RaiseLocalEvent(bag, use);
+            Assert.That(use.Handled, Is.True);
+        });
+
+        await Pair.RunSeconds(6);
+        await Server.WaitAssertion(() =>
+        {
+            var health = SComp<AdvancedHealthComponent>(patient);
+            Assert.That(health.IsManuallyVentilated, Is.EqualTo(breathable));
+            Assert.That(health.RespiratoryRate > 0f, Is.EqualTo(breathable));
+            Assert.That(health.IsHeartStopped, Is.True);
+        });
+
+        if (breathable)
+            await Pair.RunSeconds(13);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SComp<AdvancedHealthComponent>(patient).IsManuallyVentilated, Is.False);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task DownedPatientShowsCprAndWhyItIsUnavailable()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var medic = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var health = SComp<AdvancedHealthComponent>(patient);
+            var verbs = SEntMan.System<SharedVerbSystem>();
+            var hands = SEntMan.System<SharedHandsSystem>();
+            var label = Loc.GetString("advanced-cpr-start");
+
+            Assert.That(verbs.GetLocalVerbs(patient, medic, Verb.VerbTypes).Any(verb => verb.Text == label), Is.False);
+            Assert.That(SEntMan.System<StandingStateSystem>().Down(patient, force: true), Is.True);
+            AssertBlocked("advanced-cpr-blocked-pulse");
+
+            health.IsHeartStopped = true;
+            var ready = FindCprVerb();
+            Assert.That(ready, Is.TypeOf<Verb>());
+            Assert.That(ready.Category, Is.Null);
+            Assert.That(ready.Disabled, Is.False);
+
+            var bag = SEntMan.SpawnEntity("AdvancedManualVentilationBag", map.MapCoords);
+            Assert.That(hands.TryPickupAnyHand(medic, bag), Is.True);
+            AssertBlocked("advanced-cpr-blocked-hands");
+            Assert.That(hands.TryDrop(medic, bag), Is.True);
+
+            SEntMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Dead);
+            AssertBlocked("advanced-cpr-blocked-dead");
+            SEntMan.DeleteEntity(map.MapUid);
+
+            Verb FindCprVerb() => verbs.GetLocalVerbs(patient, medic, Verb.VerbTypes).Single(verb => verb.Text == label);
+
+            void AssertBlocked(string reason)
+            {
+                var action = FindCprVerb();
+                Assert.That(action.Disabled, Is.True);
+                Assert.That(action.Message, Is.EqualTo(Loc.GetString(reason)));
+            }
+        });
+    }
+
+    [Test]
+    public async Task CompressionSupportSlowsArrestProgressionAndWearsOff()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid assisted = default, unassisted = default;
+        await Server.WaitAssertion(() =>
+        {
+            assisted = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            unassisted = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var first = SComp<AdvancedHealthComponent>(assisted);
+            var second = SComp<AdvancedHealthComponent>(unassisted);
+            first.NeedsOxygen = second.NeedsOxygen = false;
+            first.IsHeartStopped = second.IsHeartStopped = true;
+            first.CprSupport = 1f;
+        });
+
+        await Pair.RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            var first = SComp<AdvancedHealthComponent>(assisted);
+            var second = SComp<AdvancedHealthComponent>(unassisted);
+            Assert.That(first.MeanArterialPressure, Is.GreaterThan(second.MeanArterialPressure));
+            Assert.That(first.TimeSinceHeartStopped, Is.LessThan(second.TimeSinceHeartStopped));
+            Assert.That(first.IsHeartStopped, Is.True);
+        });
+        await Pair.RunSeconds(4);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SComp<AdvancedHealthComponent>(assisted).CprSupport, Is.Zero);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
 
     [TestCase(2f, false, MobState.Alive)]
     [TestCase(8f, true, MobState.Alive)]

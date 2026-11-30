@@ -6,6 +6,7 @@ using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Body.Systems;
 using Content.Shared.Alert;
 using Content.Shared.Atmos;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Body;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Events;
@@ -215,8 +216,24 @@ public sealed class RespiratorSystem : EntitySystem
 
     private bool CanBreathe(EntityUid uid)
         => TryComp<AdvancedHealthComponent>(uid, out var health)
-            ? !_mobState.IsDead(uid) && health.NeedsOxygen && !health.IsHeartStopped && health.RespiratoryRate > 0f
+            ? !_mobState.IsDead(uid) && health.NeedsOxygen
+                && (!health.IsHeartStopped && health.RespiratoryRate > 0f
+                    || health.IsManuallyVentilated && health.HasViableVentilationAirway && HasManualVentilationGas(uid))
             : !_mobState.IsIncapacitated(uid);
+
+    /// <summary>Checks a ventilation source without withdrawing a breath from a linked tank.</summary>
+    internal bool HasManualVentilationGas(Entity<RespiratorComponent?> ent)
+    {
+        if (!Resolve(ent, ref ent.Comp, false))
+            return false;
+
+        if (TryComp<InternalsComponent>(ent, out var internals)
+            && EntityManager.System<InternalsSystem>().AreInternalsWorking(internals)
+            && TryComp<GasTankComponent>(internals.GasTankEntity, out var tank))
+            return CanMetabolizeInhaledAir(ent, tank.Air);
+
+        return CanMetabolizeInhaledAir(ent);
+    }
 
     /// <summary>
     /// Checks if it's safe for a given entity to breathe the air from the environment it is currently situated in.
