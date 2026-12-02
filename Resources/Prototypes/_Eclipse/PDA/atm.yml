@@ -7,6 +7,7 @@
   - type: Sprite
     sprite: _Eclipse/Structures/Machines/personal_atm.rsi
     state: atm
+    noRot: true
   - type: Icon
     sprite: _Eclipse/Structures/Machines/personal_atm.rsi
     state: atm

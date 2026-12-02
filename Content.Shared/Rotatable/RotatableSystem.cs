@@ -181,7 +181,9 @@ public sealed class RotatableSystem : EntitySystem
 
     public bool TrySetRotation(Entity<RotatableComponent?> ent, EntityUid user, Angle rotation)
     {
-        if (!Resolve(ent, ref ent.Comp, false) || !TryComp<TransformComponent>(ent, out var xform) || xform.NoLocalRotation)
+        if (!Resolve(ent, ref ent.Comp, false)
+            || !TryComp(ent.Owner, out TransformComponent? xform)
+            || xform.NoLocalRotation)
             return false;
 
         if (!ent.Comp.RotateWhileAnchored && TryComp<PhysicsComponent>(ent, out var physics) &&
