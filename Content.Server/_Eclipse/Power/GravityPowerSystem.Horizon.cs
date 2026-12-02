@@ -15,6 +15,7 @@ using Content.Server.Station.Systems;
 using Content.Shared._Eclipse.Power;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Ghost;
+using Content.Shared.Projectiles;
 using Content.Shared.Respawn;
 using Content.Shared.Singularity.Components;
 using Content.Shared.Stacks;
@@ -23,6 +24,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Components;
+using Robust.Shared.Physics.Events;
 using Robust.Shared.Physics.Systems;
 
 namespace Content.Server._Eclipse.Power;
@@ -38,7 +40,6 @@ public sealed partial class GravityPowerSystem
     private const float PullRange = 21f;
     private const float GracePeriod = 12f;
     private const float MinimumMass = .025f;
-    private const float SuppressionRange = 12f;
     internal const float RatedPull = 26f;
 
     [Dependency] private readonly PowerPlantSystem _plant = default!;
@@ -67,6 +68,9 @@ public sealed partial class GravityPowerSystem
         SubscribeLocalEvent<ResidualMicroBlackHoleComponent, ComponentShutdown>(OnEscapedShutdown);
         SubscribeLocalEvent<ResidualMicroBlackHoleComponent, EntityConsumedByEventHorizonEvent>(OnEscapedFeed);
         SubscribeLocalEvent<ResidualMicroBlackHoleComponent, TilesConsumedByEventHorizonEvent>(OnEscapedTileFeed);
+        SubscribeLocalEvent<GravitySuppressionBoltComponent, ProjectileHitEvent>(OnSuppressionHit);
+        SubscribeLocalEvent<GravitySuppressionBoltComponent, StartCollideEvent>(OnSuppressionSensor);
+        SubscribeLocalEvent<GravitySuppressionBoltComponent, EventHorizonAttemptConsumeEntityEvent>(OnHorizonInterceptsSuppression);
     }
 
     // Like a singularity, an escaped hole can reach well into the view while its center is still outside PVS.
@@ -124,9 +128,8 @@ public sealed partial class GravityPowerSystem
         if (pulse > 0 && source.Mass > 0)
         {
             source.StarvingTime = online ? 0 : source.StarvingTime + pulse;
-            var suppression = SuppressionAt(xform);
             var decay = source.StaticProjectors < 4 && source.StarvingTime > GracePeriod ? .012f : 0;
-            source.Mass = MathF.Max(0, source.Mass - (decay + suppression) * pulse);
+            source.Mass = MathF.Max(0, source.Mass - decay * pulse);
             if (source.Mass < MinimumMass && online)
                 _generators.SetFuelGeneratorOn(uid, false);
         }
@@ -144,7 +147,7 @@ public sealed partial class GravityPowerSystem
         var instability = Math.Clamp((plant.Temperature / plant.ShutdownTemperature - .8f) * 5, 0, 1);
         UpdateVisual(uid, source.Mass, source.ResidualActivity, instability, source.FieldLimit);
         if (pulse > 0)
-            PulseHorizon(uid, xform, source.Mass, source.ResidualActivity, pulse, false);
+            PulseHorizon(uid, xform, ref source.Mass, source.ResidualActivity, pulse, false);
 
         if (!plant.Tripped && !plant.Failed && frameTime > 0)
         {
@@ -162,7 +165,6 @@ public sealed partial class GravityPowerSystem
         var growth = Math.Min(hole.PendingMass, Math.Max(0, growthLimit - hole.Mass));
         hole.PendingMass -= growth;
         hole.Mass = Math.Min(CapacityAt(MaximumHorizon), hole.Mass + growth + .015f * pulse);
-        hole.Mass -= SuppressionAt(xform) * pulse;
         if (hole.Mass < MinimumMass)
         {
             QueueDel(uid);
@@ -172,7 +174,7 @@ public sealed partial class GravityPowerSystem
         MoveTowardLure(uid, xform, pulse);
         hole.Activity = Math.Clamp(.55f + hole.Mass * .45f, 0, 1);
         UpdateVisual(uid, hole.Mass, hole.Activity, 1);
-        PulseHorizon(uid, xform, hole.Mass, hole.Activity, pulse, true);
+        PulseHorizon(uid, xform, ref hole.Mass, hole.Activity, pulse, true);
     }
 
     private void MoveTowardLure(EntityUid uid, TransformComponent xform, float elapsed)
@@ -198,22 +200,55 @@ public sealed partial class GravityPowerSystem
             _transform.SetWorldPosition(uid, position + direction * Math.Min(1f, 0.8f * elapsed / MathF.Sqrt(nearest)));
     }
 
-    private float SuppressionAt(TransformComponent xform)
+    private void OnSuppressionHit(Entity<GravitySuppressionBoltComponent> bolt, ref ProjectileHitEvent args)
     {
-        var position = _transform.GetWorldPosition(xform);
-        var strength = 0f;
-        var emitters = EntityQueryEnumerator<GravitySuppressionEmitterComponent, PowerConsumerComponent, TransformComponent>();
-        while (emitters.MoveNext(out var uid, out _, out var power, out var emitter))
-        {
-            if (emitter.MapID != xform.MapID || !emitter.Anchored || EntityManager.IsQueuedForDeletion(uid) || !IsPowered(power))
-                continue;
-            if (Vector2.DistanceSquared(_transform.GetWorldPosition(emitter), position) <= SuppressionRange * SuppressionRange)
-                strength += .65f;
-        }
-        return strength;
+        TryApplySuppression(bolt, args.Target);
     }
 
-    private void PulseHorizon(EntityUid uid, TransformComponent xform, float mass, float activity, float elapsed, bool escaped)
+    private void OnSuppressionSensor(Entity<GravitySuppressionBoltComponent> bolt, ref StartCollideEvent args)
+    {
+        if (args.OurFixtureId == SharedProjectileSystem.ProjectileFixture && HasComp<ResidualMicroBlackHoleComponent>(args.OtherEntity))
+            TryApplySuppression(bolt, args.OtherEntity);
+    }
+
+    private void OnHorizonInterceptsSuppression(Entity<GravitySuppressionBoltComponent> bolt, ref EventHorizonAttemptConsumeEntityEvent args)
+    {
+        if (!args.Cancelled && TryApplySuppression(bolt, args.EventHorizonUid))
+            args.Cancelled = true;
+    }
+
+    private bool TryApplySuppression(Entity<GravitySuppressionBoltComponent> bolt, EntityUid target)
+    {
+        var contained = TryComp<GravityPowerSourceComponent>(target, out var source);
+        if (!contained && !HasComp<ResidualMicroBlackHoleComponent>(target))
+            return false;
+
+        if (TerminatingOrDeleted(target) || EntityManager.IsQueuedForDeletion(target) ||
+            EntityManager.IsQueuedForDeletion(bolt))
+            return true;
+
+        if (source is { Mass: > 0 })
+        {
+            source.Mass = MathF.Max(0, source.Mass - bolt.Comp.MassPerHit);
+            if (source.Mass < MinimumMass)
+            {
+                _generators.SetFuelGeneratorOn(target, false);
+                source.PendingPower = source.Mass = source.StoredEnergy = source.ResidualActivity = source.AvailablePower = 0;
+                UpdateVisual(target, 0, 0, 0);
+            }
+        }
+        else if (TryComp<ResidualMicroBlackHoleComponent>(target, out var hole))
+        {
+            hole.Mass = MathF.Max(0, hole.Mass - bolt.Comp.MassPerHit);
+            if (hole.Mass < MinimumMass)
+                QueueDel(target);
+        }
+
+        QueueDel(bolt);
+        return true;
+    }
+
+    private void PulseHorizon(EntityUid uid, TransformComponent xform, ref float mass, float activity, float elapsed, bool escaped)
     {
         var position = _transform.GetWorldPosition(xform);
         var radius = ActiveHorizon(mass, escaped);
@@ -240,6 +275,8 @@ public sealed partial class GravityPowerSystem
             if (distance <= radius)
             {
                 _horizons.AttemptConsumeEntity(uid, entity, horizon);
+                if (mass < MinimumMass)
+                    return;
                 continue;
             }
 

@@ -4,10 +4,17 @@
   name: micro black hole containment unit
   description: A mass-fed gravity source. Requires four independently powered field stabilizers, pumped cooling and separate kinetic generators for electrical output.
   components:
+  - type: Transform
+    noRot: false
+  - type: Rotatable
+    rotateWhilePulling: false
   - type: Sprite
-    sprite: Structures/Power/Generation/ame.rsi
-    layers:
-    - state: shield_0
+    sprite: _Eclipse/Structures/Power/micro_black_hole_containment.rsi
+    state: containment
+    noRot: false
+  - type: Icon
+    sprite: _Eclipse/Structures/Power/micro_black_hole_containment.rsi
+    state: containment
   - type: FuelGenerator
     minTargetPower: 200000
     maxTargetPower: 1500000
@@ -83,6 +90,10 @@
   components:
   - type: Transform
     anchored: false
+    noRot: false
+  - type: Rotatable
+    rotateWhileAnchored: true
+    rotateWhilePulling: false
   - type: Pullable
   - type: PowerConsumer
     voltage: Medium
@@ -160,6 +171,10 @@
   components:
   - type: Transform
     anchored: false
+    noRot: false
+  - type: Rotatable
+    rotateWhileAnchored: true
+    rotateWhilePulling: false
   - type: Pullable
   - type: GravitationalKineticGenerator
   - type: PowerSupplier
@@ -232,6 +247,16 @@
   categories: [HideSpawnMenu]
   components:
   - type: ResidualMicroBlackHole
+  # Bolts also collide with very small horizons between gravitational pulses.
+  - type: Physics
+    bodyType: Kinematic
+  - type: Fixtures
+    fixtures:
+      suppression_target:
+        shape: !type:PhysShapeCircle
+          radius: 0.45
+        layer: [GravitySuppressionTarget]
+        hard: false
   - type: MicroBlackHoleVisual
     activity: 1
     instability: 1
@@ -249,6 +274,10 @@
   components:
   - type: Transform
     anchored: false
+    noRot: false
+  - type: Rotatable
+    rotateWhileAnchored: true
+    rotateWhilePulling: false
   - type: Sprite
     sprite: Objects/Devices/singularity_beacon.rsi
     state: icon
@@ -296,14 +325,68 @@
   id: GravitySuppressionEmitter
   parent: GravityFieldDeviceBase
   name: gravity suppression emitter
-  description: Drains mass from micro black holes within twelve tiles. Anchor it and connect it to medium-voltage power.
+  description: Fires bolts that drain mass on contact with a micro black hole. Aim, anchor, connect to medium voltage, and switch it on.
   components:
-  - type: GravitySuppressionEmitter
+  - type: Physics
+    bodyType: Dynamic
+  - type: Rotatable
+    rotateWhileAnchored: false
+  - type: Appearance
+  - type: Emitter
+    boltType: GravitySuppressionBolt
+    powerUseActive: 90000
+    fireBurstSize: 0
+    fireBurstDelayMin: 1
+    fireBurstDelayMax: 1
+  - type: Gun
+    showExamineText: false
+    fireRate: 10
+    projectileSpeed: 24
+    selectedMode: SemiAuto
+    availableModes: [SemiAuto]
+    soundGunshot:
+      path: /Audio/Weapons/emitter.ogg
   - type: PowerConsumer
-    drawRate: 90000
+    drawRate: 1
   - type: Sprite
-    sprite: _Eclipse/Structures/Power/gravity_kinetic.rsi
-    state: suppression
+    sprite: _Eclipse/Structures/Power/gravity_suppression_emitter.rsi
+    layers:
+    - state: emitter
+    - state: beam
+      shader: unshaded
+      visible: false
+      map: ["enum.EmitterVisualLayers.Lights"]
+  - type: Icon
+    sprite: _Eclipse/Structures/Power/gravity_suppression_emitter.rsi
+    state: emitter
+
+- type: entity
+  id: GravitySuppressionBolt
+  parent: BaseBullet
+  name: gravity suppression bolt
+  categories: [HideSpawnMenu]
+  components:
+  - type: GravitySuppressionBolt
+  - type: Sprite
+    sprite: _Eclipse/Structures/Power/gravity_suppression_emitter.rsi
+    layers:
+    - state: projectile
+      shader: unshaded
+  - type: Fixtures
+    fixtures:
+      projectile:
+        shape: !type:PhysShapeAabb
+          bounds: "-0.12,-0.16,0.12,0.16"
+        hard: false
+        mask: [Impassable, BulletImpassable, GravitySuppressionTarget]
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 0
+    impactEffect: BulletImpactEffectDisabler
+    soundHit: null
+  - type: TimedDespawn
+    lifetime: 0.5
 
 - type: entity
   id: GravityStaticChargeProjectorFlatpack

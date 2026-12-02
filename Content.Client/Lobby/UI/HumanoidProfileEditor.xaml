@@ -197,7 +197,7 @@
         </BoxContainer>
         <!-- Right side -->
         <BoxContainer Name="PreviewPanel" Orientation="Vertical" VerticalExpand="True" VerticalAlignment="Center" MinWidth="128">
-            <profile:ProfilePreviewSpriteView Name="SpriteView" Scale="6 6" Margin="4" MinSize="112 112" SizeFlagsStretchRatio="1" />
+            <profile:ProfilePreviewSpriteView Name="SpriteView" Framing="Rotating" Scale="6 6" Margin="4" MinSize="112 112" SizeFlagsStretchRatio="1" />
             <BoxContainer Orientation="Horizontal" HorizontalAlignment="Center" Margin="0 5">
                 <Button Name="SpriteRotateLeft" Text="◀" StyleClasses="OpenRight" />
                 <cc:VSeparator Margin="2 0 3 0" />

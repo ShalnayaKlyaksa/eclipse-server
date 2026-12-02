@@ -20,6 +20,7 @@ using Content.Shared.DoAfter;
 using Content.Shared.Examine;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Interaction;
+using Content.Shared.NodeContainer;
 using Content.Shared.Power.Components;
 using Content.Shared.Power.EntitySystems;
 using Content.Shared.Tools.Components;
@@ -812,10 +813,22 @@ public sealed class ProtoCoreSystem : GameRuleSystem<AshLegionRuleComponent>
 
     private string GetPowerOutput(EntityUid core)
     {
-        return TryComp<PowerSupplierComponent>(core, out var supplier)
-            ? FormatPower(supplier.CurrentSupply)
-            : "--";
+        if (GetCorePowerNet(core) is not { } powerNet)
+            return "--";
+
+        var supply = 0f;
+        foreach (var discharger in powerNet.Dischargers)
+        {
+            if (TryComp<PowerNetworkBatteryComponent>(discharger.Owner, out var battery))
+                supply += battery.CurrentSupply;
+        }
+
+        return FormatPower(supply);
     }
+
+    private PowerNet? GetCorePowerNet(EntityUid core) =>
+        TryComp<NodeContainerComponent>(core, out var container) &&
+        container.Nodes.TryGetValue("output", out var output) ? output.NodeGroup as PowerNet : null;
 
     private string GetStoredEnergy(EntityUid core)
     {
@@ -828,39 +841,24 @@ public sealed class ProtoCoreSystem : GameRuleSystem<AshLegionRuleComponent>
 
     private (float Charge, float Capacity) GetCoreNetworkStorage(EntityUid core)
     {
-        if (!TryComp<BatteryDischargerComponent>(core, out var discharger) ||
-            discharger.Net is not PowerNet powerNet)
-        {
-            return GetBatteryStorage(core);
-        }
+        if (GetCorePowerNet(core) is not { } powerNet)
+            return (0f, 0f);
 
-        var seen = new HashSet<EntityUid>();
         var charge = 0f;
         var capacity = 0f;
 
         foreach (var linkedDischarger in powerNet.Dischargers)
-            AddProtoCoreSmesStorage(linkedDischarger.Owner);
-
-        foreach (var linkedCharger in powerNet.Chargers)
-            AddProtoCoreSmesStorage(linkedCharger.Owner);
-
-        if (capacity <= 0f)
-            return (0f, 0f);
-
-        return (charge, capacity);
-
-        void AddProtoCoreSmesStorage(EntityUid uid)
         {
-            if (!seen.Add(uid))
-                return;
-
+            var uid = linkedDischarger.Owner;
             if (!HasComp<ProtoCoreSmesComponent>(uid))
-                return;
+                continue;
 
             var storage = GetBatteryStorage(uid);
             charge += storage.Charge;
             capacity += storage.Capacity;
         }
+
+        return (charge, capacity);
     }
 
     private bool HasProtoCoreSmes(Entity<ProtoCoreComponent> core)

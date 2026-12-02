@@ -1,8 +1,10 @@
 using System.Linq;
+using Content.Client._Eclipse.AdvancedHealth;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.AdvancedHealth;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Body.Components;
+using Content.Server.Temperature.Systems;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Alert;
 using Content.Shared.Atmos;
@@ -17,6 +19,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
 using Content.Shared.Metabolism;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -24,7 +27,11 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Standing;
+using Content.Shared.Temperature.Components;
 using Content.Shared.Verbs;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
@@ -151,6 +158,10 @@ public sealed class PhysiologyProgressionTests : GameTest
             Assert.That(SEntMan.System<StandingStateSystem>().Down(patient, force: true), Is.True);
             AssertBlocked("advanced-cpr-blocked-pulse");
 
+            health.IsUnconscious = true;
+            Assert.That(FindCprVerb().Disabled, Is.False, "A pulse does not hide CPR for an unconscious patient.");
+            health.IsUnconscious = false;
+
             health.IsHeartStopped = true;
             var ready = FindCprVerb();
             Assert.That(ready, Is.TypeOf<Verb>());
@@ -163,6 +174,8 @@ public sealed class PhysiologyProgressionTests : GameTest
             Assert.That(hands.TryDrop(medic, bag), Is.True);
 
             SEntMan.System<MobStateSystem>().ChangeMobState(patient, MobState.Dead);
+            Assert.That(FindCprVerb().Disabled, Is.False);
+            health.IsBrainDestroyed = true;
             AssertBlocked("advanced-cpr-blocked-dead");
             SEntMan.DeleteEntity(map.MapUid);
 
@@ -175,6 +188,139 @@ public sealed class PhysiologyProgressionTests : GameTest
                 Assert.That(action.Message, Is.EqualTo(Loc.GetString(reason)));
             }
         });
+    }
+
+    [TestCase(MobState.Dead, false, true, "advanced-cpr-restarted")]
+    [TestCase(MobState.Dead, true, true, "advanced-cpr-no-pulse")]
+    [TestCase(MobState.Dead, false, false, "advanced-cpr-stopped")]
+    [TestCase(MobState.Critical, false, true, "advanced-cpr-pulse-present")]
+    public async Task CprResuscitationRequiresACompleteRhythmAndViablePatient(
+        MobState initialState, bool losesBlood, bool breathable, string outcome)
+    {
+        var map = await Pair.CreateTestMap();
+        await Client.WaitAssertion(() =>
+        {
+            foreach (var oldWindow in Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+                .OfType<BaseWindow>().Where(window => Descendants(window).OfType<CprMinigameControl>().Any()).ToArray())
+                oldWindow.Close();
+        });
+        EntityUid medic = default, patient = default;
+        await Server.WaitAssertion(() =>
+        {
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            if (breathable)
+            {
+                air.SetMoles(Gas.Oxygen, Atmospherics.MolesCellStandard * 0.21f);
+                air.SetMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard * 0.79f);
+            }
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+            medic = SEntMan.SpawnEntity("MobHuman", new MapCoordinates(5f, 5f, map.MapId));
+            patient = SEntMan.SpawnEntity("MobHuman", new MapCoordinates(5.8f, 5f, map.MapId));
+            SComp<AdvancedHealthComponent>(medic).NeedsOxygen = false;
+            var health = SComp<AdvancedHealthComponent>(patient);
+            if (initialState == MobState.Critical)
+            {
+                Assert.That(SEntMan.System<SharedBloodstreamSystem>()
+                    .TryAddToBloodstream(patient, new Solution("ClinicalAnesthetic", 4)), Is.True);
+                health.IsUnconscious = true;
+                health.Consciousness = 10f;
+            }
+            SEntMan.System<MobStateSystem>().ChangeMobState(patient, initialState);
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, medic);
+        });
+
+        await Pair.RunTicksSync(10);
+        await Server.WaitAssertion(() =>
+        {
+            var verbs = SEntMan.System<SharedVerbSystem>();
+            var label = Loc.GetString("advanced-cpr-start");
+            var start = verbs.GetLocalVerbs(patient, medic, Verb.VerbTypes).Single(verb => verb.Text == label);
+            Assert.That(start.Disabled, Is.False, start.Message);
+            verbs.ExecuteVerb(start, medic, patient);
+        });
+
+        await Pair.RunTicksSync(10);
+        var sessionId = 0;
+        BaseWindow window = default!;
+        await Client.WaitAssertion(() =>
+        {
+            window = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+                .OfType<BaseWindow>().Single(control => Descendants(control).OfType<CprMinigameControl>().Any());
+            sessionId = (int) window.GetType().GetField("Id")!.GetValue(window)!;
+            Assert.That(Descendants(window).OfType<CprMinigameControl>().Single().Running, Is.True);
+        });
+
+        await Server.WaitAssertion(() =>
+        {
+            var cpr = SEntMan.System<AdvancedCprSystem>();
+            var health = SComp<AdvancedHealthComponent>(patient);
+            var state = SComp<MobStateComponent>(patient);
+            var time = Server.Timing.RealTime;
+
+            void Compress(int index)
+            {
+                var pressedAt = time + TimeSpan.FromSeconds(index * AdvancedCprRhythm.InitialPeriod);
+                cpr.ProcessInput(medic, sessionId, AdvancedCprInput.Press, pressedAt);
+                cpr.ProcessInput(medic, sessionId, AdvancedCprInput.Release, pressedAt + TimeSpan.FromSeconds(0.25));
+            }
+
+            for (var i = 0; i < AdvancedCprRhythm.TargetCompressions; i++)
+                Compress(i);
+            Assert.That(state.CurrentState, Is.EqualTo(initialState), "The first press establishes tempo, so one compression is still needed.");
+            SEntMan.System<AdvancedHealthTickSystem>().Update(1f);
+            if (initialState == MobState.Dead)
+            {
+                Assert.That(state.CurrentState, Is.EqualTo(MobState.Dead));
+                Assert.That(health.HeartRate, Is.Zero, "Pressure from compressions does not count as a pulse.");
+                Assert.That(health.RespiratoryRate > 0f, Is.EqualTo(breathable));
+                Assert.That(health.Oxygenation > 0f, Is.EqualTo(breathable));
+            }
+            if (!breathable)
+            {
+                cpr.ProcessInput(medic, sessionId, AdvancedCprInput.Cancel,
+                    time + TimeSpan.FromSeconds(AdvancedCprRhythm.TargetCompressions * AdvancedCprRhythm.InitialPeriod));
+                return;
+            }
+
+            if (losesBlood)
+                health.BloodVolume = health.BloodDeathThreshold;
+            var pulseBeforeCompletion = health.HeartRate;
+            Compress(AdvancedCprRhythm.TargetCompressions);
+
+            Assert.That(state.CurrentState, Is.EqualTo(losesBlood ? MobState.Dead : MobState.Critical));
+            Assert.That(health.IsHeartStopped, Is.EqualTo(losesBlood));
+            if (initialState == MobState.Critical)
+            {
+                Assert.That(pulseBeforeCompletion, Is.GreaterThan(0f));
+                Assert.That(health.HeartRate, Is.EqualTo(pulseBeforeCompletion));
+                Assert.That(health.CprSupport, Is.Zero);
+            }
+            else if (!losesBlood)
+                Assert.That(health.HeartRate, Is.GreaterThan(0f));
+            else
+            {
+                SEntMan.System<AdvancedHealthTickSystem>().Update(5f);
+                Assert.That(health.RespiratoryRate, Is.Zero);
+                Assert.That(health.Oxygenation, Is.Zero);
+                Assert.That(health.Perfusion, Is.Zero);
+            }
+        });
+
+        await Pair.RunTicksSync(4);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Descendants(window).OfType<CprMinigameControl>().Single().Running, Is.False);
+            Assert.That(Descendants(window).OfType<Label>().Select(label => label.Text), Does.Contain(Loc.GetString(outcome)));
+            window.Close();
+        });
+        await Server.WaitAssertion(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+
+        static System.Collections.Generic.IEnumerable<Control> Descendants(Control control)
+            => control.Children.SelectMany(child => new[] { child }.Concat(Descendants(child)));
     }
 
     [Test]
@@ -247,6 +393,38 @@ public sealed class PhysiologyProgressionTests : GameTest
             Assert.That(state, Is.EqualTo(expected), $"Trauma after burning: {trauma:F1}");
             if (expected == MobState.Alive)
                 Assert.That(SComp<FlammableComponent>(patient).OnFire, Is.False);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task OverheatingRespectsHeatArmorBeforeCreatingABurn()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var bare = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var protectedPatient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var suit = SEntMan.SpawnEntity("ClothingOuterHardsuitCBURNLeader", map.MapCoords);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(protectedPatient, suit, "outerClothing"), Is.True);
+
+            var temperature = SEntMan.System<TemperatureSystem>();
+            var lastUpdate = Server.ResolveDependency<IGameTiming>().CurTime - TimeSpan.FromSeconds(2);
+            temperature.ForceChangeTemperature(bare, 1000f);
+            temperature.ForceChangeTemperature(protectedPatient, 1000f);
+            SComp<TemperatureDamageComponent>(bare).LastUpdate = lastUpdate;
+            SComp<TemperatureDamageComponent>(protectedPatient).LastUpdate = lastUpdate;
+            temperature.Update(0f);
+
+            var damage = SEntMan.System<DamageableSystem>();
+            damage.GetAllDamage(bare).DamageDict.TryGetValue("Heat", out var bareHeat);
+            damage.GetAllDamage(protectedPatient).DamageDict.TryGetValue("Heat", out var protectedHeat);
+            Assert.That(bareHeat.Float(), Is.GreaterThan(4f));
+            Assert.That(protectedHeat.Float(), Is.EqualTo(bareHeat.Float() * 0.05f).Within(0.02f));
+            Assert.That(SComp<AdvancedHealthComponent>(bare).BodyParts.Values
+                .SelectMany(part => part.Wounds).Any(wound => wound.Type == WoundType.Burn), Is.True);
+            Assert.That(SComp<AdvancedHealthComponent>(protectedPatient).BodyParts.Values
+                .SelectMany(part => part.Wounds).Any(wound => wound.Type == WoundType.Burn), Is.False);
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

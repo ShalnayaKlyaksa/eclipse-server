@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using Content.Server.Announcements;
@@ -20,6 +21,7 @@ using Robust.Shared.Audio;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
@@ -141,7 +143,9 @@ namespace Content.Server.GameTicking
 
             for (var i = 0; i < maps.Count; i++)
             {
+                var loadStart = Stopwatch.GetTimestamp();
                 LoadGameMap(maps[i], out var mapId);
+                Log.Info($"Loaded round map {maps[i].ID} in {Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds:F0} ms.");
                 DebugTools.Assert(!_map.IsInitialized(mapId));
 
                 if (i == 0)
@@ -213,19 +217,43 @@ namespace Content.Server.GameTicking
                 return g;
             }
 
-            if (!_loader.TryLoadMap(ev.GameMap.MapPath,
-                    out var map,
-                    out var grids,
-                    ev.Options,
-                    ev.Offset,
-                    ev.Rotation))
+            Entity<MapComponent> loadedMap;
+            HashSet<Entity<MapGridComponent>> loadedGrids;
+            if (TryTakePreparsedStationMap(ev.GameMap.MapPath, out var prepared))
+            {
+                var loadOptions = new MapLoadOptions
+                {
+                    DeserializationOptions = ev.Options,
+                    ExpectedCategory = FileCategory.Map,
+                    Offset = ev.Offset,
+                    Rotation = ev.Rotation,
+                };
+
+                if (!_loader.TryLoadGeneric(prepared, ev.GameMap.MapPath.ToString(), out var result, loadOptions))
+                    throw new Exception($"Failed to load game map {ev.GameMap.ID}");
+
+                if (result.Maps.Count != 1)
+                {
+                    _loader.Delete(result);
+                    throw new Exception($"Failed to load game map {ev.GameMap.ID}");
+                }
+
+                loadedMap = result.Maps.First();
+                loadedGrids = result.Grids;
+            }
+            else if (_loader.TryLoadMap(ev.GameMap.MapPath, out var map, out var grids, ev.Options, ev.Offset, ev.Rotation))
+            {
+                loadedMap = map.Value;
+                loadedGrids = grids;
+            }
+            else
             {
                 throw new Exception($"Failed to load game map {ev.GameMap.ID}");
             }
 
-            mapId = map.Value.Comp.MapId;
-            _metaData.SetEntityName(map.Value.Owner, proto.MapName);
-            var gridUids = grids.Select(x => x.Owner).ToList();
+            mapId = loadedMap.Comp.MapId;
+            _metaData.SetEntityName(loadedMap.Owner, proto.MapName);
+            var gridUids = loadedGrids.Select(x => x.Owner).ToList();
             RaiseLocalEvent(new PostGameMapLoad(proto, mapId, gridUids, stationName));
             return gridUids;
         }
@@ -426,7 +454,9 @@ namespace Content.Server.GameTicking
             }
 
             // MapInitialize *before* spawning players, our codebase is too shit to do it afterwards...
+            var initStart = Stopwatch.GetTimestamp();
             _map.InitializeMap(DefaultMap);
+            Log.Info($"Initialized round map {DefaultMap} in {Stopwatch.GetElapsedTime(initStart).TotalMilliseconds:F0} ms.");
 
             SpawnPlayers(readyPlayers, readyPlayerProfiles, force);
 
@@ -710,6 +740,8 @@ namespace Content.Server.GameTicking
         /// </summary>
         private void ResettingCleanup()
         {
+            ResetStationMapPreload();
+
             // Move everybody currently in the server to lobby.
             foreach (var player in _playerManager.Sessions)
             {
@@ -766,14 +798,21 @@ namespace Content.Server.GameTicking
             if (RunLevel == GameRunLevel.InRound)
             {
                 RoundLengthMetric.Inc(frameTime);
+                if (_stationMapPreload != null)
+                    ResetStationMapPreload();
             }
 
             if (_roundStartTime == TimeSpan.Zero ||
                 RunLevel != GameRunLevel.PreRoundLobby ||
                 Paused ||
-                _roundStartTime - RoundPreloadTime > _gameTiming.CurTime ||
                 _roundStartCountdownHasNotStartedYetDueToNoPlayers)
             {
+                return;
+            }
+
+            if (_roundStartTime - RoundPreloadTime > _gameTiming.CurTime)
+            {
+                PreloadSelectedStationMap();
                 return;
             }
 

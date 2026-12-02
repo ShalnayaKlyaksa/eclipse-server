@@ -129,7 +129,7 @@ public sealed class AdvancedMedicineTests : GameTest
             part.Wounds.Add(wound);
             part.Wounds.Add(new Wound { Type = WoundType.Fracture, BodyPart = part.Slot });
             var medicine = SEntMan.System<SharedAdvancedMedicineSystem>();
-            var dose = new DamageSpecifier { DamageDict = new() { ["Blunt"] = -10 } };
+            var dose = new DamageSpecifier { DamageDict = new() { ["Piercing"] = -10 } };
             medicine.ApplyDose((patient, health), dose, true);
             Assert.That(part.SkinIntegrity, Is.EqualTo(60f), "Unprotected open wounds must be treated first.");
             wound.IsBandaged = true;
@@ -141,6 +141,13 @@ public sealed class AdvancedMedicineTests : GameTest
             health.ToxinLoad = 50f;
             medicine.ApplyDose((patient, health), new DamageSpecifier { DamageDict = new() { ["Poison"] = -10 } }, true);
             Assert.That(health.ToxinLoad, Is.EqualTo(40f), "Antidotes must affect physiology even when the legacy ledger is empty.");
+            medicine.ApplyGroupDose((patient, health), "Toxin", -10);
+            Assert.That(health.ToxinLoad, Is.EqualTo(30f), "One affected subtype receives the full group dose.");
+
+            var hand = health.BodyParts[BodyPartSlot.RightHand];
+            hand.SkinIntegrity -= 5f;
+            medicine.ApplyDose((patient, health), new DamageSpecifier { DamageDict = new() { ["Heat"] = -5 } }, true);
+            Assert.That(hand.SkinIntegrity, Is.EqualTo(hand.MaxSkinIntegrity), "An injury without a wound record retains generic soft tissue recovery.");
 
             var rejuvenate = new RejuvenateEvent();
             SEntMan.EventBus.RaiseLocalEvent(patient, rejuvenate);
@@ -168,11 +175,76 @@ public sealed class AdvancedMedicineTests : GameTest
             wound.IsSutured = true;
             wound.ExternalBleedingRate = 0.01f;
 
-            var dose = new DamageSpecifier { DamageDict = new() { ["Blunt"] = -100 } };
+            var dose = new DamageSpecifier { DamageDict = new() { ["Slash"] = -100 } };
             SEntMan.System<SharedAdvancedMedicineSystem>().ApplyDose((patient, health), dose, true);
             Assert.That(health.TraumaLoad, Is.Zero);
             Assert.That(wound.Trauma, Is.Zero);
             Assert.That(part.Wounds, Does.Contain(wound));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task MedicineRepairsOnlyTheMatchingWoundTypesOnTheSameLimb()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var health = SComp<AdvancedHealthComponent>(patient);
+            var part = health.BodyParts[BodyPartSlot.LeftForearm];
+            part.SkinIntegrity -= 40f;
+            part.MuscleIntegrity -= 20f;
+            var cut = new Wound { Type = WoundType.Cut, BodyPart = part.Slot, Trauma = 20f, Pain = 10f, IsSutured = true };
+            var burn = new Wound { Type = WoundType.Burn, BodyPart = part.Slot, Trauma = 20f, Pain = 10f };
+            part.Wounds.Add(cut);
+            part.Wounds.Add(burn);
+            health.TraumaLoad = cut.Trauma + burn.Trauma;
+            var medicine = SEntMan.System<SharedAdvancedMedicineSystem>();
+
+            medicine.ApplyDose((patient, health), new DamageSpecifier { DamageDict = new() { ["Piercing"] = -30 } }, true);
+            Assert.That(health.TraumaLoad, Is.EqualTo(40f));
+
+            var before = part.SkinIntegrity + part.MuscleIntegrity;
+            medicine.ApplyGroupDose((patient, health), "Brute", -12);
+            Assert.That(part.SkinIntegrity + part.MuscleIntegrity, Is.EqualTo(before + 12f).Within(0.001f));
+            Assert.That(cut.Trauma, Is.EqualTo(12f).Within(0.001f));
+            Assert.That(burn.Trauma, Is.EqualTo(20f));
+
+            medicine.ApplyDose((patient, health), new DamageSpecifier { DamageDict = new() { ["Heat"] = -50 } }, true);
+            Assert.That(part.Wounds, Does.Not.Contain(burn));
+            Assert.That(part.Wounds, Does.Contain(cut));
+            Assert.That(part.SkinFraction, Is.LessThan(1f));
+            Assert.That(cut.Trauma, Is.EqualTo(12f).Within(0.001f));
+            Assert.That(health.TraumaLoad, Is.EqualTo(cut.Trauma).Within(0.001f));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task FieldRecoveryEasesCleanInjuryAndLeavesTheBleedingToTreat()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var health = SComp<AdvancedHealthComponent>(patient);
+            var clean = health.BodyParts[BodyPartSlot.LeftForearm];
+            var dirty = health.BodyParts[BodyPartSlot.RightForearm];
+            clean.SkinIntegrity -= 20f;
+            dirty.SkinIntegrity -= 20f;
+            var cut = new Wound { Type = WoundType.Cut, BodyPart = clean.Slot, ExternalBleedingRate = 1f, Trauma = 10f, Pain = 5f };
+            clean.Wounds.Add(cut);
+            dirty.Wounds.Add(new Wound { Type = WoundType.Cut, BodyPart = dirty.Slot, IsDirty = true });
+            health.TraumaLoad = cut.Trauma;
+
+            SEntMan.System<SharedAdvancedMedicineSystem>().ApplyFieldRecovery((patient, health), 50f);
+            Assert.That(clean.SkinIntegrity, Is.EqualTo(clean.MaxSkinIntegrity));
+            Assert.That(dirty.SkinIntegrity, Is.EqualTo(dirty.MaxSkinIntegrity - 20f));
+            Assert.That(clean.Wounds, Does.Contain(cut));
+            Assert.That(cut.Pain, Is.Zero);
+            Assert.That(cut.ExternalBleedingRate, Is.EqualTo(1f));
+            Assert.That(health.TraumaLoad, Is.EqualTo(10f));
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

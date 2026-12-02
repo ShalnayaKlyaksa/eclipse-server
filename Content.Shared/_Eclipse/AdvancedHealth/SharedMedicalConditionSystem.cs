@@ -1,3 +1,4 @@
+using Content.Shared.Body;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
@@ -25,6 +26,8 @@ public sealed class SharedMedicalConditionSystem : EntitySystem
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly MovementSpeedModifierSystem _movement = default!;
     [Dependency] private readonly SharedGunSystem _guns = default!;
+    [Dependency] private readonly SharedContainerSystem _containers = default!;
+    [Dependency] private readonly MobStateSystem _mobState = default!;
 
     public override void Initialize()
     {
@@ -87,7 +90,7 @@ public sealed class SharedMedicalConditionSystem : EntitySystem
                 function *= Math.Max(0f, 1f + (prototype.FunctionMultiplier - 1f)
                     * Math.Clamp(condition.Severity, 0f, 1f));
         }
-        return Math.Clamp(function * (1 - health.SystemicWeakness), 0f, 1f);
+        return Math.Clamp(function * (1 - health.EffectiveSystemicWeakness), 0f, 1f);
     }
 
     /// <summary>The weakest segment limits a chain; damage is never multiplied three times.</summary>
@@ -160,6 +163,64 @@ public sealed class SharedMedicalConditionSystem : EntitySystem
             || health.Consciousness <= (recovering ? 32f : 25f)
             || health.NeedsOxygen && health.Oxygenation <= health.CriticalOxygenation + (recovering ? 8f : 0f)
             ? MobState.Critical : MobState.Alive;
+    }
+
+    public bool HasViableHeart(EntityUid target)
+    {
+        if (!_containers.TryGetContainer(target, BodyComponent.ContainerID, out var body))
+            return false;
+
+        foreach (var organ in body.ContainedEntities)
+        {
+            if (TryComp<OrganComponent>(organ, out var anatomy) && anatomy.Category?.Id == "Heart"
+                && TryComp<AdvancedOrganHealthComponent>(organ, out var health) && health.Function > 0f)
+                return true;
+        }
+
+        return false;
+    }
+
+    public bool TryRestoreCirculation(Entity<AdvancedHealthComponent> target, EntityUid operatorUid, out string? failureMessage)
+    {
+        failureMessage = null;
+        if (!TryComp<MobStateComponent>(target, out var mobState))
+            return false;
+
+        var health = target.Comp;
+        health.BodyParts.TryGetValue(BodyPartSlot.Head, out var head);
+        var brainViable = !health.IsBrainDestroyed && head is { OrganFraction: > 0.5f };
+        var heartViable = !health.ExpectedInternalOrgans.Contains("Heart") || HasViableHeart(target);
+        if (!brainViable)
+        {
+            failureMessage = "defibrillator-brain-damage";
+            return false;
+        }
+
+        if (!heartViable)
+        {
+            failureMessage = "defibrillator-heart-damage";
+            return false;
+        }
+
+        var viable = health.TraumaLoad < health.LethalTraumaThreshold
+            && (!health.HasBlood || health.BloodVolume > health.BloodDeathThreshold)
+            && health.BodyParts.TryGetValue(BodyPartSlot.Chest, out var chest) && chest.OrganIntegrity > 0f;
+        if (!viable)
+            return false;
+
+        health.IsHeartStopped = false;
+        health.CprSupport = 0f;
+        health.ArrestTrigger = CardiacArrestTrigger.Unknown;
+        health.TimeSinceHeartStopped = 0;
+        health.TimeBelowLethalOxygen = 0;
+        health.IsInAgonalState = false;
+        // Give circulation time to deliver oxygen before hypoxia can cause another arrest.
+        health.PostShockRhythmTime = 7f;
+        health.HeartRate = Math.Max(health.HeartRate, health.RestingHeartRate);
+        health.MeanArterialPressure = Math.Max(health.MeanArterialPressure, 45f);
+        Dirty(target);
+        _mobState.ChangeMobState(target, MobState.Critical, mobState, operatorUid);
+        return true;
     }
 
     private void OnMobState(Entity<AdvancedHealthComponent> ent, ref UpdateMobStateEvent args)

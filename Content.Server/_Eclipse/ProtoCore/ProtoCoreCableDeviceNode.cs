@@ -42,7 +42,7 @@ public sealed partial class ProtoCoreCableDeviceNode : CableDeviceNode, ICableCo
                 var tile = center + new Vector2i(x, y);
                 foreach (var node in NodeHelpers.GetNodesInTile(nodeQuery, gridEnt, tile, mapSystem))
                 {
-                    if (node is (CableNode or ProtoCoreCableNode) && AllowsCable(node.Owner, entMan))
+                    if (node is CableNode && node.NodeGroupID == NodeGroupID && AllowsCable(node.Owner, entMan))
                         yield return node;
                 }
             }

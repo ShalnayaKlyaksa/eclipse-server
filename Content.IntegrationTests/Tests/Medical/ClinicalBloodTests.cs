@@ -2,8 +2,10 @@ using System.Linq;
 using System.Collections.Generic;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.AdvancedHealth;
+using Content.Server.Atmos.EntitySystems;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared._Eclipse.MedicalChemistry;
+using Content.Shared.Atmos;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Systems;
 using Content.Shared.Cargo.Prototypes;
@@ -15,6 +17,8 @@ using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Rejuvenate;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Inventory;
+using Content.Shared.Silicons.Bots;
 using Content.Shared.Verbs;
 using Content.Server._Eclipse.MedicalChemistry;
 using Content.Server.Power.Components;
@@ -28,6 +32,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.Medical;
@@ -35,6 +40,64 @@ namespace Content.IntegrationTests.Tests.Medical;
 public sealed class ClinicalBloodTests : GameTest
 {
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
+
+    [Test]
+    public async Task HardsuitBlocksNewVascularAccessIncludingAfterTreatmentStarts()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid stand = default, infusionPack = default, heldPack = default;
+        await Server.WaitAssertion(() =>
+        {
+            var doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var assistant = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var suit = SEntMan.SpawnEntity("ClothingOuterHardsuitEngineering", map.MapCoords);
+            var donorBag = SEntMan.SpawnEntity("AdvancedEmptyBloodBag", map.MapCoords);
+            var medibot = SEntMan.SpawnEntity("MobMedibot", map.MapCoords);
+            stand = SEntMan.SpawnEntity("AdvancedIntravenousStand", map.GridCoords);
+            infusionPack = SEntMan.SpawnEntity("EclipseSalinePack", map.MapCoords);
+            heldPack = SEntMan.SpawnEntity("EclipseSalinePack", map.MapCoords);
+
+            var health = SComp<AdvancedHealthComponent>(patient);
+            health.BloodVolume -= 400f;
+            health.NeedsOxygen = false;
+            SComp<AdvancedHealthComponent>(doctor).NeedsOxygen = false;
+            SComp<AdvancedHealthComponent>(assistant).NeedsOxygen = false;
+            var inventory = SEntMan.System<InventorySystem>();
+            var blood = SEntMan.System<AdvancedBloodSystem>();
+            var bots = SEntMan.System<MedibotSystem>();
+            Assert.That(inventory.TryEquip(patient, suit, "outerClothing"), Is.True);
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(stand, "iv_bag", infusionPack, null), Is.True);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(assistant, heldPack), Is.True);
+
+            Assert.That(blood.Sample(patient), Is.Null);
+            Assert.That(blood.Collect(patient, donorBag), Is.False);
+            Assert.That(blood.BeginTransfusion(assistant, heldPack, patient), Is.False);
+            Assert.That(bots.TryInject(medibot, patient), Is.False);
+            var blocked = new DragDropDraggedEvent(doctor, patient);
+            SEntMan.EventBus.RaiseLocalEvent(stand, ref blocked);
+            Assert.That(blocked.Handled, Is.False);
+
+            Assert.That(inventory.TryUnequip(patient, "outerClothing", force: true), Is.True);
+            Assert.That(bots.TryInject(medibot, patient), Is.True);
+            SEntMan.DeleteEntity(medibot);
+            Assert.That(blood.CanSample(patient), Is.True);
+            Assert.That(blood.BeginTransfusion(assistant, heldPack, patient), Is.True);
+            var allowed = new DragDropDraggedEvent(doctor, patient);
+            SEntMan.EventBus.RaiseLocalEvent(stand, ref allowed);
+            Assert.That(allowed.Handled, Is.True);
+            Assert.That(inventory.TryEquip(patient, suit, "outerClothing"), Is.True);
+        });
+
+        await Pair.RunSeconds(7);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SComp<IntravenousStandComponent>(stand).Patient, Is.Null);
+            Assert.That(SComp<BloodProductComponent>(infusionPack).RemainingVolume, Is.Null);
+            Assert.That(SComp<BloodProductComponent>(heldPack).Charges, Is.EqualTo(1));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
 
     [Test]
     public async Task MedicalVendorsStockPackedCellsThatFitTheInfusionStand()
@@ -108,7 +171,7 @@ public sealed class ClinicalBloodTests : GameTest
     [TestCase("EclipseRingersPack")]
     [TestCase("EclipseSalinePack")]
     [TestCase("EclipsePackedCellsONeg")]
-    public async Task InfusionLineKeepsRemainingVolumeWhenPatientMovesAway(string packPrototype)
+    public async Task InfusionStandFollowsPatientAndKeepsRemainingVolumeWhenLineDisconnects(string packPrototype)
     {
         var map = await Pair.CreateTestMap();
         EntityUid patient = default, stand = default, bag = default;
@@ -126,7 +189,12 @@ public sealed class ClinicalBloodTests : GameTest
         {
             var doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
             patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
-            stand = SEntMan.SpawnEntity("AdvancedIntravenousStand", map.MapCoords);
+            stand = SEntMan.SpawnEntity("AdvancedIntravenousStand", map.GridCoords);
+            Assert.That(SEntMan.System<SharedTransformSystem>().AnchorEntity(stand), Is.True);
+            var physics = SEntMan.System<SharedPhysicsSystem>();
+            var (standLayer, standMask) = physics.GetHardCollision(stand);
+            var (patientLayer, patientMask) = physics.GetHardCollision(patient);
+            Assert.That((standLayer & patientMask) | (standMask & patientLayer), Is.Zero, "Patients can walk through the IV stand.");
             bag = SEntMan.SpawnEntity(packPrototype, map.MapCoords);
             bagVolume = SComp<BloodProductComponent>(bag).Volume;
             SComp<AdvancedHealthComponent>(doctor).NeedsOxygen = false;
@@ -144,6 +212,7 @@ public sealed class ClinicalBloodTests : GameTest
 
         await Pair.RunSeconds(6);
         float? remaining = null;
+        MapCoordinates originalStandPosition = default;
         await Server.WaitAssertion(() =>
         {
             Assert.That(SComp<IntravenousStandComponent>(stand).Patient, Is.EqualTo(patient));
@@ -151,7 +220,24 @@ public sealed class ClinicalBloodTests : GameTest
             remaining = SComp<BloodProductComponent>(bag).RemainingVolume;
             Assert.That(remaining, Is.GreaterThan(0f).And.LessThan(bagVolume));
             Assert.That(SComp<AdvancedHealthComponent>(patient).BloodVolume, Is.EqualTo(originalVolume + bagVolume - remaining.Value).Within(1f));
-            SEntMan.System<SharedTransformSystem>().SetCoordinates(patient, new EntityCoordinates(map.MapUid, 5, 5));
+            Assert.That(SComp<TransformComponent>(stand).Anchored, Is.False);
+            var transform = SEntMan.System<SharedTransformSystem>();
+            originalStandPosition = transform.GetMapCoordinates(stand);
+            transform.SetMapCoordinates(patient, new MapCoordinates(originalStandPosition.Position + new System.Numerics.Vector2(1.25f, 0), map.MapId));
+        });
+
+        await Pair.RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            var transform = SEntMan.System<SharedTransformSystem>();
+            var standPosition = transform.GetMapCoordinates(stand);
+            Assert.That(standPosition.Position, Is.Not.EqualTo(originalStandPosition.Position));
+            Assert.That(standPosition.InRange(transform.GetMapCoordinates(patient), 1f), Is.True);
+            Assert.That(SComp<IntravenousStandComponent>(stand).Patient, Is.EqualTo(patient));
+            var remainingAfterMove = SComp<BloodProductComponent>(bag).RemainingVolume;
+            Assert.That(remainingAfterMove, Is.LessThan(remaining));
+            remaining = remainingAfterMove;
+            transform.SetCoordinates(patient, new EntityCoordinates(map.MapUid, 5, 5));
         });
 
         await Pair.RunSeconds(2);
@@ -162,6 +248,64 @@ public sealed class ClinicalBloodTests : GameTest
             Assert.That(SComp<BloodProductComponent>(bag).RemainingVolume, Is.EqualTo(remaining));
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryEject(stand, "iv_bag", null, out _), Is.True);
             AssertStandStatus(IntravenousStandStatus.Empty);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task FastSalinePausesAtFullVolumeAndCanOutpaceSevereBleeding()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default, stand = default, bag = default;
+        const float InitialDeficit = 400f;
+        const float RemainingAtFull = 600f;
+        const float HemorrhageStartVolume = 3500f;
+        await Server.WaitAssertion(() =>
+        {
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.SetMoles(Gas.Oxygen, Atmospherics.OxygenMolesStandard);
+            air.SetMoles(Gas.Nitrogen, Atmospherics.NitrogenMolesStandard);
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+
+            var location = new MapCoordinates(5, 5, map.MapId);
+            var doctor = SEntMan.SpawnEntity("MobHuman", location);
+            patient = SEntMan.SpawnEntity("MobHuman", location);
+            stand = SEntMan.SpawnEntity("AdvancedIntravenousStand", location);
+            bag = SEntMan.SpawnEntity("EclipseSalinePack", location);
+            var health = SComp<AdvancedHealthComponent>(patient);
+            health.BloodVolume = health.MaxBloodVolume - InitialDeficit;
+            SComp<IntravenousStandComponent>(stand).Fast = true;
+            Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(stand, "iv_bag", bag, null), Is.True);
+            var connect = new DragDropDraggedEvent(doctor, patient);
+            SEntMan.EventBus.RaiseLocalEvent(stand, ref connect);
+            Assert.That(connect.Handled, Is.True);
+        });
+
+        await Pair.RunSeconds(9);
+        await Server.WaitAssertion(() =>
+        {
+            var health = SComp<AdvancedHealthComponent>(patient);
+            Assert.That(health.BloodVolume, Is.EqualTo(health.MaxBloodVolume));
+            Assert.That(health.OxygenCarryingCapacity, Is.LessThan(1f));
+            Assert.That(SComp<IntravenousStandComponent>(stand).Patient, Is.EqualTo(patient));
+            Assert.That(SComp<BloodProductComponent>(bag).RemainingVolume, Is.EqualTo(RemainingAtFull));
+
+            health.BloodVolume = HemorrhageStartVolume;
+            health.BodyParts[BodyPartSlot.Chest].Wounds.Add(new Wound
+            {
+                BodyPart = BodyPartSlot.Chest,
+                Type = WoundType.Cut,
+                ExternalBleedingRate = 60f,
+            });
+        });
+
+        await Pair.RunSeconds(4);
+        await Server.WaitAssertion(() =>
+        {
+            var health = SComp<AdvancedHealthComponent>(patient);
+            Assert.That(health.GetBloodLossRate(health.BodyParts[BodyPartSlot.Chest]), Is.GreaterThanOrEqualTo(59f));
+            Assert.That(health.BloodVolume, Is.GreaterThan(HemorrhageStartVolume + 100f));
+            Assert.That(SComp<BloodProductComponent>(bag).RemainingVolume, Is.LessThan(RemainingAtFull));
             SEntMan.DeleteEntity(map.MapUid);
         });
     }
@@ -209,20 +353,22 @@ public sealed class ClinicalBloodTests : GameTest
             }));
             var bagVolumes = supplies.Where(SEntMan.HasComponent<BloodProductComponent>)
                 .Select(item => SComp<BloodProductComponent>(item).Volume);
-            Assert.That(bagVolumes, Is.EquivalentTo(new[] { 550f, 550f }));
+            Assert.That(bagVolumes, Is.EquivalentTo(new[] { 1000f, 1000f }));
             SEntMan.DeleteEntity(map.MapUid);
         });
     }
 
-    [Test]
-    public async Task AnestheticInfusionEnablesSurgeryWithoutRegionalAnesthesia()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task AnestheticInfusionEnablesSurgeryWithoutRegionalAnesthesia(bool fastFlow)
     {
         var map = await Pair.CreateTestMap();
         EntityUid patient = default;
         await Server.WaitAssertion(() =>
         {
             var doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
-            patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var bedside = new MapCoordinates(map.MapCoords.Position + System.Numerics.Vector2.UnitX, map.MapId);
+            patient = SEntMan.SpawnEntity("MobHuman", bedside);
             var stand = SEntMan.SpawnEntity("AdvancedIntravenousStand", map.MapCoords);
             var bag = SEntMan.SpawnEntity("AdvancedAnestheticBag", map.MapCoords);
             var appearance = SEntMan.System<SharedAppearanceSystem>();
@@ -231,15 +377,18 @@ public sealed class ClinicalBloodTests : GameTest
             SComp<AdvancedHealthComponent>(doctor).NeedsOxygen = false;
             SComp<AdvancedHealthComponent>(patient).NeedsOxygen = false;
             Assert.That(SEntMan.System<ItemSlotsSystem>().TryInsert(stand, "iv_bag", bag, null), Is.True);
-            var verbs = SEntMan.System<SharedVerbSystem>();
-            var fast = verbs.GetLocalVerbs(stand, doctor, typeof(Verb)).Single(verb => verb.Text == Loc.GetString("advanced-iv-set-fast"));
-            verbs.ExecuteVerb(fast, doctor, stand);
+            if (fastFlow)
+            {
+                var verbs = SEntMan.System<SharedVerbSystem>();
+                var fast = verbs.GetLocalVerbs(stand, doctor, typeof(Verb)).Single(verb => verb.Text == Loc.GetString("advanced-iv-set-fast"));
+                verbs.ExecuteVerb(fast, doctor, stand);
+            }
             var connect = new DragDropDraggedEvent(doctor, patient);
             SEntMan.EventBus.RaiseLocalEvent(stand, ref connect);
             Assert.That(connect.Handled, Is.True);
         });
 
-        await Pair.RunSeconds(24);
+        await Pair.RunSeconds(fastFlow ? 24 : 42);
         await Server.WaitAssertion(() =>
         {
             var health = SComp<AdvancedHealthComponent>(patient);
@@ -341,9 +490,15 @@ public sealed class ClinicalBloodTests : GameTest
         EntityUid doctor = default, patient = default, pack = default;
         await Server.WaitAssertion(() =>
         {
-            doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
-            patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
-            pack = SEntMan.SpawnEntity("EclipsePackedCellsONeg", map.MapCoords);
+            // This test checks a dropped pack, independently of damage or suffocation in vacuum.
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.SetMoles(Gas.Oxygen, Atmospherics.MolesCellStandard * 0.21f);
+            air.SetMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard * 0.79f);
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+            var location = new MapCoordinates(5f, 5f, map.MapId);
+            doctor = SEntMan.SpawnEntity("MobHuman", location);
+            patient = SEntMan.SpawnEntity("MobHuman", location);
+            pack = SEntMan.SpawnEntity("EclipsePackedCellsONeg", location);
             SEntMan.GetComponent<AdvancedHealthComponent>(patient).BloodVolume -= 1000;
             var system = SEntMan.System<AdvancedBloodSystem>();
             Assert.That(system.BeginTransfusion(doctor, pack, patient), Is.False);

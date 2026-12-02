@@ -850,7 +850,7 @@
 #CENTCOMM / ERT HARDSUITS
 #ERT Leader Hardsuit
 - type: entity
-  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionCommander ]
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionCommander, BaseIntegratedMedipenSuit ]
   id: ClothingOuterHardsuitERTLeader
   name: ERT leader's hardsuit
   description: A protective hardsuit worn by the leader of an emergency response team.
@@ -864,7 +864,7 @@
 
 #ERT Chaplain Hardsuit
 - type: entity
-  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegion ]
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegion, BaseIntegratedMedipenSuit ]
   id: ClothingOuterHardsuitERTChaplain
   name: ERT chaplain's hardsuit
   description: A protective hardsuit worn by the chaplains of an Emergency Response Team.
@@ -878,7 +878,7 @@
 
 #ERT Engineer Hardsuit
 - type: entity
-  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionElite ]
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionElite, BaseIntegratedMedipenSuit ]
   id: ClothingOuterHardsuitERTEngineer
   name: ERT engineer's hardsuit
   description: A protective hardsuit worn by the engineers of an emergency response team.
@@ -894,7 +894,7 @@
 
 #ERT Medic Hardsuit
 - type: entity
-  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionMedic ]
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionMedic, BaseIntegratedMedipenSuit ]
   id: ClothingOuterHardsuitERTMedical
   name: ERT medic's hardsuit
   description: A protective hardsuit worn by the medics of an emergency response team.
@@ -908,7 +908,7 @@
 
 #ERT Security Hardsuit
 - type: entity
-  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegion ]
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegion, BaseIntegratedMedipenSuit ]
   id: ClothingOuterHardsuitERTSecurity
   name: ERT security's hardsuit
   description: A protective hardsuit worn by the security officers of an emergency response team.
@@ -926,7 +926,7 @@
 
 #ERT Janitor Hardsuit
 - type: entity
-  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionElite ]
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionElite, BaseIntegratedMedipenSuit ]
   id: ClothingOuterHardsuitERTJanitor
   name: ERT janitor's hardsuit
   description: A protective hardsuit worn by the janitors of an emergency response team.

@@ -269,11 +269,13 @@
 - type: rcd
   id: CableTerminal
   category: Electrical
-  sprite: /Textures/Interface/Radial/RCD/cable_terminal.png
+  sprite:
+    sprite: _Eclipse/Structures/Power/smes_charger.rsi
+    state: charger
   mode: ConstructObject
-  prototype: CableTerminal
+  prototype: SmesCharger
   cost: 1
   delay: 0
   collisionMask: Impassable
-  rotation: User
+  rotation: Fixed
   fx: EffectRCDConstruct0

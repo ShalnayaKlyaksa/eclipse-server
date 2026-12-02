@@ -193,7 +193,8 @@ public sealed partial class BodyPartState
     [DataField] public bool IsBandageDirty;
     [DataField] public DressingMaterial BandageMaterial;
 
-    public bool HasInfectionWarning => DirtyExposure >= 60f;
+    public const float WoundFeverExposure = 300f;
+    public bool HasInfectionWarning => DirtyExposure >= 120f;
 
     public bool HasBandage => Wounds.Any(wound => wound.IsBandaged);
 
@@ -221,8 +222,11 @@ public sealed partial class BodyPartState
     [DataField] public float OpenSurgicalExposure;
     [DataField] public bool PostoperativeRecovery;
     [DataField] public bool OrganTransplantPlanned;
-    /// <summary>Embedded shrapnel/bullets remaining in this zone (one per penetrating hit).</summary>
+    /// <summary>Number of wound entries with embedded objects. One extraction clears one entry.</summary>
     [DataField] public byte ForeignBodyCount;
+
+    public void RefreshForeignBodyCount()
+        => ForeignBodyCount = (byte) Math.Min(byte.MaxValue, Wounds.Count(wound => wound.HasForeignBody));
 
     public BodyPartUiState ToUiState(float? effectiveBleedRate = null)
     {

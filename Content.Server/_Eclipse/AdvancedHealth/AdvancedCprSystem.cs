@@ -1,4 +1,6 @@
 using System.Linq;
+using Content.Server.Body.Systems;
+using Content.Server.Medical;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Atmos.Rotting;
@@ -7,6 +9,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Standing;
+using Content.Shared.Traits.Assorted;
 using Content.Shared.Verbs;
 using Robust.Shared.Player;
 using Robust.Shared.Timing;
@@ -24,6 +27,8 @@ public sealed class AdvancedCprSystem : EntitySystem
     [Dependency] private readonly SharedRottingSystem _rotting = default!;
     [Dependency] private readonly StandingStateSystem _standing = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
+    [Dependency] private readonly RespiratorSystem _respirator = default!;
+    [Dependency] private readonly DefibrillatorSystem _defibrillator = default!;
 
     private static readonly TimeSpan SessionDuration = TimeSpan.FromSeconds(25);
     private static readonly TimeSpan InactivityTimeout = TimeSpan.FromSeconds(6);
@@ -49,13 +54,17 @@ public sealed class AdvancedCprSystem : EntitySystem
 
     private string? GetBlocker(EntityUid user, Entity<AdvancedHealthComponent> patient)
     {
-        if (_mobState.IsDead(patient) || patient.Comp.IsBrainDestroyed || _rotting.IsRotten(patient))
+        var health = patient.Comp;
+        if (health.IsBrainDestroyed || _rotting.IsRotten(patient)
+            || _mobState.IsDead(patient) && HasComp<UnrevivableComponent>(patient))
             return "advanced-cpr-blocked-dead";
-        if (!patient.Comp.IsHeartStopped)
+        if (!health.IsHeartStopped && !health.IsUnconscious)
             return "advanced-cpr-blocked-pulse";
-        if (user == patient.Owner || !patient.Comp.ExpectedInternalOrgans.Contains("Heart")
-            || !patient.Comp.BodyParts.TryGetValue(BodyPartSlot.Chest, out var chest) || chest.IsDestroyed || chest.IsSurgicalOpen)
+        if (user == patient.Owner || !health.BodyParts.TryGetValue(BodyPartSlot.Chest, out var chest)
+            || chest.IsDestroyed || chest.IsSurgicalOpen)
             return "advanced-cpr-blocked-chest";
+        if (!_conditions.HasViableHeart(patient))
+            return "advanced-cpr-blocked-heart";
         if (!_actions.CanInteract(user, patient) || !_interaction.InRangeUnobstructed(user, patient.Owner)
             || !_treatments.CanTreat(user, null))
             return "advanced-cpr-blocked-access";
@@ -100,25 +109,30 @@ public sealed class AdvancedCprSystem : EntitySystem
 
     private void OnInput(AdvancedCprInputEvent ev, EntitySessionEventArgs args)
     {
-        if (args.SenderSession.AttachedEntity is not { } user || !_operators.TryGetValue(user, out var session)
-            || session.Id != ev.Id)
+        if (args.SenderSession.AttachedEntity is { } user)
+            ProcessInput(user, ev.Id, ev.Input, _timing.RealTime);
+    }
+
+    internal void ProcessInput(EntityUid user, int id, AdvancedCprInput input, TimeSpan now)
+    {
+        if (!_operators.TryGetValue(user, out var session) || session.Id != id
+            || !TryComp<ActorComponent>(user, out var actor))
             return;
 
-        var now = _timing.RealTime;
-        if (ev.Input == AdvancedCprInput.Cancel || IsExpired(session, now) || GetBlocker(user, session.Patient) != null)
+        if (input == AdvancedCprInput.Cancel || IsExpired(session, now) || GetBlocker(user, session.Patient) != null)
         {
             Stop(user);
             return;
         }
 
-        if (ev.Input == AdvancedCprInput.Press)
+        if (input == AdvancedCprInput.Press)
         {
             if (session.Rhythm.Press(now.TotalSeconds))
                 session.LastInput = now;
             return;
         }
 
-        if (ev.Input != AdvancedCprInput.Release)
+        if (input != AdvancedCprInput.Release)
             return;
 
         // A steady connection delay shifts both transition times by the same amount.
@@ -130,17 +144,37 @@ public sealed class AdvancedCprSystem : EntitySystem
         if (feedback == AdvancedCprFeedback.Good)
         {
             session.Hits++;
-            session.Patient.Comp.CprSupport = Math.Min(1f, session.Patient.Comp.CprSupport + 0.34f);
+            var health = session.Patient.Comp;
+            if (health.IsHeartStopped)
+                health.CprSupport = Math.Min(1f, health.CprSupport + 0.34f);
+            if (health.HasViableVentilationAirway && _respirator.HasManualVentilationGas(session.Patient.Owner))
+            {
+                health.ManualVentilationTime = Math.Max(health.ManualVentilationTime, 3f);
+                health.IsManuallyVentilated = true;
+            }
             Dirty(session.Patient);
 
             if (session.Hits >= AdvancedCprRhythm.TargetCompressions)
             {
-                Stop(user, feedback);
+                Stop(user, Finish(user, session.Patient));
                 return;
             }
         }
 
-        SendStatus(session, feedback, false, args.SenderSession);
+        SendStatus(session, feedback, false, actor.PlayerSession);
+    }
+
+    private AdvancedCprFeedback Finish(EntityUid user, Entity<AdvancedHealthComponent> patient)
+    {
+        if (!patient.Comp.IsHeartStopped)
+            return AdvancedCprFeedback.PulsePresent;
+        if (patient.Comp.Shock >= patient.Comp.ShockHeartStopThreshold
+            || HasComp<UnrevivableComponent>(patient)
+            || !_conditions.TryRestoreCirculation(patient, user, out _))
+            return AdvancedCprFeedback.NoPulse;
+
+        _defibrillator.TryNotifyPatient(patient);
+        return AdvancedCprFeedback.Restarted;
     }
 
     public override void Update(float frameTime)

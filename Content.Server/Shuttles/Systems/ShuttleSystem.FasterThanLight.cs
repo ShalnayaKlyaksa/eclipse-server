@@ -433,6 +433,9 @@ public sealed partial class ShuttleSystem
     /// </summary>
     private void UpdateFTLTravelling(Entity<FTLComponent, ShuttleComponent> entity)
     {
+        if (!PrepareMiningLanding(entity))
+            return;
+
         var shuttle = entity.Comp2;
         var comp = entity.Comp1;
         comp.StateTime = StartEndTime.FromCurTime(_gameTiming, DefaultArrivalTime);
@@ -453,6 +456,7 @@ public sealed partial class ShuttleSystem
         _thruster.EnableLinearThrustDirection(shuttle, DirectionFlag.South);
 
         _console.RefreshShuttleConsoles(entity.Owner);
+        _miningConsole.UpdateConsolesUsing(entity);
     }
 
     /// <summary>
@@ -460,6 +464,9 @@ public sealed partial class ShuttleSystem
     /// </summary>
     private void UpdateFTLArriving(Entity<FTLComponent, ShuttleComponent> entity)
     {
+        if (!PrepareMiningLanding(entity))
+            return;
+
         var uid = entity.Owner;
         var xform = _xformQuery.GetComponent(uid);
         var body = _physicsQuery.GetComponent(uid);
@@ -514,6 +521,7 @@ public sealed partial class ShuttleSystem
             _transform.SetCoordinates(uid, xform, target, rotation: entity.Comp1.TargetAngle);
         }
 
+        RecordMiningLanding(uid, xform, body.LocalCenter);
         if (_physicsQuery.TryGetComponent(uid, out body))
         {
             _physics.SetLinearVelocity(uid, Vector2.Zero, body: body);

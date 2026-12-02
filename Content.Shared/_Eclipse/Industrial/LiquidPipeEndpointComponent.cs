@@ -12,5 +12,11 @@ public sealed partial class LiquidPipeEndpointComponent : Component
     [DataField] public Direction OutputFace = Direction.East;
     [DataField] public bool HasOutput;
     [DataField] public HashSet<ProtoId<ReagentPrototype>> AllowedInputs = new();
-    public LiquidPortMode GetPortMode(Direction face) => face == InputFace ? LiquidPortMode.Input : HasOutput && face == OutputFace ? LiquidPortMode.Output : LiquidPortMode.Disabled;
+
+    public LiquidPortMode GetPortMode(Direction gridFace, Angle localRotation)
+    {
+        var localFace = (-localRotation).RotateDir(gridFace);
+        return localFace == InputFace ? LiquidPortMode.Input :
+            HasOutput && localFace == OutputFace ? LiquidPortMode.Output : LiquidPortMode.Disabled;
+    }
 }

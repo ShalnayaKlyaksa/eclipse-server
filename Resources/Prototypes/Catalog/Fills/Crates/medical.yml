@@ -11,7 +11,7 @@
         - id: MedkitFilled
           amount: 2
         - id: Gauze
-          amount: 2
+          amount: 20
         - id: EclipsePackedCellsONeg
           amount: 2
         - id: EclipseRingersPack

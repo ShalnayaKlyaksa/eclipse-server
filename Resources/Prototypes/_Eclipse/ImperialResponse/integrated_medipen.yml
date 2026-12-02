@@ -1,0 +1,24 @@
+- type: entity
+  abstract: true
+  id: BaseIntegratedMedipenSuit
+  components:
+  - type: IntegratedMedipen
+  - type: ItemSlots
+    slots:
+      suit_medipen:
+        name: integrated-medipen-slot
+        startingItem: CombatMedipen
+        whitelist:
+          components: [ MedipenCartridge ]
+        whitelistFailPopup: integrated-medipen-incompatible
+
+- type: entity
+  parent: BaseAction
+  id: ActionActivateIntegratedMedipen
+  name: Activate integrated medipen
+  description: Inject the loaded medipen through the suit's internal injector.
+  components:
+  - type: Action
+    icon: { sprite: Objects/Specific/Medical/medipen.rsi, state: morphen }
+  - type: InstantAction
+    event: !type:ActivateIntegratedMedipenEvent

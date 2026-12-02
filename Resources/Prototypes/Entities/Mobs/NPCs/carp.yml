@@ -91,6 +91,11 @@
   parent: BaseMobCarp
   id: MobCarp
   components:
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 5
+        Slash: 13
   - type: Sprite
     layers:
     - map: [ "enum.DamageStateVisualLayers.Base" ]
@@ -168,6 +173,11 @@
   suffix: DragonBrood
   parent: MobCarp
   components:
+    - type: MeleeWeapon
+      damage:
+        types:
+          Blunt: 5
+          Slash: 7
     - type: GhostRole
       allowMovement: true
       allowSpeech: true

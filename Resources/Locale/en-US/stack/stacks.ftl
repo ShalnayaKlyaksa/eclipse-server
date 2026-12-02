@@ -37,8 +37,12 @@ stack-hv-cable = {$amount ->
     *[other] hv cables
 }
 stack-proto-core-cable = {$amount ->
-    [1] proto-core conduit
-    *[other] proto-core conduits
+    [1] proto core HV cable
+    *[other] proto core HV cables
+}
+stack-smes-charging-cable = {$amount ->
+    [1] SMES charging cable
+    *[other] SMES charging cables
 }
 stack-explosive-cord = {$amount ->
     [1] explosive cord

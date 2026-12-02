@@ -4,6 +4,7 @@ using Content.Server._Eclipse.Industrial;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Fluids.EntitySystems;
 using Content.Server.Power.Components;
+using Content.Server.Storage.EntitySystems;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared._Eclipse.Industrial;
 using Content.Shared.Atmos;
@@ -12,9 +13,12 @@ using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Power;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
+using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -24,6 +28,8 @@ namespace Content.IntegrationTests.Tests.Medical;
 public sealed class MedicalSanitationTests : GameTest
 {
     private static readonly ProtoId<ReagentPrototype> Water = "Water";
+    private static readonly ProtoId<ReagentPrototype> Blood = "Blood";
+    private static readonly ProtoId<ReagentPrototype> Vomit = "Vomit";
 
     [Test]
     public async Task ReadersShareOrdinaryRoomAndHepaReadingsAndSpillsAffectWounds()
@@ -70,6 +76,24 @@ public sealed class MedicalSanitationTests : GameTest
                 Assert.That(displayedGrade, Is.EqualTo(grade));
             }
 
+            EntityUid Spill(EntityCoordinates coordinates, ProtoId<ReagentPrototype> reagent, int volume)
+            {
+                var solution = new Solution();
+                solution.AddReagent(reagent, volume);
+                Assert.That(SEntMan.System<PuddleSystem>().TrySpillAt(coordinates, solution, out var puddle, sound: false), Is.True);
+                return puddle;
+            }
+
+            void CheckContamination(int cleanliness)
+            {
+                rooms.Update(2f);
+                Assert.That(sanitation.Cleanliness, Is.EqualTo(cleanliness));
+                Assert.That(sanitation.Grade, Is.Zero);
+                Assert.That(rooms.GetReading(patient), Is.EqualTo(rooms.GetReading(monitor)));
+                CheckMonitor(0);
+                Assert.That(ExamineMonitor(), Does.Contain(Loc.GetString("medical-sanitation-reading", ("grade", 0), ("cleanliness", cleanliness))));
+            }
+
             rooms.Update(2f);
             Assert.That(sanitation.Cleanliness, Is.EqualTo(65f));
             CheckMonitor(-1);
@@ -108,14 +132,35 @@ public sealed class MedicalSanitationTests : GameTest
             disease.Advance((patient, health), 150f);
             Assert.That(incision.IsDirty || openWound.IsDirty, Is.False);
 
-            var spill = new Solution();
-            spill.AddReagent(Water, 20);
-            Assert.That(SEntMan.System<PuddleSystem>().TrySpillAt(center, spill, out _, sound: false), Is.True);
-            rooms.Update(2f);
-            Assert.That(sanitation.Cleanliness, Is.EqualTo(25f));
-            CheckMonitor(0);
-            disease.Advance((patient, health), 150f);
+            var water = Spill(center, Water, 20);
+            CheckContamination(61);
+            SEntMan.DeleteEntity(water);
+
+            var blood = Spill(center, Blood, 20);
+            CheckContamination(46);
+            var debrisTile = maps.GridTileToLocal(map.Grid, map.Grid.Comp, new Vector2i(1, 3));
+            var organ = SEntMan.SpawnEntity("OrganHumanHeart", debrisTile);
+            CheckContamination(34);
+            var backpack = SEntMan.SpawnEntity("ClothingBackpack", debrisTile);
+            Assert.That(SEntMan.System<StorageSystem>().Insert(backpack, organ, out _, playSound: false), Is.True);
+            CheckContamination(46);
+
+            var corpse = SEntMan.SpawnEntity("MobHuman", debrisTile);
+            SEntMan.System<MobStateSystem>().ChangeMobState(corpse, MobState.Dead);
+            CheckContamination(28);
+            SEntMan.DeleteEntity(blood);
+            blood = Spill(center, Blood, 40);
+            var vomitTile = maps.GridTileToLocal(map.Grid, map.Grid.Comp, new Vector2i(3, 3));
+            var vomit = Spill(vomitTile, Vomit, 40);
+            CheckContamination(0);
+
+            disease.Advance((patient, health), 300f);
             Assert.That(incision.IsDirty && openWound.IsDirty, Is.True);
+
+            SEntMan.DeleteEntity(blood);
+            SEntMan.DeleteEntity(vomit);
+            SEntMan.DeleteEntity(corpse);
+            CheckContamination(65);
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

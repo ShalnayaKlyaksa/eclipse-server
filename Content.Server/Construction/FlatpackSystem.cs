@@ -1,8 +1,11 @@
 using Content.Server.Audio;
+using Content.Server.Atmos.Piping.EntitySystems;
 using Content.Server.Power.EntitySystems;
 using Content.Shared.Construction;
 using Content.Shared.Construction.Components;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Examine;
+using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Power;
 using Robust.Shared.Timing;
 
@@ -14,6 +17,7 @@ public sealed class FlatpackSystem : SharedFlatpackSystem
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly AmbientSoundSystem _ambientSound = default!;
     [Dependency] private readonly ItemSlotsSystem _itemSlots = default!;
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -22,6 +26,30 @@ public sealed class FlatpackSystem : SharedFlatpackSystem
 
         SubscribeLocalEvent<FlatpackCreatorComponent, FlatpackCreatorStartPackBuiMessage>(OnStartPack);
         SubscribeLocalEvent<FlatpackCreatorComponent, PowerChangedEvent>(OnPowerChanged);
+        SubscribeLocalEvent<RepackableStructureComponent, UserUnanchoredEvent>(OnRepack,
+            after: [typeof(AtmosUnsafeUnanchorSystem)]);
+        SubscribeLocalEvent<RepackableStructureComponent, PullAttemptEvent>(OnPull);
+        SubscribeLocalEvent<RepackableStructureComponent, ExaminedEvent>(OnRepackExamine);
+    }
+
+    private void OnRepack(Entity<RepackableStructureComponent> structure, ref UserUnanchoredEvent args)
+    {
+        var pack = Spawn(structure.Comp.Pack, Transform(structure).Coordinates);
+        if (TryComp<FlatpackComponent>(pack, out var flatpack) && StoreStructure((pack, flatpack), structure))
+            return;
+
+        Del(pack);
+        _transform.AnchorEntity(structure);
+    }
+
+    private static void OnPull(Entity<RepackableStructureComponent> structure, ref PullAttemptEvent args)
+    {
+        args.Cancelled = true;
+    }
+
+    private void OnRepackExamine(Entity<RepackableStructureComponent> structure, ref ExaminedEvent args)
+    {
+        args.PushMarkup(Loc.GetString("flatpack-repack-examine"));
     }
 
     private void OnStartPack(Entity<FlatpackCreatorComponent> ent, ref FlatpackCreatorStartPackBuiMessage args)

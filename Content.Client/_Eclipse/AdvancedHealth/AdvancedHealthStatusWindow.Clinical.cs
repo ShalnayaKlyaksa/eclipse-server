@@ -49,6 +49,12 @@ public sealed partial class AdvancedHealthStatusWindow
                     Loc.GetString(matched ? "clinical-pack-crossmatched" : "clinical-pack-not-crossmatched"), compatible ? HealthMenuStyle.AmberBright : HealthMenuStyle.Red));
             }
         }
+        if (!IsTargetDead && !health.IsHeartStopped && Math.Abs(health.ArterialPressureStrain) > 0.05f)
+        {
+            var pressure = health.ArterialPressureStrain < 0f ? "advanced-health-chip-pressure-low" : "advanced-health-chip-pressure-high";
+            var color = Math.Abs(health.ArterialPressureStrain) >= 0.55f ? HealthMenuStyle.Red : HealthMenuStyle.Amber;
+            Condition(pressure, pressure, pressure + "-desc", color);
+        }
         if (health.TransfusionReaction > 0)
             Condition("clinical-transfusion-reaction", "clinical-transfusion-reaction", "clinical-transfusion-reaction-desc", HealthMenuStyle.Red);
         if (health.IsUnderGeneralAnesthesia)
@@ -60,9 +66,6 @@ public sealed partial class AdvancedHealthStatusWindow
         if (health.IsManuallyVentilated)
             Condition("medical-ventilation-active", "medical-ventilation-active", "medical-ventilation-active-desc", HealthMenuStyle.AmberBright);
         if (!_entities.TryGetComponent<AdvancedDiseaseComponent>(_target, out var diseases)) return;
-        if (diseases.Symptoms != ClinicalSymptoms.None)
-            _conditionRows.Add(("clinical-symptoms", Loc.GetString("clinical-symptoms"),
-                Loc.GetString("clinical-symptoms-desc"), HealthMenuStyle.Amber));
         foreach (var symptom in new[] { ClinicalSymptoms.Cough, ClinicalSymptoms.Rhinitis, ClinicalSymptoms.Weakness,
             ClinicalSymptoms.Fever, ClinicalSymptoms.Breathlessness, ClinicalSymptoms.Pain, ClinicalSymptoms.CirculatoryFailure,
             ClinicalSymptoms.Nausea, ClinicalSymptoms.Vomiting, ClinicalSymptoms.Hematemesis })

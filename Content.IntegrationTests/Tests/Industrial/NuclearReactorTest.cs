@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.Power;
 using Content.Server.NodeContainer.EntitySystems;
@@ -25,6 +26,7 @@ using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DeviceLinking;
 using Content.Shared.FixedPoint;
 using Content.Shared.Radiation.Components;
+using Content.Shared.Rotatable;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -254,6 +256,155 @@ public sealed class NuclearReactorTest : GameTest
             var query = SEntMan.EntityQueryEnumerator<NuclearReactorPartComponent>();
             while (query.MoveNext(out _, out var part)) if (part.Kind == NuclearPartKind.Shield) found = true;
             Assert.That(found, Is.True, "Unpacking must create the physical section, not just consume the package.");
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task ConsoleRequiresThreeHorizontalTilesAndRepackingPreservesFuel()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var maps = Server.System<SharedMapSystem>();
+            var transforms = Server.System<SharedTransformSystem>();
+            var containers = Server.System<SharedContainerSystem>();
+            var slots = Server.System<ItemSlotsSystem>();
+            var tile = map.Tile.GridIndices;
+            var coords = map.GridCoords;
+            var actor = SEntMan.SpawnEntity(null, coords);
+            var wrench = SEntMan.SpawnEntity("Wrench", coords);
+            var consolePack = SEntMan.SpawnEntity("NuclearReactorConsoleFlatpack", coords);
+
+            void Unpack(EntityUid pack) =>
+                SEntMan.EventBus.RaiseLocalEvent(pack, new InteractUsingEvent(actor, wrench, pack, coords));
+
+            maps.SetTile(map.Grid, tile + (0, 1), map.Tile.Tile);
+            maps.SetTile(map.Grid, tile + (0, -1), map.Tile.Tile);
+            Unpack(consolePack);
+            Assert.That(maps.GetAnchoredEntities(map.Grid, tile), Is.Empty);
+            maps.SetTile(map.Grid, tile + (1, 0), map.Tile.Tile);
+            maps.SetTile(map.Grid, tile + (-1, 0), map.Tile.Tile);
+            Unpack(consolePack);
+            EntityUid console = default;
+            foreach (var anchored in maps.GetAnchoredEntities(map.Grid, tile))
+            {
+                if (SEntMan.TryGetComponent<NuclearReactorPartComponent>(anchored, out var part) &&
+                    part.Kind == NuclearPartKind.Console)
+                    console = anchored;
+            }
+            Assert.That(console.IsValid(), Is.True);
+            SEntMan.DeleteEntity(console);
+
+            var channel = SEntMan.SpawnEntity("NuclearReactorFuelChannel", coords);
+            Assert.That(transforms.AnchorEntity(channel), Is.True);
+            var cartridge = slots.GetItemOrNull(channel, NuclearReactorSystem.FuelSlot);
+            Assert.That(cartridge, Is.Not.Null);
+            transforms.Unanchor(channel);
+            SEntMan.EventBus.RaiseLocalEvent(channel, new UserUnanchoredEvent(actor, wrench));
+            Assert.That(containers.TryGetContainingContainer(channel, out var container), Is.True);
+            Assert.That(SEntMan.GetComponent<FlatpackComponent>(container!.Owner).Entity!.Value.Id,
+                Is.EqualTo("NuclearReactorFuelChannel"));
+            Unpack(container.Owner);
+            Assert.That(SEntMan.GetComponent<TransformComponent>(channel).Anchored, Is.True);
+            Assert.That(slots.GetItemOrNull(channel, NuclearReactorSystem.FuelSlot), Is.EqualTo(cartridge));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [TestCase("NuclearSteamTurbine", "GasPipeStraight", true)]
+    [TestCase("NuclearWaterTurbine", "NuclearCoolantPipe", false)]
+    public async Task TurbineRotatesWithItsPortsAndKeepsItsOrientationWhenRepacked(string prototype, string pipe, bool steam)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var maps = Server.System<SharedMapSystem>();
+            var transforms = Server.System<SharedTransformSystem>();
+            var rotations = Server.System<RotatableSystem>();
+            var containers = Server.System<SharedContainerSystem>();
+            var center = map.Tile.GridIndices;
+            var north = new Vector2i(0, 1);
+            var east = new Vector2i(1, 0);
+            var destination = center + new Vector2i(0, 3);
+            EntityCoordinates At(Vector2i tile) => maps.GridTileToLocal(map.Grid.Owner, map.Grid.Comp, tile);
+            foreach (var tile in new[] { center, center + north, center - north, center + east, center - east,
+                         destination - north, destination, destination + north })
+                maps.SetTile(map.Grid, tile, map.Tile.Tile);
+
+            var actor = SEntMan.SpawnEntity(null, At(center));
+            var wrench = SEntMan.SpawnEntity("Wrench", At(center));
+            var turbine = SEntMan.SpawnEntity(prototype, At(center));
+            Assert.That(transforms.AnchorEntity(turbine), Is.True);
+            var angle = Angle.FromDegrees(90);
+            var wall = SEntMan.SpawnEntity("WallSolid", At(center + north));
+            Assert.That(rotations.TrySetRotation(turbine, actor, angle), Is.False, "The end of the turbine would hit a wall.");
+            Assert.That(SEntMan.GetComponent<TransformComponent>(turbine).LocalRotation, Is.EqualTo(Angle.Zero));
+            SEntMan.DeleteEntity(wall);
+
+            var northernPipe = SEntMan.SpawnEntity(pipe, At(center + north));
+            var southernPipe = SEntMan.SpawnEntity(pipe, At(center - north));
+            var easternPipe = SEntMan.SpawnEntity(pipe, At(center + east));
+            var westernPipe = SEntMan.SpawnEntity(pipe, At(center - east));
+            if (steam)
+            {
+                transforms.SetLocalRotation(easternPipe, angle);
+                transforms.SetLocalRotation(westernPipe, angle);
+            }
+
+            var pipeGroups = Server.System<NodeGroupSystem>();
+            var liquidNetwork = Server.System<LiquidPipeNetworkSystem>();
+            var nodes = Server.System<NodeContainerSystem>();
+            void RefreshPorts()
+            {
+                if (steam)
+                    pipeGroups.ForceUpdate();
+                else
+                    liquidNetwork.Update(0);
+            }
+
+            RefreshPorts();
+            if (steam)
+            {
+                Assert.That(nodes.TryGetNode(turbine, "steam_in", out PipeNode? inlet));
+                Assert.That(inlet!.ReachableNodes.Any(node => node.Owner == westernPipe), Is.True);
+            }
+            else
+            {
+                Assert.That(SEntMan.GetComponent<LiquidPipeComponent>(westernPipe).MachineInputDirections, Is.EqualTo(PipeDirection.East));
+            }
+
+            Assert.That(rotations.TrySetRotation(turbine, actor, angle), Is.True);
+            RefreshPorts();
+            if (steam)
+            {
+                Assert.That(nodes.TryGetNode(turbine, "steam_in", out PipeNode? inlet));
+                Assert.That(nodes.TryGetNode(turbine, "steam_out", out PipeNode? outlet));
+                Assert.That(inlet!.ReachableNodes.Any(node => node.Owner == westernPipe), Is.False);
+                Assert.That(inlet.ReachableNodes.Any(node => node.Owner == southernPipe), Is.True);
+                Assert.That(outlet!.ReachableNodes.Any(node => node.Owner == northernPipe), Is.True);
+            }
+            else
+            {
+                Assert.That(SEntMan.GetComponent<LiquidPipeComponent>(westernPipe).MachineInputDirections, Is.EqualTo(PipeDirection.None));
+                Assert.That(SEntMan.GetComponent<LiquidPipeComponent>(southernPipe).MachineInputDirections, Is.EqualTo(PipeDirection.North));
+                Assert.That(SEntMan.GetComponent<LiquidPipeComponent>(northernPipe).MachineOutputDirections, Is.EqualTo(PipeDirection.South));
+            }
+
+            transforms.Unanchor(turbine);
+            SEntMan.EventBus.RaiseLocalEvent(turbine, new UserUnanchoredEvent(actor, wrench));
+            Assert.That(containers.TryGetContainingContainer(turbine, out var pack), Is.True);
+            var packUid = pack!.Owner;
+            Assert.That(SEntMan.GetComponent<FlatpackComponent>(packUid).PackedRotation, Is.EqualTo(angle));
+            transforms.SetCoordinates(packUid, At(destination));
+            var unpack = new InteractUsingEvent(actor, wrench, packUid, At(destination));
+            SEntMan.EventBus.RaiseLocalEvent(packUid, unpack);
+            Assert.That(unpack.Handled, Is.True);
+            Assert.That(containers.TryGetContainingContainer(turbine, out _), Is.False);
+            var turbineTransform = SEntMan.GetComponent<TransformComponent>(turbine);
+            Assert.That(turbineTransform.Anchored, Is.True);
+            Assert.That(turbineTransform.Coordinates, Is.EqualTo(At(destination)));
+            Assert.That(turbineTransform.LocalRotation, Is.EqualTo(angle));
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

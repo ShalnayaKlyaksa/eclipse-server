@@ -10,7 +10,7 @@
   airborne: true
   treatment: Antiviral
   signs: [ Cough, Rhinitis ]
-  fever: 1.8
+  fever: 0.85
   progression: 0.003
   naturalRecovery: 0.0005
 
@@ -25,8 +25,8 @@
   sampleOnly: true
   airborne: true
   treatment: Antifungal
-  signs: [ Cough ]
-  fever: 2.6
+  signs: [ Cough, Weakness ]
+  fever: 1.5
   lungImpairment: 0.65
   progression: 0.003
   naturalRecovery: 0.0002
@@ -72,7 +72,7 @@
   bloodborne: true
   treatment: Antibiotic
   signs: [ Pain ]
-  fever: 3.5
+  fever: 1.6
   painPerSecond: 0.4
   progression: 0.0035
   naturalRecovery: 0.0002
@@ -88,7 +88,7 @@
   bloodborne: true
   treatment: Antiviral
   signs: [ Weakness ]
-  fever: 2.2
+  fever: 0.85
   pressureLoss: 0.65
   speedModifier: 0.84
   progression: 0.0035
@@ -184,7 +184,7 @@
   treatment: Antibiotic
   signs: [ Weakness ]
   nausea: 1.4
-  fever: 2.2
+  fever: 1.2
   speedModifier: 0.78
   progression: 0.003
   naturalRecovery: 0.0002

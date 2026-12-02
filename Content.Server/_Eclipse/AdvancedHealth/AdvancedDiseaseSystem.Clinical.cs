@@ -8,7 +8,9 @@ using Content.Shared.Damage.Components;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
+using Content.Shared.Popups;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Player;
 using Robust.Shared.Random;
 using Robust.Shared.Containers;
 using Content.Shared._Eclipse.MedicalChemistry;
@@ -23,15 +25,22 @@ public sealed partial class AdvancedDiseaseSystem
     [Dependency] private readonly AdvancedOrganHealthSystem _organs = default!;
     [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
     [Dependency] private readonly SharedInteractionSystem _clinicalInteraction = default!;
+    [Dependency] private readonly SharedPopupSystem _symptomPopup = default!;
+    [Dependency] private readonly SharedAdvancedMedicineSystem _medicine = default!;
+
+    private const float ClinicalSignSeverity = 0.15f;
+    private const string WoundFever = "WoundFever";
 
     public void Rejuvenate(Entity<AdvancedHealthComponent> ent)
     {
         if (TryComp<AdvancedDiseaseComponent>(ent, out var state))
         {
-            state.Active.Clear(); state.Severity.Clear(); state.Locations.Clear();
+            state.Active.Clear(); state.Severity.Clear(); state.Locations.Clear(); state.WoundFeverFoci.Clear();
             state.SourceControlled.Clear(); state.Known.Clear(); state.CompletedTests.Clear(); state.Symptoms = ClinicalSymptoms.None;
             state.NauseaExposure = state.VomitCooldown = state.VomitSymptomsRemaining = 0;
             state.RespiratorySymptomCooldown = 0;
+            state.LastRespiratorySymptom = ClinicalSymptoms.None;
+            state.SymptomNoticeCooldown = 0;
             state.VomitWasBloody = false;
             Dirty(ent.Owner, state);
             _movement.RefreshMovementSpeedModifiers(ent);
@@ -59,10 +68,13 @@ public sealed partial class AdvancedDiseaseSystem
         if (!float.IsFinite(severity) || severity <= 0 || !_proto.TryIndex(id, out var prototype)
             || !CanHaveCondition(body, prototype)) return false;
         var state = EnsureComp<AdvancedDiseaseComponent>(body);
+        var location = region ?? prototype.Region;
+        if (id.Id == WoundFever)
+            state.WoundFeverFoci.Add(location);
         if (state.Active.ContainsKey(id.Id)) return false;
         state.Active[id.Id] = 0;
         state.Severity[id.Id] = Math.Clamp(severity, 0.01f, 1f);
-        state.Locations[id.Id] = region ?? prototype.Region;
+        state.Locations[id.Id] = location;
         Dirty(body, state);
         _movement.RefreshMovementSpeedModifiers(body);
         return true;
@@ -158,12 +170,40 @@ public sealed partial class AdvancedDiseaseSystem
     {
         state.Active.Remove(id); state.Severity.Remove(id); state.Known.Remove(id);
         state.ClearProgress.Remove(id); state.Locations.Remove(id); state.SourceControlled.Remove(id);
+        if (id == WoundFever)
+            state.WoundFeverFoci.Clear();
+    }
+
+    private static bool UpdateWoundFeverFocus(AdvancedHealthComponent health, AdvancedDiseaseComponent state, BodyPartSlot defaultLocation)
+    {
+        var location = state.Locations.GetValueOrDefault(WoundFever, defaultLocation);
+        if (state.WoundFeverFoci.Count == 0)
+        {
+            // Older saves recorded only the first region. Preserve other established sites on load.
+            state.WoundFeverFoci.Add(location);
+            foreach (var part in health.BodyParts.Values)
+                if (part.DirtyExposure >= BodyPartState.WoundFeverExposure && part.Wounds.Any(wound => wound.IsDirty))
+                    state.WoundFeverFoci.Add(part.Slot);
+        }
+
+        // Irrigation clears surface dirt. A wound that remains can still be infected.
+        state.WoundFeverFoci.RemoveWhere(slot => !health.BodyParts.TryGetValue(slot, out var part)
+            || !part.Wounds.Any(wound => wound.IsDirty || wound.Type is WoundType.Cut or WoundType.Puncture
+                or WoundType.Burn or WoundType.Gunshot or WoundType.Shrapnel));
+        if (state.WoundFeverFoci.Count == 0)
+            return false;
+
+        if (!state.WoundFeverFoci.Contains(location))
+            state.Locations[WoundFever] = state.WoundFeverFoci.Min();
+        return true;
     }
 
     private static void ResetEffects(AdvancedHealthComponent health)
     {
         health.ClinicalPain = health.ClinicalShock = health.ClinicalLungImpairment = health.ClinicalPressureLoss = 0;
         health.ClinicalFever = health.Analgesia = health.Sedation = health.RespiratoryDepression = health.ClinicalPulseDrive = 0;
+        health.ClinicalVascularSupport = 0f;
+        health.MedicationClotting = 0f;
     }
 
     private ClinicalMedicationEffects Medication(EntityUid body)
@@ -189,13 +229,18 @@ public sealed partial class AdvancedDiseaseSystem
         var health = ent.Comp;
         var previous = (health.ClinicalPain, health.ClinicalShock, health.ClinicalLungImpairment,
             health.ClinicalPressureLoss, health.ClinicalFever, health.Analgesia, health.Sedation,
-            health.RespiratoryDepression, health.ClinicalPulseDrive, health.BloodGlucose, health.ToxinLoad);
+            health.RespiratoryDepression, health.ClinicalPulseDrive, health.ClinicalVascularSupport,
+            health.BloodGlucose, health.ToxinLoad, health.MedicationClotting);
         ResetEffects(health);
         var medication = Medication(ent);
         health.Analgesia = medication.Analgesia;
         health.Sedation = medication.Sedation;
         health.RespiratoryDepression = medication.RespiratoryDepression;
         health.ClinicalPulseDrive = medication.PulseDrive;
+        health.ClinicalVascularSupport = medication.VascularSupport;
+        health.MedicationClotting = medication.ExternalBleedingReduction;
+        if (medication.FieldRepairPerSecond > 0f)
+            _medicine.ApplyFieldRecovery(ent, medication.FieldRepairPerSecond * elapsed);
         var renalRisk = 1f + (1f - _organs.Function(ent, "Kidneys"));
         health.ToxinLoad = Math.Clamp(health.ToxinLoad + medication.Toxicity * renalRisk * elapsed, 0f, 100f);
         var glucoseRise = 0f;
@@ -203,7 +248,7 @@ public sealed partial class AdvancedDiseaseSystem
         var symptoms = ClinicalSymptoms.None;
         var diseaseNausea = 0f;
         var gastricBleeding = 0f;
-        var respiratorySpread = false;
+        var respiratoryEmission = ClinicalSymptoms.None;
         if (medication.Toxicity > 0) symptoms |= ClinicalSymptoms.DrugReaction;
         if (medication.Sedation > 0.1f) symptoms |= ClinicalSymptoms.Sedation;
 
@@ -214,7 +259,8 @@ public sealed partial class AdvancedDiseaseSystem
             var complications = new List<(ProtoId<AdvancedDiseasePrototype>, BodyPartSlot)>();
             foreach (var id in state.Active.Keys.ToArray())
             {
-                if (!_proto.TryIndex<AdvancedDiseasePrototype>(id, out var disease) || !CanHaveCondition(ent, disease))
+                if (!_proto.TryIndex<AdvancedDiseasePrototype>(id, out var disease) || !CanHaveCondition(ent, disease)
+                    || id == WoundFever && !UpdateWoundFeverFocus(health, state, disease.Region))
                 { RemoveCondition(state, id); continue; }
                 state.Active[id] += elapsed;
                 var severity = state.Severity.GetValueOrDefault(id, 0.3f);
@@ -242,12 +288,13 @@ public sealed partial class AdvancedDiseaseSystem
                 var immediateRelief = disease.Treatment is MedicationClass.Bronchodilator or MedicationClass.Adrenaline
                     ? 1f - activity * 0.8f : 1f;
                 health.ClinicalLungImpairment = Math.Max(health.ClinicalLungImpairment, disease.LungImpairment * severity * immediateRelief);
-                health.ClinicalPressureLoss = Math.Max(health.ClinicalPressureLoss, disease.PressureLoss * severity);
+                var pressureRelief = disease.Treatment == MedicationClass.Adrenaline ? immediateRelief : 1f;
+                health.ClinicalPressureLoss = Math.Max(health.ClinicalPressureLoss, disease.PressureLoss * severity * pressureRelief);
                 health.ClinicalFever = Math.Max(health.ClinicalFever, disease.Fever * severity);
                 glucoseRise += disease.GlucoseRise * severity;
                 diseaseNausea = Math.Max(diseaseNausea, disease.Nausea * severity);
                 gastricBleeding = Math.Max(gastricBleeding, disease.GastricBleeding * Math.Max(0, severity - 0.35f));
-                if (severity >= 0.15f)
+                if (severity >= ClinicalSignSeverity)
                     foreach (var sign in disease.Signs)
                         symptoms |= sign;
                 if (disease.RequiredOrgan is { } category && disease.OrganImpairment > 0)
@@ -259,18 +306,20 @@ public sealed partial class AdvancedDiseaseSystem
             foreach (var (complication, region) in complications) ApplyCondition(ent, complication, 0.3f, region);
             symptoms |= AdvanceOrganSymptoms(ent, elapsed, diseaseNausea, gastricBleeding);
             state.RespiratorySymptomCooldown = Math.Max(0, state.RespiratorySymptomCooldown - elapsed);
-            if (!health.IsUnconscious && state.RespiratorySymptomCooldown <= 0
-                && (symptoms & (ClinicalSymptoms.Cough | ClinicalSymptoms.Rhinitis)) != 0)
+            var respiratorySigns = symptoms & (ClinicalSymptoms.Cough | ClinicalSymptoms.Rhinitis);
+            if (!health.IsUnconscious && state.RespiratorySymptomCooldown <= 0 && respiratorySigns != ClinicalSymptoms.None)
             {
-                var cough = (symptoms & ClinicalSymptoms.Cough) != 0;
-                _chat.TryEmoteWithChat(ent, cough ? "Cough" : "Sneeze");
+                var cough = respiratorySigns.HasFlag(ClinicalSymptoms.Cough)
+                    && (respiratorySigns == ClinicalSymptoms.Cough || state.LastRespiratorySymptom != ClinicalSymptoms.Cough);
+                if (_chat.TryEmoteWithChat(ent, cough ? "Cough" : "Sneeze", forceEmote: true))
+                    respiratoryEmission = state.LastRespiratorySymptom = cough ? ClinicalSymptoms.Cough : ClinicalSymptoms.Rhinitis;
                 state.RespiratorySymptomCooldown = 22 + _random.NextFloat(0, 13);
-                respiratorySpread = true;
             }
             if (health.ClinicalFever - medication.Antipyretic > 0.5f) symptoms |= ClinicalSymptoms.Fever;
             if (health.ClinicalLungImpairment > 0.1f || health.RespiratoryDepression > 0.3f) symptoms |= ClinicalSymptoms.Breathlessness;
             if (health.ClinicalPain > 5) symptoms |= ClinicalSymptoms.Pain;
             if (health.ClinicalPressureLoss > 0.2f) symptoms |= ClinicalSymptoms.CirculatoryFailure;
+            NoticeSymptoms(ent, state, symptoms & ~previousSymptoms, elapsed);
             state.Symptoms = symptoms;
             if (state.Known.Count > 0 || previousSymptoms != symptoms || state.Active.Count != previousCount) Dirty(ent.Owner, state);
             if (state.Active.Count != previousCount) _movement.RefreshMovementSpeedModifiers(ent);
@@ -313,8 +362,6 @@ public sealed partial class AdvancedDiseaseSystem
             health.TransfusionReaction = Math.Max(0, reaction - elapsed * 0.002f);
             Dirty(ent);
         }
-        health.ClinicalPressureLoss = Math.Max(0, health.ClinicalPressureLoss
-            - medication.Activity.GetValueOrDefault(MedicationClass.Adrenaline) * 0.25f);
         var glucoseRecovery = Math.Clamp(5f - health.BloodGlucose, -0.01f, 0.01f);
         health.BloodGlucose = Math.Clamp(health.BloodGlucose + (glucoseRise + medication.Glucose + glucoseRecovery) * elapsed, 0, 40);
         if (health.BloodGlucose < 3)
@@ -343,7 +390,7 @@ public sealed partial class AdvancedDiseaseSystem
                 if (!wound.IsDirty && !wound.IsBandaged && !wound.IsSutured && !wound.IsSurgicalIncision
                     && (wound.ExternalBleedingRate > 0.01f || wound.Type == WoundType.Burn && part.SkinFraction < 0.8f))
                 {
-                    wound.InfectionRisk = Math.Min(0.5f, wound.InfectionRisk + elapsed * exposureRate * 0.0025f);
+                    wound.InfectionRisk = Math.Min(0.5f, wound.InfectionRisk + elapsed * exposureRate * 0.00125f);
                     if (wound.InfectionRisk >= 0.5f)
                     {
                         wound.IsDirty = true;
@@ -372,20 +419,20 @@ public sealed partial class AdvancedDiseaseSystem
             // Wound contamination and time on the current dressing are independent.
             // A fresh covering therefore buys time without cleaning the wound underneath it.
             part.DirtyExposure = contaminated
-                ? Math.Min(120f, part.DirtyExposure + elapsed * (0.5f + infectionRisk) * exposureRate
+                ? Math.Min(BodyPartState.WoundFeverExposure, part.DirtyExposure + elapsed * (0.5f + infectionRisk) * exposureRate
                     * (part.IsBandageDirty ? 1.4f : part.HasBandage ? 0.5f : 1f))
                 : 0f;
-            if (part.DirtyExposure >= 120f)
-                ApplyCondition(ent, "WoundFever", 0.2f, part.Slot);
+            if (part.DirtyExposure >= BodyPartState.WoundFeverExposure)
+                ApplyCondition(ent, WoundFever, 0.2f, part.Slot);
             if (warned != part.HasInfectionWarning)
                 Dirty(ent);
 
             if (part.HasBandage && !part.IsBandageDirty)
             {
                 var materialRate = part.BandageMaterial == DressingMaterial.Cloth ? 1.5f : 1f;
-                part.BandageExposure += elapsed * exposureRate * materialRate
-                    * (1f + Math.Min(2f, remainingBleeding) + infectionRisk);
-                if (part.BandageExposure >= 90f)
+                var woundExposure = 1f + Math.Clamp(remainingBleeding * 0.25f, 0f, 0.75f) + infectionRisk * 0.25f;
+                part.BandageExposure += elapsed * exposureRate * materialRate * woundExposure;
+                if (part.BandageExposure >= 240f)
                 {
                     part.ContaminateBandage();
                     Dirty(ent);
@@ -415,19 +462,45 @@ public sealed partial class AdvancedDiseaseSystem
                 Dirty(ent);
             }
         }
-        if (respiratorySpread && (!HasFaceCover(ent) || _random.Prob(0.5f))) Spread(ent);
+        if (respiratoryEmission != ClinicalSymptoms.None && (!HasFaceCover(ent) || _random.Prob(0.5f)))
+            Spread(ent, respiratoryEmission);
         RefreshIndications(ent);
         var current = (health.ClinicalPain, health.ClinicalShock, health.ClinicalLungImpairment,
             health.ClinicalPressureLoss, health.ClinicalFever, health.Analgesia, health.Sedation,
-            health.RespiratoryDepression, health.ClinicalPulseDrive, health.BloodGlucose, health.ToxinLoad);
+            health.RespiratoryDepression, health.ClinicalPulseDrive, health.ClinicalVascularSupport,
+            health.BloodGlucose, health.ToxinLoad, health.MedicationClotting);
         if (current != previous) Dirty(ent);
     }
 
-    private void Spread(EntityUid body)
+    private void NoticeSymptoms(Entity<AdvancedHealthComponent> body, AdvancedDiseaseComponent state, ClinicalSymptoms added, float elapsed)
+    {
+        state.SymptomNoticeCooldown = Math.Max(0, state.SymptomNoticeCooldown - elapsed);
+        if (state.SymptomNoticeCooldown > 0 || body.Comp.IsUnconscious || !HasComp<ActorComponent>(body))
+            return;
+
+        var notice = added switch
+        {
+            _ when added.HasFlag(ClinicalSymptoms.CirculatoryFailure) => "clinical-feel-circulatoryfailure",
+            _ when added.HasFlag(ClinicalSymptoms.Breathlessness) => "clinical-feel-breathlessness",
+            _ when added.HasFlag(ClinicalSymptoms.Nausea) => "clinical-feel-nausea",
+            _ when added.HasFlag(ClinicalSymptoms.Rhinitis) => "clinical-feel-rhinitis",
+            _ when added.HasFlag(ClinicalSymptoms.Weakness) => "clinical-feel-weakness",
+            _ => null,
+        };
+        if (notice == null)
+            return;
+
+        _symptomPopup.PopupEntity(Loc.GetString(notice), body, body);
+        state.SymptomNoticeCooldown = 30f;
+    }
+
+    private void Spread(EntityUid body, ClinicalSymptoms emission)
     {
         if (!TryComp<AdvancedDiseaseComponent>(body, out var state)) return;
-        var transmissible = state.Active.Where(entry => entry.Value >= 10 && state.Severity.GetValueOrDefault(entry.Key) >= 0.15f
-            && _proto.Index<AdvancedDiseasePrototype>(entry.Key).Airborne).Select(entry => entry.Key).ToArray();
+        var transmissible = state.Active.Where(entry => entry.Value >= 10
+            && state.Severity.GetValueOrDefault(entry.Key) >= ClinicalSignSeverity
+            && _proto.TryIndex<AdvancedDiseasePrototype>(entry.Key, out var disease) && disease.Airborne
+            && disease.Signs.Contains(emission)).Select(entry => entry.Key).ToArray();
         if (transmissible.Length == 0) return;
         var nearby = new HashSet<Entity<AdvancedHealthComponent>>();
         _lookup.GetEntitiesInRange(Transform(body).Coordinates, SpreadRange, nearby);

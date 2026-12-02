@@ -23,6 +23,9 @@ namespace Content.Server.Power.Pow3r
         public GenIdStorage<Battery> Batteries = new();
         public List<List<Network>>? GroupedNets;
 
+        [JsonIgnore]
+        public readonly HashSet<int> SerialNetworkGroups = new();
+
         public readonly struct NodeId : IEquatable<NodeId>
         {
             public readonly int Index;

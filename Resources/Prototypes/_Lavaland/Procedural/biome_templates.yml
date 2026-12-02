@@ -54,6 +54,15 @@
       octaves: 2
       lacunarity: 2
 
+- type: biomeTemplate
+  id: LavaLandExpedition
+  layers:
+  - !type:BiomeMetaLayer
+    template: LavaLand
+  - !type:BiomeMetaLayer
+    template: LavaLakes
+    onlyOrbitalLavaLakes: true
+
 # Default wastelands, edited Wizden's Lava biome
 - type: biomeTemplate
   id: LavaWastelands

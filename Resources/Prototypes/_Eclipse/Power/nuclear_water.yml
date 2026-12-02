@@ -4,6 +4,8 @@
   name: reactor water inlet header
   description: The western header for a graphite reactor. Feed it water from the liquid pipe on its west face.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorWaterInletFlatpack
   - type: NuclearReactorPart
     kind: Inlet
   - type: NuclearWaterCollector
@@ -28,6 +30,8 @@
   name: reactor hot water header
   description: The eastern header for a graphite reactor. Connect the hot water line to its east face.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorWaterOutletFlatpack
   - type: NuclearReactorPart
     kind: Outlet
   - type: NuclearWaterCollector
@@ -52,6 +56,11 @@
   id: BaseNuclearTurbine
   parent: BaseNuclearSection
   components:
+  - type: Transform
+    noRot: false
+  - type: Rotatable
+    rotateWhileAnchored: true
+    rotateWhilePulling: false
   - type: Sprite
     sprite: _Eclipse/Structures/Power/nuclear_turbine.rsi
     layers:
@@ -97,8 +106,10 @@
   id: NuclearWaterTurbine
   parent: BaseNuclearTurbine
   name: hot-water generator
-  description: Receives hot reactor water from the west and returns cooler water to the east. Connect an HV cable under its centre. Waste heat is released into the surroundings.
+  description: Takes hot reactor water at one end and returns cooler water at the other. The inlet faces west by default. Connect an HV cable under its centre.
   components:
+  - type: RepackableStructure
+    pack: NuclearWaterTurbineFlatpack
   - type: NuclearWaterTurbine
   - type: SolutionContainerManager
     solutions:
@@ -126,30 +137,28 @@
 
 - type: entity
   id: NuclearReactorWaterInletFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor water inlet flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorWaterInlet
-    qualityNeeded: Anchoring
 
 - type: entity
   id: NuclearReactorWaterOutletFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor hot water header flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorWaterOutlet
-    qualityNeeded: Anchoring
 
 - type: entity
   id: NuclearWaterTurbineFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: closed-cycle turbogenerator flatpack
   components:
   - type: Flatpack
     entity: NuclearWaterTurbine
-    qualityNeeded: Anchoring
+    unpackHalfSize: 1,0
 
 - type: industrialRecipe
   id: AssembleNuclearReactorWaterInlet

@@ -2,7 +2,7 @@
   id: NanoMedInventory
   startingInventory:
     HandheldHealthAnalyzer: 1
-    Gauze: 3
+    Gauze: 30
     Brutepack: 3
     Ointment: 3
     EclipsePackedCellsONeg: 3
@@ -101,7 +101,7 @@
     EmergencyRollerBedSpawnFolded: 1
     BoxBodyBag: 1
     # Extra Expendable Gear
-    Gauze: 4
+    Gauze: 40
     AdvancedPressureBandage: 4
     Tourniquet: 4
     AdvancedSplint: 4

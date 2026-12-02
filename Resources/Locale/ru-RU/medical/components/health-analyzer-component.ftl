@@ -23,3 +23,4 @@ health-analyzer-window-scan-mode-active = АКТИВЕН
 health-analyzer-window-scan-mode-inactive = НЕАКТИВЕН
 
 health-analyzer-popup-scan-target = { CAPITALIZE($user) } пытается просканировать вас!
+health-analyzer-popup-scan-interrupted = Сканирование прервано. Останьтесь рядом с пациентом и повторите попытку.

@@ -112,6 +112,8 @@
           amount: 2
         - id: CableApcStack
           amount: 2
+        - id: CableSmesChargingStack
+          amount: 2
 
 - type: entity
   parent: CrateElectrical
@@ -252,6 +254,7 @@
     - id: SignalTimerElectronics
     - id: SMESMachineCircuitboard
     - id: SubstationMachineCircuitboard
+    - id: AutomaticTransferSubstationCircuitboard
     - id: BorgChargerCircuitboard
     - id: CellRechargerCircuitboard
     - id: SpaceVillainArcadeComputerCircuitboard

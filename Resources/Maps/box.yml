@@ -5,7 +5,7 @@ meta:
   forkId: eclipse
   forkVersion: ""
   time: 11/28/2026 16:04:18
-  entityCount: 29745
+  entityCount: 29768
 maps:
 - 1
 grids:
@@ -24923,6 +24923,20 @@ entities:
     - type: Transform
       pos: 28.5,-48.5
       parent: 2
+- proto: AutomaticTransferSubstation
+  entities:
+  - uid: 24326
+    components:
+    - type: MetaData
+      name: Command Substation
+    - type: Transform
+      pos: -10.5,-19.5
+      parent: 2
+  - uid: 24339
+    components:
+    - type: Transform
+      pos: -3.5,-26.5
+      parent: 2
 - proto: BanjoInstrument
   entities:
   - uid: 1471
@@ -49551,6 +49565,66 @@ entities:
       parent: 2
 - proto: CableHV
   entities:
+  - uid: 29849
+    components:
+    - type: Transform
+      pos: -0.5,-20.5
+      parent: 2
+  - uid: 29850
+    components:
+    - type: Transform
+      pos: -0.5,-21.5
+      parent: 2
+  - uid: 29851
+    components:
+    - type: Transform
+      pos: -0.5,-22.5
+      parent: 2
+  - uid: 29852
+    components:
+    - type: Transform
+      pos: -0.5,-23.5
+      parent: 2
+  - uid: 29853
+    components:
+    - type: Transform
+      pos: -0.5,-24.5
+      parent: 2
+  - uid: 29854
+    components:
+    - type: Transform
+      pos: -0.5,-25.5
+      parent: 2
+  - uid: 29855
+    components:
+    - type: Transform
+      pos: -0.5,-26.5
+      parent: 2
+  - uid: 29833
+    components:
+    - type: Transform
+      pos: -13.5,-19.5
+      parent: 2
+  - uid: 29834
+    components:
+    - type: Transform
+      pos: -12.5,-19.5
+      parent: 2
+  - uid: 29835
+    components:
+    - type: Transform
+      pos: -11.5,-19.5
+      parent: 2
+  - uid: 29836
+    components:
+    - type: Transform
+      pos: -10.5,-19.5
+      parent: 2
+  - uid: 29837
+    components:
+    - type: Transform
+      pos: -0.5,-19.5
+      parent: 2
   - uid: 551
     components:
     - type: Transform
@@ -66169,6 +66243,58 @@ entities:
     - type: Transform
       pos: -31.5,19.5
       parent: 2
+- proto: CableSmesCharging
+  entities:
+  - uid: 29838
+    components:
+    - type: Transform
+      pos: -0.5,-19.5
+      parent: 2
+  - uid: 29839
+    components:
+    - type: Transform
+      pos: -1.5,-20.5
+      parent: 2
+  - uid: 29840
+    components:
+    - type: Transform
+      pos: -0.5,-20.5
+      parent: 2
+  - uid: 29841
+    components:
+    - type: Transform
+      pos: 0.5,-20.5
+      parent: 2
+  - uid: 29842
+    components:
+    - type: Transform
+      pos: -1.5,-21.5
+      parent: 2
+  - uid: 29843
+    components:
+    - type: Transform
+      pos: -0.5,-21.5
+      parent: 2
+  - uid: 29844
+    components:
+    - type: Transform
+      pos: 0.5,-21.5
+      parent: 2
+  - uid: 29845
+    components:
+    - type: Transform
+      pos: -1.5,-22.5
+      parent: 2
+  - uid: 29846
+    components:
+    - type: Transform
+      pos: -0.5,-22.5
+      parent: 2
+  - uid: 29847
+    components:
+    - type: Transform
+      pos: 0.5,-22.5
+      parent: 2
 - proto: CableTerminal
   entities:
   - uid: 9546
@@ -78372,6 +78498,13 @@ entities:
     components:
     - type: Transform
       pos: 7.5,-46.5
+      parent: 2
+- proto: SmesCharger
+  entities:
+  - uid: 29848
+    components:
+    - type: Transform
+      pos: -0.5,-19.5
       parent: 2
 - proto: computerBodyScanner
   entities:
@@ -161409,13 +161542,6 @@ entities:
       loadingNetworkDemand: 260.0401
       currentSupply: 260.0401
       supplyRampPosition: 260.0401
-  - uid: 24326
-    components:
-    - type: MetaData
-      name: Command Substation
-    - type: Transform
-      pos: -10.5,-19.5
-      parent: 2
   - uid: 24327
     components:
     - type: MetaData
@@ -161499,11 +161625,6 @@ entities:
     components:
     - type: Transform
       pos: 28.5,43.5
-      parent: 2
-  - uid: 24339
-    components:
-    - type: Transform
-      pos: -3.5,-26.5
       parent: 2
 - proto: SubstationMachineCircuitboard
   entities:

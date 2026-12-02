@@ -15,10 +15,29 @@ public static class AdvancedTreatmentRules
         && part.IsDestroyed && part.OrganIntegrity > 0f && part.MaxSkinIntegrity > 0f && part.MaxMuscleIntegrity > 0f
         && part.Wounds.Any(wound => wound.Type == WoundType.Burn && wound.Severity >= WoundSeverity.Severe);
 
-    // The initial trauma operations cover limbs and trunk; cranial/spinal access needs its own procedure.
-    public static bool NeedsSurgicalAccess(BodyPartState part) => part.Slot is not (BodyPartSlot.Head or BodyPartSlot.Neck)
-        && (CanGraftChestBurn(part) || part.OrganTransplantPlanned || part.ClinicalProcedures.Contains(AdvancedTreatmentType.SourceControl)
-            || part.ClinicalProcedures.Contains(AdvancedTreatmentType.OrganRepair)
+    public static string? GetOrganSurgeryBlocker(BodyPartState part, bool generalAnesthesia)
+    {
+        if (part.IsDestroyed)
+            return "surgery-target-unready";
+        if (part.HasBandage || part.ForeignBodyCount > 0 || part.Wounds.Any(wound => wound.HasForeignBody))
+            return "organ-transplant-blocked-obstruction";
+        if (part.Wounds.Any(wound => wound.IsDirty))
+            return "organ-transplant-blocked-contamination";
+        if (!part.IsSurgicalOpen || !part.IsSurgicalSitePrepared)
+            return "organ-transplant-blocked-access";
+        if (part.LocalAnesthesia <= 0f && !generalAnesthesia)
+            return "organ-transplant-blocked-anesthesia";
+        if (part.Wounds.Any(wound => wound.InternalBleedingRate > 0.001f))
+            return "organ-transplant-blocked-bleeding";
+        return null;
+    }
+
+    // Confirmed local infection can be drained on any part. Cranial and spinal trauma still need dedicated procedures.
+    public static bool NeedsSurgicalAccess(BodyPartState part, bool includeOrganRepair = true)
+        => part.ClinicalProcedures.Contains(AdvancedTreatmentType.SourceControl)
+        || part.Slot is not (BodyPartSlot.Head or BodyPartSlot.Neck)
+        && (CanGraftChestBurn(part) || part.OrganTransplantPlanned
+            || includeOrganRepair && part.ClinicalProcedures.Contains(AdvancedTreatmentType.OrganRepair)
             || part.Wounds.Any(wound => wound.InternalBleedingRate > 0.001f)
             || part.Slot.IsLimb() && part.Wounds.Any(wound => wound.Type == WoundType.Fracture
                 && wound.Severity >= WoundSeverity.Severe && !wound.IsBoneFixed));
@@ -54,14 +73,12 @@ public static class AdvancedTreatmentRules
             AdvancedTreatmentType.Bandage or AdvancedTreatmentType.PressureBandage => external && !part.IsBandageDirty,
             AdvancedTreatmentType.BandageRemoval => part.HasBandage,
             AdvancedTreatmentType.Hemostatic => external,
-            AdvancedTreatmentType.BruiseCare or AdvancedTreatmentType.BurnCare => !part.IsSurgicalOpen && !part.HasBandage
+            AdvancedTreatmentType.BruiseCare or AdvancedTreatmentType.BurnCare => !part.IsSurgicalOpen
                 && part.Wounds.Any(wound => CanTreatTopically(wound, treatment)),
             AdvancedTreatmentType.Tourniquet => part.Slot.IsLimb() && external && !part.HasTourniquet,
             AdvancedTreatmentType.Splint => part.Slot.IsLimb() && !part.IsSplinted
                 && part.Wounds.Any(wound => wound.Type == WoundType.Fracture),
-            AdvancedTreatmentType.Suture => !part.IsSurgicalOpen && !part.HasBandage && !dirty && part.Wounds.Any(wound =>
-                wound.Type is WoundType.Cut or WoundType.Puncture or WoundType.Gunshot or WoundType.Shrapnel
-                && !wound.HasForeignBody && !wound.IsSutured && wound.InternalBleedingRate <= 0.001f),
+            AdvancedTreatmentType.Suture => !part.IsSurgicalOpen && !part.HasBandage && part.Wounds.Any(CanSuture),
             AdvancedTreatmentType.ForeignBodyRemoval => !part.HasBandage && (part.ForeignBodyCount > 0
                 || part.Wounds.Any(wound => wound.HasForeignBody)),
             AdvancedTreatmentType.WoundCleaning => !part.HasBandage
@@ -81,7 +98,7 @@ public static class AdvancedTreatmentRules
                 && !part.Wounds.Any(wound => wound.InternalBleedingRate > 0.001f)
                 && part.Wounds.Any(wound => wound.Type == WoundType.Fracture && !wound.IsBoneFixed),
             AdvancedTreatmentType.SurgicalClosure => part.IsSurgicalOpen && !dirty
-                && anesthetized && !NeedsSurgicalAccess(part),
+                && anesthetized && !NeedsSurgicalAccess(part, includeOrganRepair: false),
             AdvancedTreatmentType.TourniquetRemoval => part.HasTourniquet,
             _ => false,
         };
@@ -89,6 +106,32 @@ public static class AdvancedTreatmentRules
 
     public static bool CanTreatTopically(Wound wound, AdvancedTreatmentType treatment)
         => wound.Type == (treatment == AdvancedTreatmentType.BruiseCare ? WoundType.Bruise : WoundType.Burn)
-            && wound.Trauma > 0f && !wound.IsDirty && !wound.HasForeignBody
+            && wound.Trauma > 0f && !wound.IsDirty && !wound.IsBandaged && !wound.HasForeignBody
             && wound.ExternalBleedingRate <= 0.01f && wound.InternalBleedingRate <= 0.001f;
+
+    public static bool CanSuture(Wound wound)
+        => IsSutureWound(wound) && !wound.IsDirty && !wound.HasForeignBody && wound.InternalBleedingRate <= 0.001f;
+
+    public static string? GetSutureBlocker(BodyPartState part)
+    {
+        if (part.IsSurgicalOpen)
+            return "advanced-health-suture-open-operation";
+        if (part.HasBandage)
+            return "advanced-health-suture-remove-dressing";
+        if (part.IsDestroyed)
+            return "advanced-health-suture-destroyed";
+        if (part.Wounds.Any(CanSuture))
+            return null;
+
+        var wound = part.Wounds.Where(IsSutureWound).MaxBy(wound => wound.ExternalBleedingRate + wound.InternalBleedingRate);
+        if (wound == null)
+            return "advanced-health-suture-no-wound";
+        if (wound.HasForeignBody)
+            return "advanced-health-suture-remove-fragment";
+        return wound.IsDirty ? "advanced-health-suture-clean-first" : "advanced-health-suture-internal-bleeding";
+    }
+
+    public static bool IsSutureWound(Wound wound)
+        => wound.Type is WoundType.Cut or WoundType.Puncture or WoundType.Gunshot or WoundType.Shrapnel
+            && !wound.IsSurgicalIncision && !wound.IsSutured;
 }

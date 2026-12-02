@@ -1323,6 +1323,7 @@
                                         <profile:ProfilePreviewSpriteView Name="AccountPreviewSprite"
                                                                           Access="Public"
                                                                           OverrideDirection="South"
+                                                                          Framing="Front"
                                                                           Scale="3.5 3.5"
                                                                           MaxSize="92 116"
                                                                           HorizontalAlignment="Center"

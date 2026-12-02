@@ -13,6 +13,8 @@ namespace Content.Shared.Construction.Components;
 [Access(typeof(SharedFlatpackSystem))]
 public sealed partial class FlatpackComponent : Component
 {
+    public const string StructureContainer = "packed_structure";
+
     /// <summary>
     /// The tool quality that, upon used to interact with this object, will create the <see cref="Entity"/>
     /// </summary>
@@ -24,6 +26,15 @@ public sealed partial class FlatpackComponent : Component
     /// </summary>
     [DataField, ViewVariables(VVAccess.ReadWrite), AutoNetworkedField]
     public EntProtoId? Entity;
+
+    [DataField, AutoNetworkedField]
+    public bool DeployAnchored;
+
+    [DataField, AutoNetworkedField]
+    public Vector2i UnpackHalfSize;
+
+    [DataField, AutoNetworkedField]
+    public Angle PackedRotation;
 
     /// <summary>
     /// Sound effect played upon the object being unpacked.

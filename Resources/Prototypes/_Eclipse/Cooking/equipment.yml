@@ -9,6 +9,7 @@
     state: icon
   - type: CulinaryStation
     allowedMethods: [Boil, Simmer, Reduce]
+    acceptsCookware: [Pot, Pan]
   - type: ApcPowerReceiver
     powerLoad: 1200
   - type: Machine
@@ -70,6 +71,19 @@
       food:
         maxVol: 20
         reagents: []
+
+- type: entity
+  parent: EclipseCulinarySoup
+  id: EclipseCulinaryDumplingSoup
+  name: dumpling soup
+  components:
+  - type: Sprite
+    layers:
+    - state: bowl
+    - state: alpha-filling
+      color: '#BD824C'
+    - sprite: _Eclipse/Objects/Consumable/Food/culinary_kitchen.rsi
+      state: soup-topping
 
 - type: entity
   parent: EclipseCulinarySoup

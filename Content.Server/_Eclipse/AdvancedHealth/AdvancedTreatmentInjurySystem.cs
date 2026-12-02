@@ -27,7 +27,7 @@ public sealed class AdvancedTreatmentInjurySystem : EntitySystem
 
     public bool ApplyInjury(EntityUid user, EntityUid target, BodyPartSlot slot, AdvancedTreatmentType treatment, EntityUid? tool, float severity)
     {
-        if (treatment is AdvancedTreatmentType.Bandage or AdvancedTreatmentType.PressureBandage
+        if (treatment is AdvancedTreatmentType.Bandage or AdvancedTreatmentType.PressureBandage or AdvancedTreatmentType.MicrobiologyTest
             || !float.IsFinite(severity) || severity <= 0 || !Exists(user) || !Exists(target)
             || !TryComp<AdvancedHealthComponent>(target, out var health) || !health.BodyParts.TryGetValue(slot, out var part)
             || part.IsDestroyed || !_actions.CanInteract(user, target)
@@ -35,7 +35,7 @@ public sealed class AdvancedTreatmentInjurySystem : EntitySystem
         var treatments = EntityManager.System<AdvancedTreatmentSystem>();
         if (!treatments.CanTreat(user, tool)) return false;
         if (AdvancedTreatmentRules.IsOperative(treatment)
-            && (user == target || !EntityManager.System<SharedSurgicalPositionSystem>().CanOperateOn((target, health))))
+            && !EntityManager.System<SharedSurgicalPositionSystem>().CanOperateOn((target, health), user))
             return false;
         var transplant = treatment is AdvancedTreatmentType.OrganExtraction or AdvancedTreatmentType.OrganImplantation;
         if (transplant)

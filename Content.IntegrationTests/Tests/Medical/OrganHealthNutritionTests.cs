@@ -209,6 +209,54 @@ public sealed class OrganHealthNutritionTests : GameTest
             Assert.That(Organ(stepped, "Kidneys").Comp.Integrity, Is.LessThan(before));
         });
     }
+    [Test]
+    public async Task GastroenteritisCanCauseVomitingAtOutbreakSeverity()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var stomach = FillStomach(patient);
+            var health = SEntMan.GetComponent<AdvancedHealthComponent>(patient);
+            var clinical = SEntMan.System<AdvancedDiseaseSystem>();
+            Assert.That(clinical.ApplyCondition(patient, "ClinicalGastroenteritis", 0.25f), Is.True);
+            var condition = SEntMan.GetComponent<AdvancedDiseaseComponent>(patient);
+            for (var i = 0; i < 50 && !condition.Symptoms.HasFlag(ClinicalSymptoms.Vomiting); i++)
+                clinical.Advance((patient, health), 1f);
+
+            Assert.That(condition.Symptoms.HasFlag(ClinicalSymptoms.Vomiting), Is.True);
+            Assert.That(condition.Symptoms.HasFlag(ClinicalSymptoms.Fever), Is.False);
+            Assert.That(stomach.Volume.Float(), Is.Zero);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task AbscessCausesLocalPainWithMuchLessFeverThanBacterialPneumonia()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var clinical = SEntMan.System<AdvancedDiseaseSystem>();
+            var abscess = AddCondition("ClinicalAbscess");
+            var pneumonia = AddCondition("ClinicalBacterialPneumonia");
+            Assert.That(abscess.Disease.Symptoms.HasFlag(ClinicalSymptoms.Pain), Is.True);
+            Assert.That(pneumonia.Disease.Symptoms.HasFlag(ClinicalSymptoms.Cough | ClinicalSymptoms.Breathlessness), Is.True);
+            Assert.That(abscess.Health.ClinicalFever, Is.LessThan(1f));
+            Assert.That(pneumonia.Health.ClinicalFever, Is.GreaterThan(1.5f));
+            SEntMan.DeleteEntity(map.MapUid);
+
+            (AdvancedHealthComponent Health, AdvancedDiseaseComponent Disease) AddCondition(string condition)
+            {
+                var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+                Assert.That(clinical.ApplyCondition(patient, condition, 0.75f), Is.True);
+                var health = SEntMan.GetComponent<AdvancedHealthComponent>(patient);
+                clinical.Advance((patient, health), 1f);
+                return (health, SEntMan.GetComponent<AdvancedDiseaseComponent>(patient));
+            }
+        });
+    }
+
     [TestCase(BodyPartSlot.Abdomen, true)]
     [TestCase(BodyPartSlot.Chest, false)]
     public async Task DigestiveTraumaCausesRealVomitingAndOnlyGastrointestinalBleedingProducesBlood(BodyPartSlot bleedingSlot, bool bloody)

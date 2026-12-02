@@ -300,13 +300,7 @@ public sealed partial class HumanoidProfileEditor
                 page = entry;
         }
 
-        if (_prototypeManager.Resolve(DefaultSpeciesGuidebook, out var guideRoot))
-        {
-            var dict = new Dictionary<ProtoId<GuideEntryPrototype>, GuideEntry>();
-            dict.Add(DefaultSpeciesGuidebook, guideRoot);
-            //TODO: Don't close the guidebook if its already open, just go to the correct page
-            guidebookController.OpenGuidebook(dict, includeChildren: true, selected: page);
-        }
+        guidebookController.OpenGuidebook(selected: page);
     }
 
     private void OnSkinColorOnValueChanged()

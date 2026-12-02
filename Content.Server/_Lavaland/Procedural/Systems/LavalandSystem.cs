@@ -21,24 +21,35 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+using System.Linq;
+using System.Numerics;
 using Content.Server._Lavaland.Procedural.Components;
+using Content.Server._Lavaland.Shuttles.Systems;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Decals;
 using Content.Server.GameTicking;
 using Content.Server.Parallax;
 using Content.Server.Shuttles.Systems;
+using Content.Shared._Lavaland.Procedural;
+using Content.Shared._Lavaland.Procedural.Prototypes;
+using Content.Shared._Lavaland.Shuttles;
 using Content.Shared.CCVar;
 using Content.Shared.GameTicking;
+using Content.Shared.Ghost;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Maps;
 using Robust.Shared.Configuration;
 using Robust.Shared.EntitySerialization.Systems;
+using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
+using Robust.Shared.Timing;
 
 // ReSharper disable EnforceForeachStatementBraces
 namespace Content.Server._Lavaland.Procedural.Systems;
@@ -63,10 +74,24 @@ public sealed partial class LavalandSystem : EntitySystem
     [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
     [Dependency] private readonly SharedPhysicsSystem _physics = default!;
     [Dependency] private readonly ShuttleSystem _shuttle = default!;
+    [Dependency] private readonly ShuttleConsoleSystem _shuttleConsole = default!;
+    [Dependency] private readonly DockingConsoleSystem _dockingConsole = default!;
+    [Dependency] private readonly IGameTiming _timing = default!;
 
     private EntityQuery<MapGridComponent> _gridQuery;
     private EntityQuery<TransformComponent> _xformQuery;
     private EntityQuery<FixturesComponent> _fixtureQuery;
+    private readonly HashSet<ProtoId<LavalandMapPrototype>> _roundPlanets = new();
+    private readonly Dictionary<ProtoId<LavalandMapPrototype>, EntityUid> _planetMaps = new();
+    private readonly Dictionary<ProtoId<LavalandMapPrototype>, Vector2i[]> _visitedSectors = new();
+    private bool _roundPlanetsConfigured;
+    private bool _visitedSectorsDirty;
+    private TimeSpan _nextVisitScan;
+
+    private static readonly TimeSpan VisitScanInterval = TimeSpan.FromSeconds(0.5);
+
+    private IEnumerable<ProtoId<LavalandMapPrototype>> AvailablePlanets =>
+        _roundPlanetsConfigured ? _roundPlanets : GameMapPrototype.DefaultMiningPlanets;
 
     public override void Initialize()
     {
@@ -85,23 +110,109 @@ public sealed partial class LavalandSystem : EntitySystem
 
     private void OnLoadingMaps(LoadingMapsEvent ev)
     {
-        EnsurePreloaderMap();
+        _roundPlanetsConfigured = true;
         foreach (var gameMap in ev.Maps)
         {
-            foreach (var planetEntry in gameMap.Planets)
-            {
-                SetupLavalandPlanet(planetEntry, out _);
-            }
+            _roundPlanets.UnionWith(gameMap.Planets);
         }
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
+        _roundPlanets.Clear();
+        _roundPlanetsConfigured = false;
+        _planetMaps.Clear();
+        _visitedSectors.Clear();
+        _visitedSectorsDirty = false;
+        _nextVisitScan = TimeSpan.Zero;
+
         var ent = GetPreloaderEntity();
         if (ent == null)
             return;
 
         Del(ent.Value.Owner);
+    }
+
+    public List<PlanetDestination> GetPlanetDestinations()
+    {
+        var planets = new List<PlanetDestination>();
+        if (!LavalandEnabled)
+            return planets;
+
+        foreach (var id in AvailablePlanets)
+        {
+            var planet = _proto.Index(_proto.Index(id).Planet);
+            planets.Add(new PlanetDestination(id.Id, Loc.GetString(planet.Name), planet.MapLight, PlanetSectors.Radius,
+                _visitedSectors.GetValueOrDefault(id)));
+        }
+
+        return planets;
+    }
+
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+
+        if (LavalandEnabled && _planetMaps.Count > 0 && _timing.CurTime >= _nextVisitScan)
+        {
+            _nextVisitScan = _timing.CurTime + VisitScanInterval;
+
+            // Read only attached players. Remote viewers and chunk preloads do not uncover sectors.
+            var players = EntityQueryEnumerator<ActorComponent, MobStateComponent, TransformComponent>();
+            while (players.MoveNext(out var uid, out var actor, out var mob, out var transform))
+            {
+                if (transform.MapUid is not { } map || !TryComp<LavalandMapComponent>(map, out var surface) ||
+                    surface.PrototypeId is not { } id || _planetMaps.GetValueOrDefault(id) != map ||
+                    actor.PlayerSession.Status != SessionStatus.InGame || actor.PlayerSession.AttachedEntity != uid ||
+                    mob.CurrentState is not (MobState.Alive or MobState.Critical) || HasComp<GhostComponent>(uid))
+                    continue;
+
+                RecordPlanetVisit(id, _transform.GetWorldPosition(transform));
+            }
+        }
+
+        if (!_visitedSectorsDirty)
+            return;
+
+        _visitedSectorsDirty = false;
+        _shuttleConsole.RefreshShuttleConsoles(onlyOpen: true);
+        _dockingConsole.RefreshOpenPlanetConsoles();
+    }
+
+    public void RecordPlanetVisit(EntityUid map, Vector2 position)
+    {
+        if (TryComp<LavalandMapComponent>(map, out var surface) && surface.PrototypeId is { } id)
+            RecordPlanetVisit(id, position);
+    }
+
+    private void RecordPlanetVisit(ProtoId<LavalandMapPrototype> id, Vector2 position)
+    {
+        var sector = PlanetSectors.GetSector(position);
+        var visited = _visitedSectors.GetValueOrDefault(id) ?? [];
+        if (!PlanetSectors.IsSelectable(sector) || visited.Contains(sector))
+            return;
+
+        // Existing UI states keep their previous snapshot for network serialization.
+        _visitedSectors[id] = [.. visited, sector];
+        _visitedSectorsDirty = true;
+    }
+
+    public bool TryGetOrCreateMiningPlanet(ProtoId<LavalandMapPrototype> id, out EntityUid map)
+    {
+        map = EntityUid.Invalid;
+        if (!LavalandEnabled || !AvailablePlanets.Contains(id))
+            return false;
+
+        if (_planetMaps.TryGetValue(id, out map) && Exists(map))
+            return true;
+
+        // The round only creates the surface. Expeditions build their own facilities.
+        if (!SetupLavalandPlanet(id, out var planet, withStructures: false) || planet is not { } created)
+            return false;
+
+        map = created.Owner;
+        _planetMaps[id] = map;
+        return true;
     }
 
     public void EnsurePreloaderMap()

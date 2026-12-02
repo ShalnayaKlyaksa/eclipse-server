@@ -1,6 +1,7 @@
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Serialization;
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared.Armor;
 using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
@@ -27,6 +28,7 @@ public sealed class MedibotSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly DamageableSystem _damageable = default!;
+    [Dependency] private readonly HardFullstackArmorSystem _needleArmor = default!;
 
     public override void Initialize()
     {
@@ -118,7 +120,7 @@ public sealed class MedibotSystem : EntitySystem
 
         if (!TryGetTreatment(medibot.Comp, mobState.CurrentState, out var treatment) || !manual) return false;
 
-        return true;
+        return !_needleArmor.TryBlockNeedle(medibot, target);
     }
 
     /// <summary>
@@ -133,6 +135,7 @@ public sealed class MedibotSystem : EntitySystem
         if (!TryComp<MobStateComponent>(target, out var mobState)) return false;
         if (!TryGetTreatment(medibot.Comp, mobState.CurrentState, out var treatment)) return false;
         if (!_solutionContainer.TryGetInjectableSolution(target, out var injectable, out _)) return false;
+        if (_needleArmor.TryBlockNeedle(medibot, target)) return false;
 
         _solutionContainer.TryAddReagent(injectable.Value, treatment.Reagent, treatment.Quantity, out _);
 

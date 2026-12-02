@@ -16,9 +16,14 @@ public sealed partial class ShuttleConsoleWindow : FancyWindow,
     [Dependency] private readonly IEntityManager _entManager = default!;
 
     private ShuttleConsoleMode _mode = ShuttleConsoleMode.Nav;
+    private bool _modeChosen;
+
+    public PlanetNavigationPanel PlanetNavigation => PlanetContainer;
+    public ShuttleConsoleMode Mode => _mode;
 
     public event Action<MapCoordinates, Angle>? RequestFTL;
     public event Action<NetEntity, Angle>? RequestBeaconFTL;
+    public event Action<string, Vector2i>? RequestPlanetFTL;
 
     public event Action<NetEntity, NetEntity>? DockRequest;
     public event Action<NetEntity>? UndockRequest;
@@ -27,23 +32,23 @@ public sealed partial class ShuttleConsoleWindow : FancyWindow,
     {
         RobustXamlLoader.Load(this);
         IoCManager.InjectDependencies(this);
+        ShuttleConsoleStyle.ApplyChrome(this);
+        ModePanel.PanelOverride = ShuttleConsoleStyle.Panel(ShuttleConsoleStyle.Surface, ShuttleConsoleStyle.Border);
+        ConsoleBody.PanelOverride = ShuttleConsoleStyle.Panel(ShuttleConsoleStyle.Background, ShuttleConsoleStyle.Border);
 
-        // Mode switching
-        NavModeButton.OnPressed += NavPressed;
-        MapModeButton.OnPressed += MapPressed;
-        DockModeButton.OnPressed += DockPressed;
-        BeaconModeButton.OnPressed += BeaconPressed;
-
-        // Modes are exclusive
         var group = new ButtonGroup();
-
+        PlanetModeButton.Group = group;
         NavModeButton.Group = group;
         MapModeButton.Group = group;
         DockModeButton.Group = group;
         BeaconModeButton.Group = group;
 
-        NavModeButton.Pressed = true;
-        SetupMode(_mode);
+        PlanetModeButton.OnPressed += _ => SwitchMode(ShuttleConsoleMode.Planet);
+        NavModeButton.OnPressed += _ => SwitchMode(ShuttleConsoleMode.Nav);
+        MapModeButton.OnPressed += _ => SwitchMode(ShuttleConsoleMode.Map);
+        DockModeButton.OnPressed += _ => SwitchMode(ShuttleConsoleMode.Dock);
+        BeaconModeButton.OnPressed += _ => SwitchMode(ShuttleConsoleMode.Beacon);
+        UpdateModes();
 
         MapContainer.RequestFTL += (coords, angle) =>
         {
@@ -69,82 +74,37 @@ public sealed partial class ShuttleConsoleWindow : FancyWindow,
         {
             RequestBeaconFTL?.Invoke(ent, angle);
         };
+        PlanetContainer.RequestPlanetFTL += (planet, sector) => RequestPlanetFTL?.Invoke(planet, sector);
     }
 
-    private void ClearModes(ShuttleConsoleMode mode)
+    private void UpdateModes()
     {
-        if (mode != ShuttleConsoleMode.Nav)
-        {
-            NavContainer.Visible = false;
-        }
-
-        if (mode != ShuttleConsoleMode.Map)
-        {
-            MapContainer.Visible = false;
-            MapContainer.SetMap(MapId.Nullspace, Vector2.Zero);
-        }
-
-        if (mode != ShuttleConsoleMode.Dock)
-        {
-            DockContainer.Visible = false;
-        }
-
-        if (mode != ShuttleConsoleMode.Beacon)
-        {
-            BeaconContainer.Visible = false;
-        }
-    }
-
-    private void NavPressed(BaseButton.ButtonEventArgs obj)
-    {
-        SwitchMode(ShuttleConsoleMode.Nav);
-    }
-
-    private void MapPressed(BaseButton.ButtonEventArgs obj)
-    {
-        SwitchMode(ShuttleConsoleMode.Map);
-    }
-
-    private void DockPressed(BaseButton.ButtonEventArgs obj)
-    {
-        SwitchMode(ShuttleConsoleMode.Dock);
-    }
-
-    private void BeaconPressed(BaseButton.ButtonEventArgs obj)
-    {
-        SwitchMode(ShuttleConsoleMode.Beacon);
-    }
-
-    private void SetupMode(ShuttleConsoleMode mode)
-    {
-        switch (mode)
-        {
-            case ShuttleConsoleMode.Nav:
-                NavContainer.Visible = true;
-                break;
-            case ShuttleConsoleMode.Map:
-                MapContainer.Visible = true;
-                MapContainer.Startup();
-                break;
-            case ShuttleConsoleMode.Dock:
-                DockContainer.Visible = true;
-                break;
-            case ShuttleConsoleMode.Beacon:
-                BeaconContainer.Visible = true;
-                break;
-            default:
-                throw new NotImplementedException();
-        }
+        PlanetModeButton.Pressed = PlanetContainer.Visible = _mode == ShuttleConsoleMode.Planet;
+        NavModeButton.Pressed = NavContainer.Visible = _mode == ShuttleConsoleMode.Nav;
+        MapModeButton.Pressed = MapContainer.Visible = _mode == ShuttleConsoleMode.Map;
+        DockModeButton.Pressed = DockContainer.Visible = _mode == ShuttleConsoleMode.Dock;
+        BeaconModeButton.Pressed = BeaconContainer.Visible = _mode == ShuttleConsoleMode.Beacon;
     }
 
     public void SwitchMode(ShuttleConsoleMode mode)
     {
+        _modeChosen = true;
+        SetMode(mode);
+    }
+
+    private void SetMode(ShuttleConsoleMode mode)
+    {
         if (_mode == mode)
             return;
 
+        var wasMap = _mode == ShuttleConsoleMode.Map;
         _mode = mode;
-        ClearModes(mode);
-        SetupMode(_mode);
+        UpdateModes();
+        if (wasMap)
+            MapContainer.SetMap(MapId.Nullspace, Vector2.Zero);
+
+        if (mode == ShuttleConsoleMode.Map)
+            MapContainer.Startup();
     }
 
     public enum ShuttleConsoleMode : byte
@@ -153,6 +113,7 @@ public sealed partial class ShuttleConsoleWindow : FancyWindow,
         Map,
         Dock,
         Beacon,
+        Planet,
     }
 
     public void UpdateState(EntityUid owner, ShuttleBoundUserInterfaceState cState)
@@ -167,5 +128,8 @@ public sealed partial class ShuttleConsoleWindow : FancyWindow,
         MapContainer.UpdateState(cState.MapState);
         DockContainer.UpdateState(coordinates?.EntityId, cState.DockState);
         BeaconContainer.UpdateState(cState.MapState);
+        PlanetContainer.UpdateState(cState.Planets, cState.CanLandOnPlanets, cState.MapState.FTLState, cState.MapState.FTLTime);
+        if (!_modeChosen && cState.Planets.Count > 0)
+            SetMode(ShuttleConsoleMode.Planet);
     }
 }

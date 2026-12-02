@@ -376,7 +376,10 @@ internal sealed partial class PowerMonitoringConsoleSystem : SharedPowerMonitori
                 TryComp<PowerMonitoringDeviceComponent>(component.Focus, out var device))
             {
                 // Record the tracked sources powering the device
-                if (nodeContainer.Nodes.TryGetValue(device.SourceNode, out var sourceNode))
+                var sourceNodeName = TryComp<AutomaticTransferPowerComponent>(component.Focus, out var transfer)
+                    ? transfer.ActiveNode ?? device.SourceNode
+                    : device.SourceNode;
+                if (nodeContainer.Nodes.TryGetValue(sourceNodeName, out var sourceNode))
                     GetSourcesForNode(component.Focus.Value, sourceNode, out sourcesForFocus);
 
                 // Search for the enabled load node (required for portable generators)

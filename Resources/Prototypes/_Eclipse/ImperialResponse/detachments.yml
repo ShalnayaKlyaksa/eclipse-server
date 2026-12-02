@@ -21,7 +21,7 @@
     damageCoefficient: 0.35
 
 - type: entity
-  parent: ClothingOuterHardsuitJuggernaut
+  parent: [ ClothingOuterHardsuitJuggernaut, BaseIntegratedMedipenSuit ]
   id: ClothingOuterImperialHelios
   name: Helios assault hardsuit
   components:
@@ -200,7 +200,7 @@
     pocket2: TelescopicShield
   inhand: [ WeaponRifleLecter ]
   storage:
-    back: [ MagazineRifle, MagazineRifle, GrenadeFlashBang, CombatMedipen, Handcuffs, Handcuffs ]
+    back: [ MagazineRifle, MagazineRifle, GrenadeFlashBang, Handcuffs, Handcuffs ]
 
 - type: startingGear
   id: ImperialHeliosGear
@@ -212,7 +212,7 @@
     pocket2: EnergyShieldImperialHelios
   inhand: [ WeaponPulseCarbine ]
   storage:
-    back: [ StimpackMini, CombatMedipen, CombatMedipen, GrenadeFlashBang, GrenadeFlashBang ]
+    back: [ StimpackMini, CombatMedipen, GrenadeFlashBang, GrenadeFlashBang ]
 
 - type: startingGear
   id: ImperialAvalonGear

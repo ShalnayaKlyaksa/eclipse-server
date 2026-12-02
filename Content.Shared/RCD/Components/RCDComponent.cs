@@ -3,6 +3,7 @@ using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Physics;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization;
 
 namespace Content.Shared.RCD.Components;
 
@@ -33,6 +34,12 @@ public sealed partial class RCDComponent : Component
     [DataField, AutoNetworkedField]
     public ProtoId<RCDPrototype> ProtoId { get; set; } = "Invalid";
 
+    [DataField]
+    public bool IsPipingDevice { get; private set; }
+
+    [DataField, AutoNetworkedField]
+    public RcdPipeLayerMode PipeLayerMode { get; set; } = RcdPipeLayerMode.Free;
+
     /// <summary>
     /// The direction constructed entities will face upon spawning
     /// </summary>
@@ -57,4 +64,13 @@ public sealed partial class RCDComponent : Component
     /// </remarks>
     [ViewVariables(VVAccess.ReadOnly)]
     public Transform ConstructionTransform { get; private set; }
+}
+
+[Serializable, NetSerializable]
+public enum RcdPipeLayerMode : byte
+{
+    Free,
+    Primary,
+    Secondary,
+    Tertiary,
 }

@@ -24,6 +24,7 @@ public sealed partial class AdvancedHealthComponent : Component
     [DataField, AutoNetworkedField] public float BrainFunction = 1f;
     [DataField, AutoNetworkedField] public bool IsBrainDestroyed;
     [DataField, AutoNetworkedField] public float SystemicWeakness;
+    public float EffectiveSystemicWeakness => Math.Max(SystemicWeakness, Math.Abs(ArterialPressureStrain) * 0.40f);
     [DataField, AutoNetworkedField] public float StomachVolume;
     [DataField, AutoNetworkedField] public float StomachCapacity;
 
@@ -65,6 +66,8 @@ public sealed partial class AdvancedHealthComponent : Component
         var rate = 0f;
         var externalMultiplier = part.HasTourniquet && part.Slot.IsLimb()
             ? 1f - TourniquetEffectiveness : 1f;
+        if (!postmortem)
+            externalMultiplier *= 1f - MedicationClotting;
         foreach (var wound in part.Wounds)
         {
             rate += Math.Max(0f, wound.ExternalBleedingRate * externalMultiplier);
@@ -89,11 +92,13 @@ public sealed partial class AdvancedHealthComponent : Component
     [DataField, AutoNetworkedField] public float ClinicalLungImpairment;
     [DataField, AutoNetworkedField] public float ClinicalPressureLoss;
     [DataField, AutoNetworkedField] public float ClinicalFever;
+    [DataField, AutoNetworkedField] public float MedicationClotting;
     [DataField, AutoNetworkedField] public float Analgesia;
     [DataField, AutoNetworkedField] public float Sedation;
     public bool IsUnderGeneralAnesthesia => IsUnconscious && Sedation >= 0.8f && Analgesia >= 0.65f;
     [DataField, AutoNetworkedField] public float RespiratoryDepression;
     [DataField, AutoNetworkedField] public float ClinicalPulseDrive;
+    [DataField, AutoNetworkedField] public float ClinicalVascularSupport;
     /// <summary>Game physiology concentration in mmol/L, tuned separately from real treatment.</summary>
     [DataField, AutoNetworkedField] public float BloodGlucose = 5f;
 
@@ -114,6 +119,8 @@ public sealed partial class AdvancedHealthComponent : Component
     [DataField, AutoNetworkedField] public float HeartRate = 75f;
     /// <summary>Mean arterial pressure in mmHg.</summary>
     [DataField, AutoNetworkedField] public float MeanArterialPressure = 92f;
+    /// <summary>Accumulated strain from low (-1 to 0) or high (0 to 1) arterial pressure.</summary>
+    [DataField, AutoNetworkedField] public float ArterialPressureStrain;
     /// <summary>Tissue perfusion 0..1 (fraction of adequate blood delivery), derived from MAP.</summary>
     [DataField, AutoNetworkedField] public float Perfusion = 1f;
     /// <summary>Vascular tone multiplier; compensatory vasoconstriction raises it, decompensation drops it.</summary>
@@ -239,6 +246,7 @@ public sealed partial class AdvancedHealthHitContextComponent : Component
 {
     public DamageSpecifier? BeforeArmor;
     public DamageSpecifier? AfterArmor;
+    public EntityUid? Projectile;
 }
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]

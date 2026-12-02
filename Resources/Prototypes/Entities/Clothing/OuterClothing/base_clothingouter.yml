@@ -113,6 +113,7 @@
   id: ClothingOuterHardsuitBase
   name: base hardsuit
   components:
+  - type: HardFullstackArmor
 # SlotBlocker blocked until UI change
 #  - type: SlotBlock
 #    slots: [innerclothing, feet]

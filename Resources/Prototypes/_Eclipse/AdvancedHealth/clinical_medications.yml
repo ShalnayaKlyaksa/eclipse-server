@@ -114,5 +114,22 @@
   class: Adrenaline
   effectiveQuantity: 2
   overdoseQuantity: 15
-  pulseDrive: 0.8
+  pulseDrive: 0.35
+  vascularSupport: 0.35
   toxicity: 0.15
+
+- type: clinicalMedication
+  id: ClinicalTranexamicAcid
+  reagent: TranexamicAcid
+  effectiveQuantity: 3
+  overdoseQuantity: 15
+  toxicity: 0.15
+  externalBleedingReduction: 0.6
+
+- type: clinicalMedication
+  id: ClinicalOmnizine
+  reagent: Omnizine
+  effectiveQuantity: 16
+  overdoseQuantity: 40
+  analgesia: 0.55
+  fieldRepairPerSecond: 6

@@ -1,5 +1,6 @@
 # RotatableComponent
 rotatable-component-try-rotate-stuck = It's stuck.
+rotatable-component-no-room = There isn't enough room to turn it.
 
 # RotateVerb
 rotate-verb-get-data-text = Rotate clockwise

@@ -83,7 +83,8 @@ public sealed partial class MapScreen : BoxContainer
 
         MapFTLButton.OnToggled += FtlPreviewToggled;
 
-        _ftlStyle = new StyleBoxFlat(Color.LimeGreen);
+        _ftlStyle = new StyleBoxFlat(ShuttleConsoleStyle.Accent);
+        FTLBar.BackgroundStyleBoxOverride = new StyleBoxFlat(ShuttleConsoleStyle.Surface);
         FTLBar.ForegroundStyleBoxOverride = _ftlStyle;
 
         // Just pass it on up.
@@ -113,25 +114,22 @@ public sealed partial class MapScreen : BoxContainer
         _ftlTime = state.FTLTime;
         MapRadar.InFtl = true;
         MapFTLState.Text = Loc.GetString($"shuttle-console-ftl-state-{_state.ToString()}");
+        MapFTLState.FontColorOverride = _ftlStyle.BackgroundColor = ShuttleConsoleStyle.DriveColor(_state);
 
         switch (_state)
         {
             case FTLState.Available:
                 SetFTLAllowed(true);
-                _ftlStyle.BackgroundColor = Color.FromHex("#80C71F");
                 MapRadar.InFtl = false;
                 break;
             case FTLState.Starting:
                 SetFTLAllowed(false);
-                _ftlStyle.BackgroundColor = Color.FromHex("#169C9C");
                 break;
             case FTLState.Travelling:
                 SetFTLAllowed(false);
-                _ftlStyle.BackgroundColor = Color.FromHex("#8932B8");
                 break;
             case FTLState.Arriving:
                 SetFTLAllowed(false);
-                _ftlStyle.BackgroundColor = Color.FromHex("#F9801D");
                 break;
             case FTLState.Cooldown:
                 SetFTLAllowed(false);
@@ -142,13 +140,11 @@ public sealed partial class MapScreen : BoxContainer
                     MapRadar.SetMap(shuttleXform.MapID, targetOffset, recentering: true);
                 }
 
-                _ftlStyle.BackgroundColor = Color.FromHex("#B02E26");
                 MapRadar.InFtl = false;
                 break;
             // Fallback in case no FTL state or the likes.
             default:
                 SetFTLAllowed(false);
-                _ftlStyle.BackgroundColor = Color.FromHex("#B02E26");
                 MapRadar.InFtl = false;
                 break;
         }
@@ -277,7 +273,7 @@ public sealed partial class MapScreen : BoxContainer
             var heading = new CollapsibleHeading(mapName);
 
             heading.MinHeight = 32f;
-            heading.AddStyleClass(ContainerButton.StyleClassButton);
+            heading.AddStyleClass(ShuttleConsoleStyle.Selection);
             heading.HorizontalAlignment = HAlignment.Stretch;
             heading.Label.HorizontalAlignment = HAlignment.Center;
             heading.Label.HorizontalExpand = true;
@@ -450,8 +446,11 @@ public sealed partial class MapScreen : BoxContainer
         var gridButton = new Button()
         {
             Text = mapObj.Name,
+            ToolTip = mapObj.Name,
+            ClipText = true,
             HorizontalExpand = true,
         };
+        gridButton.AddStyleClass(ShuttleConsoleStyle.Selection);
 
         var gridContainer = new BoxContainer()
         {

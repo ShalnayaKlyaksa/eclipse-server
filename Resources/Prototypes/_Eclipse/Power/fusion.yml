@@ -2,8 +2,12 @@
   id: IndustrialFusionReactor
   parent: PortableGeneratorBase
   name: ring fusion reactor
-  description: A fusion chamber with an integrated converter. Connect MV auxiliary power, an HV output cable, and a pumped coolant loop from west to east.
+  description: A fusion chamber with an integrated converter. Connect MV auxiliary power, an HV output cable, and a pumped coolant loop. The coolant inlet faces west by default.
   components:
+  - type: Transform
+    noRot: false
+  - type: Rotatable
+    rotateWhilePulling: false
   - type: Sprite
     sprite: _Eclipse/Structures/Power/fusion_reactor.rsi
     noRot: false

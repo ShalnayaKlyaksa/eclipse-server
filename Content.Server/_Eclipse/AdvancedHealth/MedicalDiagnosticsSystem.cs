@@ -294,6 +294,38 @@ public sealed class MedicalDiagnosticsSystem : EntitySystem
         return true;
     }
 
+    public void RecordRapidMicrobiology(EntityUid patient, EntityUid user)
+    {
+        if (!TryComp<AdvancedHealthComponent>(patient, out var health))
+            return;
+
+        var report = new MedicalDiagnosticReport
+        {
+            Kind = MedicalDiagnosticKind.RapidMicrobiology,
+            Slot = BodyPartSlot.Chest,
+            CollectedAt = _timing.CurTime,
+            PatientName = Name(patient),
+            PatientIdentity = health.MedicalIdentity,
+        };
+        if (TryComp<AdvancedDiseaseComponent>(patient, out var diseases))
+        {
+            foreach (var id in diseases.Active.Keys)
+            {
+                if (_prototypes.TryIndex<AdvancedDiseasePrototype>(id, out var condition)
+                    && condition.Diagnostic == ClinicalTest.Microbiology && !condition.SampleOnly)
+                    report.DetectedConditions.Add(id);
+            }
+        }
+
+        report.Findings.Add(report.DetectedConditions.Count == 0
+            ? "diagnostic-rapidmicrobiology-clear"
+            : "diagnostic-rapidmicrobiology-detected");
+        report.Findings.Add("diagnostic-rapidmicrobiology-limits");
+        EntityManager.System<AdvancedDiseaseSystem>().Diagnose(patient, ClinicalTest.Microbiology, report.DetectedConditions);
+        Remember(patient, report);
+        Show(user, report);
+    }
+
     public void RecordExamination(EntityUid patient, BodyPartSlot slot, AdvancedTreatmentType treatment,
         EntityUid? user = null, EntityUid? printAt = null)
     {

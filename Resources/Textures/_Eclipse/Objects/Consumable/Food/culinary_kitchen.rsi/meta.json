@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original sprites created for Eclipse.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "pot"
+    },
+    {
+      "name": "pan"
+    },
+    {
+      "name": "pot-mounted"
+    },
+    {
+      "name": "pan-mounted"
+    },
+    {
+      "name": "peeler"
+    },
+    {
+      "name": "dumpling"
+    },
+    {
+      "name": "soup-topping"
+    },
+    {
+      "name": "potato-peeled"
+    },
+    {
+      "name": "potato-chopped"
+    },
+    {
+      "name": "carrot-peeled"
+    },
+    {
+      "name": "carrot-chopped"
+    },
+    {
+      "name": "onion-peeled"
+    },
+    {
+      "name": "redonion-peeled"
+    },
+    {
+      "name": "garlic-peeled"
+    },
+    {
+      "name": "garlic-chopped"
+    },
+    {
+      "name": "parsnip-peeled"
+    },
+    {
+      "name": "parsnip-chopped"
+    },
+    {
+      "name": "sweetpotato-peeled"
+    },
+    {
+      "name": "sweetpotato-chopped"
+    },
+    {
+      "name": "whitebeet-peeled"
+    },
+    {
+      "name": "whitebeet-chopped"
+    },
+    {
+      "name": "redbeet-peeled"
+    },
+    {
+      "name": "redbeet-chopped"
+    },
+    {
+      "name": "cucumber-peeled"
+    },
+    {
+      "name": "cucumber-chopped"
+    },
+    {
+      "name": "pumpkin-peeled"
+    },
+    {
+      "name": "pumpkin-chopped"
+    },
+    {
+      "name": "bluepumpkin-peeled"
+    },
+    {
+      "name": "bluepumpkin-chopped"
+    },
+    {
+      "name": "eggplant-peeled"
+    },
+    {
+      "name": "eggplant-chopped"
+    },
+    {
+      "name": "cabbage-chopped"
+    },
+    {
+      "name": "tomato-chopped"
+    },
+    {
+      "name": "bluetomato-chopped"
+    },
+    {
+      "name": "bloodtomato-chopped"
+    },
+    {
+      "name": "chili-chopped"
+    },
+    {
+      "name": "chilly-chopped"
+    },
+    {
+      "name": "bellpepper-chopped"
+    },
+    {
+      "name": "greenbean-chopped"
+    },
+    {
+      "name": "corn-chopped"
+    },
+    {
+      "name": "soy-chopped"
+    },
+    {
+      "name": "pea-chopped"
+    },
+    {
+      "name": "tomato-peeled"
+    },
+    {
+      "name": "bluetomato-peeled"
+    },
+    {
+      "name": "bloodtomato-peeled"
+    },
+    {
+      "name": "chili-peeled"
+    },
+    {
+      "name": "chilly-peeled"
+    },
+    {
+      "name": "bellpepper-peeled"
+    },
+    {
+      "name": "cabbage-peeled"
+    },
+    {
+      "name": "corn-peeled"
+    },
+    {
+      "name": "soy-peeled"
+    },
+    {
+      "name": "pea-peeled"
+    },
+    {
+      "name": "laughinpea-peeled"
+    },
+    {
+      "name": "worldpea-peeled"
+    },
+    {
+      "name": "koibean-peeled"
+    },
+    {
+      "name": "laughinpea-chopped"
+    },
+    {
+      "name": "worldpea-chopped"
+    },
+    {
+      "name": "koibean-chopped"
+    },
+    {
+      "name": "greenbean-peeled"
+    },
+    {
+      "name": "mushroom-peeled"
+    },
+    {
+      "name": "mushroom-chopped"
+    },
+    {
+      "name": "aloe-peeled"
+    },
+    {
+      "name": "aloe-chopped"
+    },
+    {
+      "name": "oven-idle"
+    },
+    {
+      "name": "oven-loaded"
+    },
+    {
+      "name": "oven-heating"
+    },
+    {
+      "name": "baking-tray"
+    }
+  ]
+}

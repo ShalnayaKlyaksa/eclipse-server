@@ -103,7 +103,16 @@ public sealed class RespiratorSystem : EntitySystem
             respirator.NextUpdate += respirator.AdjustedUpdateInterval;
 
             if (_mobState.IsDead(uid))
+            {
+                // Manual ventilation still exchanges gas, without spontaneous breathing or gasping.
+                if (CanBreathe(uid))
+                {
+                    Exhale((uid, respirator));
+                    Inhale((uid, respirator));
+                    respirator.Status = RespiratorStatus.Exhaling;
+                }
                 continue;
+            }
 
             UpdateSaturation(uid, -(float)respirator.UpdateInterval.TotalSeconds, respirator);
 
@@ -216,8 +225,8 @@ public sealed class RespiratorSystem : EntitySystem
 
     private bool CanBreathe(EntityUid uid)
         => TryComp<AdvancedHealthComponent>(uid, out var health)
-            ? !_mobState.IsDead(uid) && health.NeedsOxygen
-                && (!health.IsHeartStopped && health.RespiratoryRate > 0f
+            ? health.NeedsOxygen
+                && (!_mobState.IsDead(uid) && !health.IsHeartStopped && health.RespiratoryRate > 0f
                     || health.IsManuallyVentilated && health.HasViableVentilationAirway && HasManualVentilationGas(uid))
             : !_mobState.IsIncapacitated(uid);
 

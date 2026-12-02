@@ -24,4 +24,10 @@ public sealed partial class BiomeMetaLayer : IBiomeLayer
 
     [DataField("template", required: true, customTypeSerializer: typeof(PrototypeIdSerializer<BiomeTemplatePrototype>))]
     public string Template = string.Empty;
+
+    /// <summary>
+    /// Applies this biome override only inside the orbital chart's lava lake sectors.
+    /// </summary>
+    [DataField]
+    public bool OnlyOrbitalLavaLakes;
 }

@@ -1,0 +1,20 @@
+mining-flight-tab-planets = Орбитальная карта
+mining-flight-tab-docks = Доки и возврат
+mining-flight-planet-heading = Планеты для добычи
+mining-flight-no-planets = Нет данных о посадке
+mining-flight-sector-heading = Сектор посадки
+mining-flight-sector-select = Выбрать сектор
+mining-flight-sector-coordinate = Сектор { $x } · { $y }
+mining-flight-sector-size = Участок 144 × 144 тайла
+mining-flight-globe-controls = Мышь — вращение, колесо — масштаб
+mining-flight-center = Сбросить вид
+
+mining-flight-drive = Солумбритовый привод
+mining-flight-jump = Выполнить Солумбритовый скачок
+mining-flight-select-sector = Выберите на карте сектор посадки.
+mining-flight-status-awaiting = Ожидание телеметрии
+mining-flight-status-available = Режим ожидания
+mining-flight-status-starting = Зарядка солумбритового ядра
+mining-flight-status-travelling = Скачок выполняется
+mining-flight-status-arriving = Выход из гиперпространства
+mining-flight-status-cooldown = Охлаждение ядра

@@ -8,6 +8,7 @@
     state: icon
   - type: CulinaryStation
     allowedMethods: [Fry]
+    acceptsCookware: [Pan]
   - type: Machine
     board: EclipseCulinaryGriddleCircuitboard
 
@@ -15,12 +16,14 @@
   parent: EclipseCulinaryStation
   id: EclipseCulinaryOven
   name: kitchen oven
+  description: Bakes food on a removable tray. Load the tray, place it inside, then start baking from the oven's controls.
   components:
   - type: Sprite
-    sprite: Structures/Machines/microwave.rsi
-    state: mw
+    sprite: _Eclipse/Objects/Consumable/Food/culinary_kitchen.rsi
+    state: oven-idle
   - type: CulinaryStation
     allowedMethods: [Bake]
+    acceptsCookware: [Tray]
   - type: Machine
     board: EclipseCulinaryOvenCircuitboard
 
@@ -33,6 +36,7 @@
     color: '#B9D8DF'
   - type: CulinaryStation
     allowedMethods: [Steam]
+    acceptsCookware: []
   - type: Machine
     board: EclipseCulinarySteamerCircuitboard
 
@@ -98,6 +102,48 @@
     guides: [EclipseExperimentalCooking]
 
 - type: entity
+  parent: EclipseCulinaryMixingBowl
+  id: EclipseCulinaryCookingPot
+  name: cooking pot
+  description: Fill it with water and ingredients, then put it on a kitchen range to cook.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Consumable/Food/culinary_kitchen.rsi
+    state: pot
+    color: '#FFFFFF'
+  - type: CulinaryStation
+    cookware: Pot
+    allowedMethods: [Boil, Simmer, Reduce]
+
+- type: entity
+  parent: EclipseCulinaryMixingBowl
+  id: EclipseCulinaryFryingPan
+  name: frying pan
+  description: Add oil and ingredients, then put it on a kitchen range or griddle.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Consumable/Food/culinary_kitchen.rsi
+    state: pan
+    color: '#FFFFFF'
+  - type: CulinaryStation
+    cookware: Pan
+    allowedMethods: [Fry]
+
+- type: entity
+  parent: EclipseCulinaryMixingBowl
+  id: EclipseCulinaryBakingTray
+  name: baking tray
+  description: Load ingredients onto it, then use it on a kitchen oven. You can take it out between bakes and add more ingredients.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Consumable/Food/culinary_kitchen.rsi
+    state: baking-tray
+    color: '#FFFFFF'
+  - type: CulinaryStation
+    cookware: Tray
+    allowedMethods: [Bake]
+
+- type: entity
   parent: FoodBowlBig
   id: EclipseCulinaryVessel
   name: batch pot
@@ -131,6 +177,20 @@
   - type: CulinaryPreparationTool
 
 - type: entity
+  parent: BaseItem
+  id: EclipseCulinaryPeeler
+  name: vegetable peeler
+  description: Use it on whole vegetables before chopping them.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/Consumable/Food/culinary_kitchen.rsi
+    state: peeler
+  - type: Item
+    size: Small
+  - type: CulinaryPreparationTool
+    method: Peel
+
+- type: entity
   parent: CratePlastic
   id: EclipseCrateCulinaryAppliances
   name: kitchen appliance boards crate
@@ -139,6 +199,7 @@
     contents:
     - id: EclipseCulinaryGriddleCircuitboard
     - id: EclipseCulinaryOvenCircuitboard
+    - id: EclipseCulinaryBakingTray
     - id: EclipseCulinarySteamerCircuitboard
     - id: SheetSteel
     - id: SheetGlass
@@ -155,14 +216,17 @@
     - id: EclipseCulinaryVessel
       amount: 2
     - id: EclipseCulinaryPestle
+    - id: EclipseCulinaryPeeler
+    - id: EclipseCulinaryCookingPot
+    - id: EclipseCulinaryFryingPan
     - id: KitchenKnife
     - id: Spoon
 
 - type: cargoProduct
   id: EclipseCulinaryAppliancesSupply
   icon:
-    sprite: Structures/Machines/microwave.rsi
-    state: mw
+    sprite: _Eclipse/Objects/Consumable/Food/culinary_kitchen.rsi
+    state: oven-idle
   product: EclipseCrateCulinaryAppliances
   cost: 2200
   category: cargoproduct-category-name-food

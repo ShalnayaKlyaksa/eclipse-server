@@ -218,8 +218,7 @@ namespace Content.Server.Atmos.EntitySystems
                         continue;
                     totalDamage += damage;
                 }
-                if (totalDamage >= barotrauma.MaxDamage)
-                    continue;
+                var canDamage = totalDamage < barotrauma.MaxDamage;
 
                 var pressure = 1f;
 
@@ -239,9 +238,10 @@ namespace Content.Server.Atmos.EntitySystems
                 if (pressure <= Atmospherics.HazardLowPressure)
                 {
                     // Deal damage and ignore resistances. Resistance to pressure damage should be done via pressure protection gear.
-                    _damageableSystem.TryChangeDamage(uid, barotrauma.Damage * Atmospherics.LowPressureDamage, true, false);
+                    if (canDamage)
+                        ApplyPressureDamage((uid, barotrauma), Atmospherics.LowPressureDamage);
 
-                    if (!barotrauma.TakingDamage)
+                    if (canDamage && !barotrauma.TakingDamage)
                     {
                         barotrauma.TakingDamage = true;
                         _adminLogger.Add(LogType.Barotrauma, $"{ToPrettyString(uid):entity} started taking low pressure damage");
@@ -254,9 +254,10 @@ namespace Content.Server.Atmos.EntitySystems
                     var damageScale = MathF.Min(((pressure / Atmospherics.HazardHighPressure) - 1) * Atmospherics.PressureDamageCoefficient, Atmospherics.MaxHighPressureDamage);
 
                     // Deal damage and ignore resistances. Resistance to pressure damage should be done via pressure protection gear.
-                    _damageableSystem.TryChangeDamage(uid, barotrauma.Damage * damageScale, true, false);
+                    if (canDamage && damageScale > 0f)
+                        ApplyPressureDamage((uid, barotrauma), damageScale);
 
-                    if (!barotrauma.TakingDamage)
+                    if (canDamage && damageScale > 0f && !barotrauma.TakingDamage)
                     {
                         barotrauma.TakingDamage = true;
                         _adminLogger.Add(LogType.Barotrauma, $"{ToPrettyString(uid):entity} started taking high pressure damage");
@@ -287,6 +288,19 @@ namespace Content.Server.Atmos.EntitySystems
                             break;
                     }
                 }
+            }
+        }
+
+        private void ApplyPressureDamage(Entity<BarotraumaComponent> ent, float scale)
+        {
+            ent.Comp.ApplyingPressureDamage = true;
+            try
+            {
+                _damageableSystem.TryChangeDamage(ent.Owner, ent.Comp.Damage * scale, true, false);
+            }
+            finally
+            {
+                ent.Comp.ApplyingPressureDamage = false;
             }
         }
     }

@@ -275,8 +275,26 @@ namespace Content.Server.Power.EntitySystems
             };
         }
 
-        public bool HasAvailableSupply(PowerState.Network network, float threshold = 0f)
+        public bool HasAvailableSupply(PowerState.Network network, float? requiredPower, PowerState.NodeId transferBattery)
         {
+            var demand = requiredPower ?? 0f;
+            if (requiredPower != null)
+            {
+                foreach (var loadId in network.Loads)
+                {
+                    var load = _powerState.Loads[loadId];
+                    if (load.Enabled && !load.Paused)
+                        demand += load.DesiredPower;
+                }
+
+                foreach (var batteryId in network.BatteryLoads)
+                {
+                    var load = _powerState.Batteries[batteryId];
+                    if (batteryId != transferBattery && load.Enabled && !load.Paused && load.CanCharge)
+                        demand += load.DesiredPower;
+                }
+            }
+
             var supply = 0f;
 
             foreach (var supplyId in network.Supplies)
@@ -286,18 +304,19 @@ namespace Content.Server.Power.EntitySystems
                     continue;
 
                 supply += networkSupply.MaxSupply;
-                if (supply > threshold)
+                if (supply > 0 && supply >= demand)
                     return true;
             }
 
             foreach (var batteryId in network.BatterySupplies)
             {
                 var battery = _powerState.Batteries[batteryId];
-                if (!battery.Enabled || battery.Paused || !battery.CanDischarge || battery.CurrentStorage <= 0f)
+                if (batteryId == transferBattery || !battery.Enabled || battery.Paused ||
+                    !battery.CanDischarge || battery.CurrentStorage <= 0f)
                     continue;
 
                 supply += Math.Min(battery.MaxSupply, battery.CurrentStorage);
-                if (supply > threshold)
+                if (supply > 0 && supply >= demand)
                     return true;
             }
 

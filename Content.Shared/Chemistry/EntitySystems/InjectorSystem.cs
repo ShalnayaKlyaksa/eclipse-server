@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Examine;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Armor;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Body.Components;
@@ -46,6 +47,7 @@ public sealed partial class InjectorSystem : EntitySystem
     [Dependency] private readonly SharedSolutionContainerSystem _solutionContainer = default!;
     [Dependency] private readonly StandingStateSystem _standingState = default!;
     [Dependency] private readonly UseDelaySystem _useDelay = default!;
+    [Dependency] private readonly HardFullstackArmorSystem _hardArmor = default!;
 
     public override void Initialize()
     {
@@ -85,8 +87,37 @@ public sealed partial class InjectorSystem : EntitySystem
         return true;
     }
 
+    internal bool TryGetMedipenDose(EntityUid cartridge, out FixedPoint2 dose)
+    {
+        dose = FixedPoint2.Zero;
+        if (!HasComp<MedipenCartridgeComponent>(cartridge) || !TryComp<InjectorComponent>(cartridge, out var injector)
+            || injector.NeedleBroken || injector.IgnoreMobs || !injector.AllowedModes.Contains(injector.ActiveModeProtoId)
+            || !_prototypeManager.Resolve(injector.ActiveModeProtoId, out var mode) || !mode.InjectOnUse
+            || mode.Behavior != InjectorBehavior.Inject
+            || !_solutionContainer.ResolveSolution(cartridge, injector.SolutionName, ref injector.Solution, out var solution))
+            return false;
+
+        dose = solution.Volume;
+        return dose > FixedPoint2.Zero;
+    }
+
+    /// <summary>Uses a single supported cartridge through a worn suit's internal injector.</summary>
+    internal bool TryInjectIntegratedMedipen(EntityUid cartridge, EntityUid user, EntityUid wearer)
+    {
+        if (!TryGetMedipenDose(cartridge, out var dose) || !HasComp<BloodstreamComponent>(wearer)
+            || !_solutionContainer.TryGetInjectableSolution(wearer, out var targetSolution, out var contents)
+            || contents.AvailableVolume < dose)
+            return false;
+
+        var injector = Comp<InjectorComponent>(cartridge);
+        TryInject((cartridge, injector), user, wearer, targetSolution.Value, false, dose, quiet: true, integratedMedipen: true);
+        TryGetMedipenDose(cartridge, out var remaining);
+        return remaining < dose;
+    }
+
     /// <summary>Transfers a server-timed part of a syringe, retaining injection hooks and real chemistry.</summary>
-    public bool TryInjectTreatmentAmount(EntityUid syringe, EntityUid user, EntityUid target, FixedPoint2 amount, out FixedPoint2 transferred)
+    public bool TryInjectTreatmentAmount(EntityUid syringe, EntityUid user, EntityUid target, FixedPoint2 amount,
+        out FixedPoint2 transferred, BodyPartSlot? part = null)
     {
         transferred = FixedPoint2.Zero;
         if (amount <= 0 || !TryGetInjectionVolume(syringe, out var before) || !HasComp<BloodstreamComponent>(target)
@@ -96,7 +127,7 @@ public sealed partial class InjectorSystem : EntitySystem
             || user != target && !EntityManager.System<SharedInteractionSystem>().InRangeUnobstructed(user, target)
             || !_solutionContainer.TryGetInjectableSolution(target, out var targetSolution, out _))
             return false;
-        TryInject((syringe, Comp<InjectorComponent>(syringe)), user, target, targetSolution.Value, false, amount, true);
+        TryInject((syringe, Comp<InjectorComponent>(syringe)), user, target, targetSolution.Value, false, amount, true, part);
         TryGetInjectionVolume(syringe, out var after);
         transferred = FixedPoint2.Max(0, before - after);
         return transferred > 0;
@@ -121,7 +152,8 @@ public sealed partial class InjectorSystem : EntitySystem
             || !EntityManager.System<SharedHandsSystem>().IsHolding(user, syringe)
             || !EntityManager.System<ActionBlockerSystem>().CanInteract(user, target)
             || !EntityManager.System<ActionBlockerSystem>().CanUseHeldEntity(user, syringe)
-            || user != target && !EntityManager.System<SharedInteractionSystem>().InRangeUnobstructed(user, target)) return false;
+            || user != target && !EntityManager.System<SharedInteractionSystem>().InRangeUnobstructed(user, target)
+            || _hardArmor.TryBlockNeedle(user, target, slot)) return false;
         return TryMobsDoAfter((syringe, Comp<InjectorComponent>(syringe)), user, target, slot);
     }
 
@@ -174,9 +206,10 @@ public sealed partial class InjectorSystem : EntitySystem
                 && _prototypeManager.Resolve(injector.Comp.ActiveModeProtoId, out var drawMode)
                 && !drawMode.InjectOnUse && drawMode.Behavior == InjectorBehavior.Draw)
             {
-                var slot = TryComp<AimTargetComponent>(args.User, out var aim) && aim.CurrentTarget != BodyPartTarget.Auto
-                    ? aim.CurrentTarget.ToSlot() : BodyPartSlot.Chest;
+                var slot = _hardArmor.GetAimedPart(args.User);
                 args.Handled = true;
+                if (_hardArmor.TryBlockNeedle(args.User, target, slot))
+                    return;
                 if (!TryStartTreatmentBloodDraw(injector, args.User, target, slot))
                     _popup.PopupClient(Loc.GetString("advanced-health-blood-draw-requirements"), target, args.User);
                 return;
@@ -194,8 +227,8 @@ public sealed partial class InjectorSystem : EntitySystem
         if (args.Cancelled || args.Handled || args.Args.Target == null)
             return;
 
-        if (args.DrawPart != null && !TryGetBloodDrawCapacity(injector, out _)) return;
-        args.Handled |= TryUseInjector(injector, args.Args.User, args.Args.Target.Value);
+        if (args.ClinicalDraw && !TryGetBloodDrawCapacity(injector, out _)) return;
+        args.Handled |= TryUseInjector(injector, args.Args.User, args.Args.Target.Value, args.Part);
     }
 
     private void OnAttack(Entity<InjectorComponent> injector, ref MeleeHitEvent args)
@@ -302,11 +335,15 @@ public sealed partial class InjectorSystem : EntitySystem
     private bool TryMobsDoAfter(Entity<InjectorComponent> injector, EntityUid user, EntityUid target, BodyPartSlot? drawPart = null)
     {
         if (injector.Comp.NeedleBroken) return false;
+        var part = drawPart ?? _hardArmor.GetAimedPart(user);
+        if (_hardArmor.TryBlockNeedle(user, target, part))
+            return true;
         if (_useDelay.IsDelayed(injector.Owner) // Check for Delay.
             || !GetMobsDoAfterTime(injector, user, target, out var doAfterTime, out var amount)) // Get the DoAfter time.
             return false;
 
-        if (!_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, doAfterTime, new InjectorDoAfterEvent { DrawPart = drawPart }, injector.Owner, target: target, used: injector.Owner)
+        if (!_doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, doAfterTime,
+            new InjectorDoAfterEvent { Part = part, ClinicalDraw = drawPart != null }, injector.Owner, target: target, used: injector.Owner)
         {
             BreakOnMove = true,
             BreakOnWeightlessMove = false,
@@ -487,7 +524,7 @@ public sealed partial class InjectorSystem : EntitySystem
     /// <param name="target">The entity targeted by the user.</param>
     /// <returns>True if the injection/drawing was successful, false if not.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The injector has a different <see cref="InjectorBehavior"/>.</exception>
-    private bool TryUseInjector(Entity<InjectorComponent> injector, EntityUid user, EntityUid target)
+    private bool TryUseInjector(Entity<InjectorComponent> injector, EntityUid user, EntityUid target, BodyPartSlot? part)
     {
         if (!_prototypeManager.Resolve(injector.Comp.ActiveModeProtoId, out var activeMode))
             return false;
@@ -502,7 +539,7 @@ public sealed partial class InjectorSystem : EntitySystem
             case InjectorBehavior.Inject:
             {
                 if (isOpenOrIgnored && _solutionContainer.TryGetInjectableSolution(target, out var injectableSolution, out _))
-                    return TryInject(injector, user, target, injectableSolution.Value, false);
+                    return TryInject(injector, user, target, injectableSolution.Value, false, part: part);
 
                 if (isOpenOrIgnored && _solutionContainer.TryGetRefillableSolution(target, out var refillableSolution, out _))
                     return TryInject(injector, user, target, refillableSolution.Value, true);
@@ -514,6 +551,8 @@ public sealed partial class InjectorSystem : EntitySystem
                 if (TryComp<BloodstreamComponent>(target, out var stream) &&
                     _solutionContainer.ResolveSolution(target, stream.BloodSolutionName, ref stream.BloodSolution))
                 {
+                    if (_hardArmor.TryBlockNeedle(user, target, part ?? BodyPartSlot.Chest))
+                        return true;
                     return TryDraw(injector, user, (target, stream), stream.BloodSolution.Value);
                 }
 
@@ -531,7 +570,7 @@ public sealed partial class InjectorSystem : EntitySystem
                 if (HasComp<BloodstreamComponent>(target)
                     && _solutionContainer.TryGetInjectableSolution(target, out var injectableSolution, out _))
                 {
-                    return TryInject(injector, user, target, injectableSolution.Value, false);
+                    return TryInject(injector, user, target, injectableSolution.Value, false, part: part);
                 }
 
                 // Draw from an object (food, beaker, etc.)
@@ -556,7 +595,9 @@ public sealed partial class InjectorSystem : EntitySystem
     /// <param name="targetSolution">The solution of the target.</param>
     /// <param name="asRefill">Whether or not the solution is refillable or injectable.</param>
     /// <returns>True if the injection was successful, false if not.</returns>
-    private bool TryInject(Entity<InjectorComponent> injector, EntityUid user, EntityUid target, Entity<SolutionComponent> targetSolution, bool asRefill, FixedPoint2? amountOverride = null, bool quiet = false)
+    private bool TryInject(Entity<InjectorComponent> injector, EntityUid user, EntityUid target,
+        Entity<SolutionComponent> targetSolution, bool asRefill, FixedPoint2? amountOverride = null, bool quiet = false,
+        BodyPartSlot? part = null, bool integratedMedipen = false)
     {
         if (injector.Comp.NeedleBroken) return false;
         if (!_solutionContainer.ResolveSolution(injector.Owner,
@@ -572,8 +613,11 @@ public sealed partial class InjectorSystem : EntitySystem
         if (!_prototypeManager.Resolve(injector.Comp.ActiveModeProtoId, out var activeMode))
             return false;
 
+        var originalTarget = target;
         var selfEv = new SelfBeforeInjectEvent(user, injector, target);
-        RaiseLocalEvent(user, selfEv);
+        // The cartridge is already mounted inside the suit. The operator is only pressing a button.
+        if (!integratedMedipen)
+            RaiseLocalEvent(user, selfEv);
 
         if (selfEv.Cancelled)
         {
@@ -584,6 +628,8 @@ public sealed partial class InjectorSystem : EntitySystem
         }
 
         target = selfEv.TargetGettingInjected;
+        if (!Exists(target))
+            return false;
 
         var ev = new TargetBeforeInjectEvent(user, injector, target);
         RaiseLocalEvent(target, ref ev);
@@ -597,11 +643,40 @@ public sealed partial class InjectorSystem : EntitySystem
             return true;
         }
 
+        target = ev.TargetGettingInjected;
+        if (integratedMedipen && target != originalTarget)
+            return false;
+        if (!integratedMedipen && HasComp<BloodstreamComponent>(target) && _hardArmor.TryBlockNeedle(user, target, part ?? BodyPartSlot.Chest))
+            return true;
+
+        if (target != originalTarget)
+        {
+            // A redirected injection must use the new recipient's solution and available volume.
+            if (!Exists(target) || !injector.Comp.IgnoreClosed && _openable.IsClosed(target))
+                return false;
+
+            if (_solutionContainer.TryGetInjectableSolution(target, out var redirected, out _))
+            {
+                targetSolution = redirected.Value;
+                asRefill = false;
+            }
+            else if (activeMode.Behavior == InjectorBehavior.Inject
+                && _solutionContainer.TryGetRefillableSolution(target, out redirected, out _))
+            {
+                targetSolution = redirected.Value;
+                asRefill = true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
         // Get transfer amount. It may be smaller than _transferAmount if not enough room
         var plannedTransferAmount = FixedPoint2.Min(amountOverride ?? injector.Comp.CurrentTransferAmount ?? injectorSolution.Volume, injectorSolution.Volume);
         var realTransferAmount = FixedPoint2.Min(plannedTransferAmount, targetSolution.Comp.Solution.AvailableVolume);
 
-        if (realTransferAmount <= 0)
+        if (realTransferAmount <= 0 || integratedMedipen && realTransferAmount < plannedTransferAmount)
         {
             LocId msg = target == user ? "injector-component-target-already-full-message-self" : "injector-component-target-already-full-message";
             _popup.PopupClient(
@@ -626,15 +701,13 @@ public sealed partial class InjectorSystem : EntitySystem
         else
             _solutionContainer.Refill(target, targetSolution, removedSolution);
 
-        LocId msgSuccess = target == user ? "injector-component-inject-success-message-self" : "injector-component-inject-success-message";
-
-        if (selfEv.OverrideMessage != null)
-            msgSuccess = selfEv.OverrideMessage;
-        else if (ev.OverrideMessage != null)
-            msgSuccess = ev.OverrideMessage;
-
         if (!quiet)
-            _popup.PopupClient(Loc.GetString(msgSuccess, ("amount", removedSolution.Volume), ("target", Identity.Entity(target, EntityManager))), target, user);
+        {
+            var message = selfEv.OverrideMessage ?? ev.OverrideMessage ?? Loc.GetString(
+                target == user ? "injector-component-inject-success-message-self" : "injector-component-inject-success-message",
+                ("amount", removedSolution.Volume), ("target", Identity.Entity(target, EntityManager)));
+            _popup.PopupClient(message, target, user);
+        }
 
         // it is IMPERATIVE that when an injector is instant, that it has a pop-up.
         if (!quiet && activeMode.InjectPopupTarget != null && target != user)

@@ -6,6 +6,12 @@
   - type: StorageFill
     contents:
     - id: EclipseCulinaryStationCircuitboard
+    - id: EclipseCulinaryOvenCircuitboard
+    - id: EclipseCulinaryBakingTray
+    - id: EclipseCulinaryCookingPot
+    - id: EclipseCulinaryFryingPan
+    - id: EclipseCulinaryPeeler
+    - id: KitchenKnife
     - id: FoodBowlBig
       amount: 10
     - id: Spoon

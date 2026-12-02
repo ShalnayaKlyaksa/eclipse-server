@@ -4,14 +4,42 @@
   "copyright": "Made by Xaoser for Eclipse",
   "size": {
     "x": 96,
-    "y": 32
+    "y": 96
   },
   "states": [
     {
-      "name": "desk"
+      "name": "desk",
+      "directions": 4
     },
     {
-      "name": "screens"
+      "name": "screens",
+      "directions": 4,
+      "delays": [
+        [
+          0.24,
+          0.24,
+          0.24,
+          0.36
+        ],
+        [
+          0.24,
+          0.24,
+          0.24,
+          0.36
+        ],
+        [
+          0.24,
+          0.24,
+          0.24,
+          0.36
+        ],
+        [
+          0.24,
+          0.24,
+          0.24,
+          0.36
+        ]
+      ]
     }
   ]
 }

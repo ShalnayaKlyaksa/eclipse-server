@@ -1,7 +1,6 @@
 <controls:BoxContainer Visible="False"
                HorizontalExpand="True"
                xmlns:controls="https://spacestation14.io"
-               xmlns:controls1="clr-namespace:Content.Client.UserInterface.Controls"
                xmlns:ui="clr-namespace:Content.Client.Shuttles.UI">
     <ui:ShuttleDockControl Name="DockingControl"
                        MouseFilter="Stop"
@@ -15,11 +14,12 @@
                            MinWidth="256"
                            MaxWidth="256"
                            Align="Center"
-                           Margin="5 0 5 5"
-                           Orientation="Vertical">
-        <controls1:StripeBack MinSize="48 48">
-            <controls:Label Name="DockingPortsLabel" Text="{controls:Loc 'shuttle-console-docks-label'}" HorizontalAlignment="Center"/>
-        </controls1:StripeBack>
+                           Margin="5"
+                           Orientation="Vertical" SeparationOverride="8">
+        <controls:PanelContainer StyleClasses="ShuttleConsoleSection" MinHeight="36">
+            <controls:Label Name="DockingPortsLabel" Text="{controls:Loc 'shuttle-console-docks-label'}"
+                            StyleClasses="ShuttleConsoleSubheading" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+        </controls:PanelContainer>
         <controls:ScrollContainer VerticalExpand="True" HScrollEnabled="False"
                                   ReturnMeasure="True">
             <controls:BoxContainer Name="DockPorts" Orientation="Vertical"/>

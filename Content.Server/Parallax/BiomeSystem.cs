@@ -23,6 +23,7 @@ using Robust.Shared;
 using Robust.Shared.Collections;
 using Robust.Shared.Configuration;
 using Robust.Shared.Console;
+using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
@@ -90,6 +91,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         _ghostQuery = GetEntityQuery<GhostComponent>();
         _xformQuery = GetEntityQuery<TransformComponent>();
         SubscribeLocalEvent<BiomeComponent, MapInitEvent>(OnBiomeMapInit);
+        SubscribeLocalEvent<BiomeComponent, ComponentShutdown>(OnSurfaceBiomeShutdown);
+        SubscribeLocalEvent<TileChangedEvent>(OnSurfaceTileChanged);
         SubscribeLocalEvent<FTLStartedEvent>(OnFTLStarted);
         SubscribeLocalEvent<ShuttleFlattenEvent>(OnShuttleFlatten);
         Subs.CVar(_configManager, CVars.NetMaxUpdateRange, SetLoadRange, true);
@@ -264,7 +267,10 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
 
         var preloadArea = new Vector2(32f, 32f);
         var targetArea = new Box2(targetMap.Position - preloadArea, targetMap.Position + preloadArea);
-        Preload(targetMapUid, biome, targetArea);
+        if (_surfaceStreams.ContainsKey(biome))
+            RequestSurfacePreload(targetMapUid, targetArea, TimeSpan.FromSeconds(30));
+        else
+            Preload(targetMapUid, biome, targetArea);
     }
 
     private void OnShuttleFlatten(ref ShuttleFlattenEvent ev)
@@ -334,7 +340,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
 
         while (biomes.MoveNext(out var biome))
         {
-            if (biome.LifeStage < ComponentLifeStage.Running)
+            if (biome.LifeStage < ComponentLifeStage.Running || _surfaceStreams.ContainsKey(biome))
                 continue;
 
             _activeChunks.Add(biome, _tilePool.Get());
@@ -348,6 +354,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 _handledEntities.Add(pSession.AttachedEntity.Value) &&
                  _biomeQuery.TryGetComponent(xform.MapUid, out var biome) &&
                 biome.Enabled &&
+                 (pSession.Status == SessionStatus.InGame || !_surfaceStreams.ContainsKey(biome)) &&
                 CanLoad(pSession.AttachedEntity.Value))
             {
                 var worldPos = _transform.GetWorldPosition(xform);
@@ -366,6 +373,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                     !_xformQuery.TryGetComponent(viewer, out xform) ||
                     !_biomeQuery.TryGetComponent(xform.MapUid, out biome) ||
                     !biome.Enabled ||
+                    (pSession.Status != SessionStatus.InGame && _surfaceStreams.ContainsKey(biome)) ||
                     !CanLoad(viewer))
                 {
                     continue;
@@ -393,12 +401,20 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             if (!biome.Enabled)
                 continue;
 
+            if (_surfaceStreams.TryGetValue(biome, out var surface))
+            {
+                if (surface.Wanted.Count != 0 || surface.Loaded.Count != 0 || surface.PreloadUntil.Count != 0)
+                    _scheduledSurfaces.Add((gridUid, grid, biome, surface));
+                continue;
+            }
+
             // Load new chunks
             LoadChunks(biome, gridUid, grid, biome.Seed);
             // Unload old chunks
             UnloadChunks(biome, gridUid, grid, biome.Seed);
         }
 
+        UpdateScheduledSurfaces();
         _handledEntities.Clear();
 
         foreach (var tiles in _activeChunks.Values)
@@ -412,6 +428,12 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
 
     private void AddChunksInRange(BiomeComponent biome, Vector2 worldPos)
     {
+        if (_surfaceStreams.TryGetValue(biome, out var surface))
+        {
+            AddSurfaceViewer(surface, worldPos);
+            return;
+        }
+
         var enumerator = new ChunkIndicesEnumerator(_loadArea.Translated(worldPos), ChunkSize);
 
         while (enumerator.MoveNext(out var chunkOrigin))
@@ -422,6 +444,9 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
 
     private void AddMarkerChunksInRange(BiomeComponent biome, Vector2 worldPos, IBiomeMarkerLayer layer)
     {
+        if (_surfaceStreams.ContainsKey(biome))
+            return;
+
         // Offset the load area so it's centralised.
         var loadArea = new Box2(0, 0, layer.Size, layer.Size);
         var halfLayer = new Vector2(layer.Size / 2f);
@@ -472,25 +497,39 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         var loadedMarkers = component.LoadedMarkers;
         var idx = 0;
 
-        foreach (var (layer, chunks) in markers)
+        foreach (var marker in component.MarkerLayers)
         {
-            // I know dictionary ordering isn't guaranteed but I just need something to differentiate seeds.
             idx++;
+            var layer = marker.Id;
+            if (!markers.TryGetValue(layer, out var chunks))
+                continue;
+
             var localIdx = idx;
+            var completed = loadedMarkers.GetOrNew(layer);
+            var missing = chunks.Where(chunk => !completed.Contains(chunk)).ToArray();
+            if (missing.Length == 0)
+                continue;
 
-            Parallel.ForEach(chunks, new ParallelOptions() { MaxDegreeOfParallelism = _parallel.ParallelProcessCount }, chunk =>
+            var layerProto = ProtoManager.Index<BiomeMarkerLayerPrototype>(layer);
+            var forced = component.ForcedMarkerLayers.Contains(layer);
+            // Forced placement may delete entities. Keep those changes on the simulation thread.
+            if (forced || missing.Length == 1)
             {
-                if (loadedMarkers.TryGetValue(layer, out var mobChunks) && mobChunks.Contains(chunk))
-                    return;
+                foreach (var chunk in missing)
+                    BuildMarkerChunk(chunk);
+            }
+            else
+            {
+                Parallel.ForEach(missing, new ParallelOptions { MaxDegreeOfParallelism = _parallel.ParallelProcessCount }, BuildMarkerChunk);
+            }
 
-                var forced = component.ForcedMarkerLayers.Contains(layer);
-
+            void BuildMarkerChunk(Vector2i chunk)
+            {
                 // Make a temporary version and copy back in later.
                 var pending = new Dictionary<Vector2i, Dictionary<string, List<Vector2i>>>();
 
                 // Essentially get the seed + work out a buffer to adjacent chunks so we don't
                 // inadvertantly spawn too many near the edges.
-                var layerProto = ProtoManager.Index<BiomeMarkerLayerPrototype>(layer);
                 var markerSeed = seed + chunk.X * ChunkSize + chunk.Y + localIdx;
                 var rand = new Random(markerSeed);
                 var buffer = (int)(layerProto.Radius / 2f);
@@ -504,14 +543,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 // Forcing markers to spawn so delete any that were found to be in the way.
                 if (forced && existing.Count > 0)
                 {
-                    // Lock something so we can delete these safely.
-                    lock (component.PendingMarkers)
-                    {
-                        foreach (var ent in existing)
-                        {
-                            Del(ent);
-                        }
-                    }
+                    foreach (var ent in existing)
+                        Del(ent);
                 }
 
                 foreach (var node in spawnSet.Keys)
@@ -535,13 +568,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
 
                 lock (loadedMarkers)
                 {
-                    if (!loadedMarkers.TryGetValue(layer, out var lockMobChunks))
-                    {
-                        lockMobChunks = new HashSet<Vector2i>();
-                        loadedMarkers[layer] = lockMobChunks;
-                    }
-
-                    lockMobChunks.Add(chunk);
+                    completed.Add(chunk);
 
                     foreach (var (chunkOrigin, layers) in pending)
                     {
@@ -557,7 +584,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                         }
                     }
                 }
-            });
+            }
         }
 
         component.ForcedMarkerLayers.Clear();
@@ -578,7 +605,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         Random rand,
         out Dictionary<Vector2i, string?> spawnSet,
         out HashSet<EntityUid> existingEnts,
-        bool emptyTiles = true)
+        bool emptyTiles = true,
+        Dictionary<Vector2i, string?>? prototypeCache = null)
     {
         DebugTools.Assert(count > 0);
         var remainingTiles = _tilePool.Get();
@@ -607,7 +635,11 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                     continue;
 
                 // Check if mask matches // anything blocking.
-                TryGetEntity(node, biome, (gridUid, grid), out var proto);
+                if (prototypeCache == null || !prototypeCache.TryGetValue(node, out var proto))
+                {
+                    TryGetEntity(node, biome, (gridUid, grid), out proto);
+                    prototypeCache?.Add(node, proto);
+                }
 
                 // If there's an existing entity and it doesn't match the mask then skip.
                 if (layerProto.EntityMask.Count > 0 &&
@@ -678,14 +710,12 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                     spawnSet.Add(node, mask);
                     groupSize--;
 
-                    if (nodeEntities.TryGetValue(node, out var existing))
-                    {
-                        Del(existing);
-                    }
+                    if (nodeEntities.TryGetValue(node, out var existing) && existing is { } entity)
+                        existingEnts.Add(entity);
                 }
             }
 
-            if (groupSize > 0)
+            if (groupSize > 0 && prototypeCache == null)
             {
                 Log.Warning($"Found remaining group size for ore veins!");
             }
@@ -706,7 +736,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         EntityUid gridUid,
         MapGridComponent grid,
         Vector2i chunk,
-        int seed)
+        int seed,
+        bool includeAmbient = true)
     {
         // Load any pending marker tiles first.
         if (!component.PendingMarkers.TryGetValue(chunk, out var layers))
@@ -720,6 +751,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         foreach (var (layer, nodes) in layers)
         {
             var layerProto = ProtoManager.Index<BiomeMarkerLayerPrototype>(layer);
+            if (!includeAmbient && layerProto.EntityMask.Count == 0)
+                continue;
 
             foreach (var node in nodes)
             {
@@ -753,6 +786,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 EntityManager.InitializeAndStartEntity(uid);
                 modified.Add(node);
             }
+
+            layers.Remove(layer);
         }
 
         if (modified.Count == 0)
@@ -761,7 +796,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
             _tilePool.Return(modified);
         }
 
-        component.PendingMarkers.Remove(chunk);
+        if (layers.Count == 0)
+            component.PendingMarkers.Remove(chunk);
     }
 
     /// <summary>
@@ -902,7 +938,8 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
     /// <summary>
     /// Unloads a specific biome chunk.
     /// </summary>
-    private void UnloadChunk(BiomeComponent component, EntityUid gridUid, MapGridComponent grid, Vector2i chunk, int seed, List<(Vector2i, Tile)> tiles)
+    private void UnloadChunk(BiomeComponent component, EntityUid gridUid, MapGridComponent grid, Vector2i chunk, int seed, List<(Vector2i, Tile)> tiles,
+        HashSet<EntityUid>? removableEntities = null)
     {
         // Reverse order to loading
         component.ModifiedTiles.TryGetValue(chunk, out var modified);
@@ -943,7 +980,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 continue;
             }
 
-            if (!EntityManager.IsDefault(ent))
+            if (!(removableEntities?.Contains(ent) ?? EntityManager.IsDefault(ent)))
             {
                 modified.Add(tile);
                 continue;

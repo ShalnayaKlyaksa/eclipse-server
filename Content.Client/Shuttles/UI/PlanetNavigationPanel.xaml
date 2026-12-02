@@ -1,0 +1,45 @@
+<BoxContainer xmlns="https://spacestation14.io"
+              xmlns:globe="clr-namespace:Content.Client._Lavaland.Shuttles.UI"
+              Orientation="Horizontal" SeparationOverride="12"
+              HorizontalExpand="True" VerticalExpand="True">
+    <PanelContainer Name="ViewportPanel" HorizontalExpand="True" VerticalExpand="True">
+        <BoxContainer Orientation="Vertical" Margin="12" SeparationOverride="8">
+            <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                <Label Name="ChartTitle" Text="{Loc 'shuttle-console-planet-chart'}"
+                       StyleClasses="ShuttleConsoleHeading" VAlign="Center" HorizontalExpand="True" ClipText="True" />
+                <Button Name="ResetViewButton" Text="{Loc 'mining-flight-center'}" StyleClasses="ShuttleConsoleSelection" Disabled="True" />
+            </BoxContainer>
+            <globe:PlanetGlobeControl Name="Globe" MinSize="280 250" HorizontalExpand="True" VerticalExpand="True" />
+            <RichTextLabel Text="{Loc 'mining-flight-globe-controls'}" StyleClasses="ShuttleConsoleQuiet" />
+        </BoxContainer>
+    </PanelContainer>
+    <BoxContainer Orientation="Vertical" SetWidth="282" SeparationOverride="10">
+        <PanelContainer Name="TargetsPanel" VerticalExpand="True">
+            <BoxContainer Orientation="Vertical" Margin="14" SeparationOverride="10">
+                <Label Text="{Loc 'shuttle-console-mode-planets'}" StyleClasses="ShuttleConsoleSubheading" />
+                <BoxContainer Name="PlanetRoster" Orientation="Vertical" SeparationOverride="5" />
+                <RichTextLabel Name="NoPlanets" Text="{Loc 'mining-flight-no-planets'}" StyleClasses="ShuttleConsoleQuiet" />
+                <BoxContainer Name="SectorControls" Orientation="Vertical" SeparationOverride="6" Margin="0 6 0 0" Visible="False">
+                    <Label Text="{Loc 'mining-flight-sector-heading'}" StyleClasses="ShuttleConsoleSubheading" />
+                    <OptionButton Name="SectorSelector" HorizontalExpand="True" StyleClasses="ShuttleConsoleSelection" />
+                    <Label Name="SectorDetails" Text="{Loc 'mining-flight-sector-size'}" StyleClasses="ShuttleConsoleQuiet" Visible="False" />
+                    <RichTextLabel Name="SectorStatus" Visible="False" />
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="12" Margin="0 3 0 0">
+                        <Label Name="VisitedLegend" Text="{Loc 'shuttle-console-visited-legend'}" />
+                        <Label Name="LavaLegend" Text="{Loc 'shuttle-console-lava-legend'}" Visible="False" />
+                    </BoxContainer>
+                </BoxContainer>
+            </BoxContainer>
+        </PanelContainer>
+        <PanelContainer Name="DrivePanel">
+            <BoxContainer Orientation="Vertical" Margin="14" SeparationOverride="7">
+                <Label Text="{Loc 'mining-flight-drive'}" StyleClasses="ShuttleConsoleSubheading" />
+                <Label Name="DriveStatus" Text="{Loc 'mining-flight-status-awaiting'}" StyleClasses="ShuttleConsoleQuiet" />
+                <ProgressBar Name="DriveProgress" MinValue="0" MaxValue="1" SetHeight="6" />
+                <RichTextLabel Name="LaunchHint" StyleClasses="ShuttleConsoleQuiet" />
+                <Button Name="JumpButton" Text="{Loc 'shuttle-console-planet-jump'}" StyleClasses="ShuttleConsoleAction"
+                        MinHeight="40" HorizontalExpand="True" Disabled="True" />
+            </BoxContainer>
+        </PanelContainer>
+    </BoxContainer>
+</BoxContainer>

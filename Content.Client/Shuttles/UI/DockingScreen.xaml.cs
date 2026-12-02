@@ -97,10 +97,12 @@ public sealed partial class DockingScreen : BoxContainer
             var button = new Button()
             {
                 Text = dockText.ToString(),
+                ClipText = true,
                 ToggleMode = true,
                 Group = buttonGroup,
                 Margin = new Thickness(0f, 3f),
             };
+            button.AddStyleClass(ShuttleConsoleStyle.Selection);
 
             button.OnMouseEntered += args =>
             {

@@ -16,8 +16,11 @@ using Content.Shared._Eclipse.Industrial;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Paper;
+using Content.Shared.PowerCell.Components;
+using Content.Shared.Standing;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Timing;
@@ -100,6 +103,118 @@ public sealed class SurgicalDiagnosticsTests : GameTest
         await Client.WaitAssertion(() => Assert.That(Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
             .OfType<AdvancedHealthStatusWindow>().Count(), Is.Zero));
         await Server.WaitAssertion(() => SEntMan.DeleteEntity(map.MapUid));
+    }
+
+    [Test]
+    public async Task HandheldAnalyzerCompletesRepeatedScanInputWithoutBattery()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var doctor = SEntMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.1f, 0.5f));
+            var patient = SEntMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.9f, 0.5f));
+            var analyzer = SEntMan.SpawnEntity("HandheldHealthAnalyzer", map.GridCoords);
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, doctor);
+            Assert.That(SEntMan.HasComponent<PowerCellSlotComponent>(analyzer), Is.False);
+            Assert.That(SEntMan.HasComponent<PowerCellDrawComponent>(analyzer), Is.False);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, analyzer), Is.True);
+
+            SEntMan.EventBus.RaiseLocalEvent(analyzer, new AfterInteractEvent(doctor, analyzer, patient, map.GridCoords, true));
+            SEntMan.EventBus.RaiseLocalEvent(analyzer, new AfterInteractEvent(doctor, analyzer, patient, map.GridCoords, true));
+        });
+
+        await Pair.RunSeconds(2);
+        await Client.WaitAssertion(() => Assert.That(Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+            .OfType<AdvancedHealthStatusWindow>().Count(), Is.EqualTo(1)));
+        await Server.WaitAssertion(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task RapidSwabMinigameShowsItsResultAndKeepsLabOnlyMarkersHidden(bool hasCommonInfection)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default, kit = default;
+        NetEntity doctorNet = default, patientNet = default, kitNet = default;
+        const BodyPartSlot slot = BodyPartSlot.Chest;
+        var resultKey = hasCommonInfection ? "diagnostic-rapidmicrobiology-detected" : "diagnostic-rapidmicrobiology-clear";
+        await Server.WaitAssertion(() =>
+        {
+            var doctor = SEntMan.SpawnEntity("MobHuman", new EntityCoordinates(map.Grid, 0.1f, 0.5f));
+            patient = SEntMan.SpawnEntity("MobTherianCanine", new EntityCoordinates(map.Grid, 0.9f, 0.5f));
+            kit = SEntMan.SpawnEntity("AdvancedCultureTestKit", map.GridCoords);
+            doctorNet = SEntMan.GetNetEntity(doctor);
+            patientNet = SEntMan.GetNetEntity(patient);
+            kitNet = SEntMan.GetNetEntity(kit);
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, doctor);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, kit), Is.True);
+            var diseases = SEntMan.System<AdvancedDiseaseSystem>();
+            Assert.That(diseases.ApplyCondition(patient, "TherianRhinitis"), Is.True);
+            if (hasCommonInfection)
+                Assert.That(diseases.ApplyCondition(patient, "SpaceFlu"), Is.True);
+        });
+
+        await Pair.RunTicksSync(15);
+        await Client.WaitAssertion(() =>
+        {
+            foreach (var oldReport in Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+                .OfType<MedicalDiagnosticReportWindow>().ToArray())
+                oldReport.Close();
+            var doctor = CEntMan.GetEntity(doctorNet);
+            var target = CEntMan.GetEntity(patientNet);
+            var medical = CEntMan.System<AdvancedHealthClientSystem>();
+            Assert.That(medical.TryGetPartAction(doctor, target, slot, out var selectedTool, out _), Is.True);
+            Assert.That(selectedTool, Is.EqualTo(CEntMan.GetEntity(kitNet)));
+            medical.UseHeldItemOnPart(doctor, target, slot);
+        });
+
+        await Pair.RunTicksSync(12);
+        await Client.WaitAssertion(() =>
+        {
+            var window = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+                .OfType<AdvancedHealthTreatmentMinigameWindow>().Single();
+            var game = Descendants(window).OfType<TreatmentMinigameControl>().Single().State;
+            Assert.That(game.Treatment, Is.EqualTo(AdvancedTreatmentType.MicrobiologyTest));
+            game.Press(game.HoldTarget);
+            for (var i = 0; i < 240 && game.Running; i++)
+                game.Update(1f / 60f);
+            Assert.That(game.Success, Is.True);
+        });
+
+        await Pair.RunSeconds(12);
+        await Server.WaitAssertion(() =>
+        {
+            var history = SEntMan.GetComponent<MedicalDiagnosticHistoryComponent>(patient);
+            var report = history.Reports.Single(result => result.Kind == MedicalDiagnosticKind.RapidMicrobiology);
+            var expected = hasCommonInfection ? new[] { "SpaceFlu" } : System.Array.Empty<string>();
+            Assert.That(report.DetectedConditions, Is.EqualTo(expected));
+            Assert.That(report.Findings, Is.EquivalentTo(new[] { resultKey, "diagnostic-rapidmicrobiology-limits" }));
+            Assert.That(report.PatientIdentity, Is.EqualTo(SEntMan.GetComponent<AdvancedHealthComponent>(patient).MedicalIdentity));
+            var diseases = SEntMan.GetComponent<AdvancedDiseaseComponent>(patient);
+            Assert.That(diseases.Active, Does.ContainKey("TherianRhinitis"));
+            Assert.That(diseases.Known.Keys, Is.EquivalentTo(expected));
+            Assert.That(SEntMan.Deleted(kit), Is.True);
+        });
+        await Client.WaitAssertion(() =>
+        {
+            var window = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+                .OfType<MedicalDiagnosticReportWindow>().Single();
+            Assert.That(Descendants(window).OfType<RichTextLabel>().Select(label => label.GetMessage()),
+                Does.Contain(Loc.GetString(resultKey)));
+            window.Close();
+        });
+        await Server.WaitAssertion(() =>
+        {
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, null);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+
+        static System.Collections.Generic.IEnumerable<Control> Descendants(Control control)
+            => control.Children.SelectMany(child => new[] { child }.Concat(Descendants(child)));
     }
 
     [Test]
@@ -427,7 +542,6 @@ public sealed class SurgicalDiagnosticsTests : GameTest
             Assert.That(hands.TryPickupAnyHand(doctor, scalpel), Is.True);
             Assert.That(hands.TryDrop(doctor, scalpel), Is.True);
             Assert.That(SEntMan.GetComponent<SurgicalInstrumentComponent>(scalpel).Sterile, Is.False);
-            Assert.That(SEntMan.System<SurgicalEquipmentSystem>().CanOperate(doctor, scalpel, AdvancedTreatmentType.SurgicalAccess), Is.False);
             SEntMan.GetComponent<InstrumentSterilizationComponent>(wrap).Delay = 0.1f;
             Assert.That(hands.TryPickupAnyHand(doctor, wrap), Is.True);
             var interaction = new AfterInteractEvent(doctor, wrap, scalpel,
@@ -442,6 +556,40 @@ public sealed class SurgicalDiagnosticsTests : GameTest
         {
             Assert.That(SEntMan.Deleted(wrap), Is.EqualTo(!cancel));
             Assert.That(SEntMan.GetComponent<SurgicalInstrumentComponent>(scalpel).Sterile, Is.EqualTo(!cancel));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ScalpelSterilityChangesWoundRiskWithoutBlockingTheIncision(bool sterile)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid patient = default;
+        await Server.WaitAssertion(() =>
+        {
+            var doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var part = SComp<AdvancedHealthComponent>(patient).BodyParts[BodyPartSlot.Chest];
+            part.OrganTransplantPlanned = true;
+            part.IsSurgicalSitePrepared = true;
+            part.LocalAnesthesia = 100f;
+            Assert.That(SEntMan.System<StandingStateSystem>().Down(patient, force: true), Is.True);
+            var scalpel = SEntMan.SpawnEntity("Scalpel", map.MapCoords);
+            SComp<SurgicalInstrumentComponent>(scalpel).Sterile = sterile;
+            SComp<AdvancedTreatmentComponent>(scalpel).Delay = 0.1f;
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, scalpel), Is.True);
+            var use = new AfterInteractEvent(doctor, scalpel, patient, map.GridCoords, true);
+            SEntMan.EventBus.RaiseLocalEvent(scalpel, use);
+            Assert.That(use.Handled, Is.True);
+        });
+        await Pair.RunTicksSync(25);
+        await Server.WaitAssertion(() =>
+        {
+            var part = SComp<AdvancedHealthComponent>(patient).BodyParts[BodyPartSlot.Chest];
+            Assert.That(part.IsSurgicalOpen, Is.True);
+            Assert.That(part.Wounds.Single(wound => wound.IsSurgicalIncision).InfectionRisk,
+                Is.EqualTo(sterile ? 0f : 0.25f));
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

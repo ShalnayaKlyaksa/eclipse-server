@@ -37,12 +37,29 @@ public sealed class DockingConsoleState(
     FTLState ftlState,
     StartEndTime ftlTime,
     List<DockingDestination> destinations,
-    List<DockingDestination> beacons) : BoundUserInterfaceState
+    List<DockingDestination> beacons,
+    List<PlanetDestination> planets) : BoundUserInterfaceState
 {
     public FTLState FTLState = ftlState;
     public StartEndTime FTLTime = ftlTime;
     public List<DockingDestination> Destinations = destinations;
     public List<DockingDestination> Beacons = beacons;
+    public List<PlanetDestination> Planets = planets;
+}
+
+[Serializable, NetSerializable]
+public readonly record struct PlanetDestination(
+    string Id,
+    string Name,
+    Color Color,
+    int SectorRadius,
+    Vector2i[]? VisitedSectors = null);
+
+[Serializable, NetSerializable]
+public sealed class DockingConsolePlanetFTLMessage(string planetId, Vector2i sector) : BoundUserInterfaceMessage
+{
+    public string PlanetId = planetId;
+    public Vector2i Sector = sector;
 }
 
 [Serializable, NetSerializable]

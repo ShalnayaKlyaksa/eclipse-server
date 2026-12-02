@@ -1,0 +1,4 @@
+- type: shader
+  id: PlanetGlobeSurface
+  kind: source
+  path: "/Textures/Shaders/planet_globe.swsl"

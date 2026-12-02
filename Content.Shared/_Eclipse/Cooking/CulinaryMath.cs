@@ -7,13 +7,13 @@ public static class CulinaryMath
 {
     public const float PropertyScale = 0.1f;
 
-    public static bool IsHot(CulinaryMethod method) => method >= CulinaryMethod.Boil;
+    public static bool IsHot(CulinaryMethod method) => method is >= CulinaryMethod.Boil and <= CulinaryMethod.Steam;
     public static float Seconds(CulinaryMethod method) => method switch
     {
         CulinaryMethod.Chop => 6, CulinaryMethod.Grind => 8, CulinaryMethod.Soak => 25,
         CulinaryMethod.Marinate => 35, CulinaryMethod.Boil => 30, CulinaryMethod.Simmer => 60,
         CulinaryMethod.Reduce => 45, CulinaryMethod.Fry => 20, CulinaryMethod.Bake => 45,
-        CulinaryMethod.Steam => 35, _ => throw new ArgumentOutOfRangeException(nameof(method)),
+        CulinaryMethod.Steam => 35, CulinaryMethod.Peel => 3, _ => throw new ArgumentOutOfRangeException(nameof(method)),
     };
 
     public static CulinaryData Process(CulinaryData input, CulinaryMethod method, CulinaryData? environment = null)

@@ -52,7 +52,7 @@ namespace Content.Server.Power.Nodes
                     nodeDirs.Add((Direction.Invalid, node));
                 }
 
-                if (node is CableTerminalNode)
+                if (node is CableTerminalNode && node.NodeGroupID == NodeGroupID)
                 {
                     if (dir == Direction.Invalid)
                     {

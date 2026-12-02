@@ -37,6 +37,28 @@ public sealed class TreatmentMinigameTest
     }
 
     [Test]
+    public void RegionalAnesthesiaOnlyProgressesWhileHoldingInsideTheTarget()
+    {
+        var game = new TreatmentMinigameState(AdvancedTreatmentType.LocalAnesthesia, 1, true);
+        game.Press(game.HoldTarget + new Vector2(TreatmentMinigameState.HoldTargetRadius * 2, 0));
+        Tick(game, 30);
+        Assert.That(game.IsOverHoldTarget, Is.False);
+        Assert.That(game.Progress, Is.Zero);
+
+        game.Move(game.HoldTarget);
+        Tick(game, 108);
+        Assert.That(game.IsOverHoldTarget, Is.True);
+        Assert.That(game.Progress, Is.EqualTo(0.5f).Within(0.01f));
+        game.Release();
+        Tick(game, 30);
+        Assert.That(game.Progress, Is.LessThan(0.5f));
+
+        game.Press(game.HoldTarget);
+        Tick(game, 240);
+        Assert.That(game.Success, Is.True);
+    }
+
+    [Test]
     public void IncisionRequiresFollowingThePathAndRejectsTeleportingToTheEnd()
     {
         var game = new TreatmentMinigameState(AdvancedTreatmentType.SurgicalAccess, 0, true);
@@ -331,22 +353,18 @@ public sealed class TreatmentMinigameTest
         Assert.That(game.Cursor.Length(), Is.GreaterThan(steady * 5));
     }
 
-    [TestCase(AdvancedTreatmentType.Hemostatic, 1)]
-    [TestCase(AdvancedTreatmentType.Bandage, 0)]
-    [TestCase(AdvancedTreatmentType.PressureBandage, 0)]
-    public void ASlipReleasesTheGripAndOnlyBadCompressionReportsAnInjury(AdvancedTreatmentType mode, int expectedInjuries)
+    [Test]
+    public void BadCompressionSlipsAndReportsAnInjury()
     {
-        var game = new TreatmentMinigameState(mode, 0, true, 20);
+        var game = new TreatmentMinigameState(AdvancedTreatmentType.Hemostatic, 0, true, 20);
         var injuries = 0;
         game.OnInjury += _ => injuries++;
-        game.Press(game.IsWrap ? game.WrapSpoolPosition : game.CompressionPadPosition);
-        if (game.IsWrap)
-            game.Move(TreatmentMinigameState.Center + new Vector2(300, 0));
+        game.Press(game.CompressionPadPosition);
 
         Tick(game, 90);
 
-        Assert.That(injuries, Is.EqualTo(expectedInjuries));
-        Assert.That(game.InjuryFlash > 0, Is.EqualTo(expectedInjuries > 0));
+        Assert.That(injuries, Is.EqualTo(1));
+        Assert.That(game.InjuryFlash, Is.Positive);
         Assert.That(game.Engaged, Is.False);
         Assert.That(game.Running, Is.True);
         Assert.That(game.Success, Is.False);
@@ -411,7 +429,7 @@ public sealed class TreatmentMinigameTest
         Assert.That(hand.Success, Is.False);
     }
 
-    [TestCase(AdvancedTreatmentType.Suture, 4)]
+    [TestCase(AdvancedTreatmentType.Suture, 2)]
     [TestCase(AdvancedTreatmentType.OrganImplantation, 3)]
     [TestCase(AdvancedTreatmentType.SurgicalClosure, 3)]
     [TestCase(AdvancedTreatmentType.OrganRepair, 4)]
@@ -647,14 +665,71 @@ public sealed class TreatmentMinigameTest
             game.Move(WrapPoint(game, 0)); game.Update(1 / 60f);
         }
         Assert.That(game.UnwoundBandagePercent, Is.EqualTo(0.04f / TreatmentMinigameState.SegmentAngle).Within(0.001f));
+        var beforeJump = game.UnwoundBandagePercent;
         Assert.That(game.CompletedSegments, Is.Zero);
         game.Move(WrapPoint(game, MathF.PI)); game.Update(1 / 60f);
+        Assert.That(game.UnwoundBandagePercent, Is.EqualTo(beforeJump));
         for (var i = 0; i < 180; i++)
         {
             game.Move(TreatmentMinigameState.Center + new Vector2(MathF.Cos(i / 60f), MathF.Sin(i / 60f)) * 18);
             game.Update(1 / 60f);
         }
-        Assert.That(game.CompletedSegments, Is.Zero);
+        Assert.That(game.UnwoundBandagePercent, Is.EqualTo(beforeJump));
+        Assert.That(game.Engaged, Is.True);
+    }
+
+    [TestCase(AdvancedTreatmentType.Bandage, 1f / 30f)]
+    [TestCase(AdvancedTreatmentType.PressureBandage, 1f / 144f)]
+    public void WrapKeepsGripAfterLeavingGuideAndContinuesWithoutRegrabbing(AdvancedTreatmentType mode, float frameTime)
+    {
+        var game = new TreatmentMinigameState(mode, 0, true, 8);
+        game.Press(game.WrapSpoolPosition);
+        for (var i = 1; i <= 8; i++)
+            game.Move(WrapPoint(game, i * 0.12f));
+
+        var beforeDetour = game.UnwoundBandagePercent;
+        game.Move(TreatmentMinigameState.Center + new Vector2(300, 0));
+        Tick(game, 90);
+        Assert.That(game.Held && game.Engaged, Is.True);
+        Assert.That(game.UnwoundBandagePercent, Is.EqualTo(beforeDetour));
+
+        const float reentry = 3.2f;
+        game.Move(WrapPoint(game, reentry));
+        Assert.That(game.UnwoundBandagePercent, Is.EqualTo(beforeDetour));
+        for (var i = 1; i <= 28; i++)
+        {
+            game.Move(WrapPoint(game, reentry + i * 0.12f));
+            game.Update(frameTime);
+        }
+
+        Assert.That(game.Engaged, Is.True);
+        Assert.That(game.UnwoundBandagePercent,
+            Is.EqualTo(beforeDetour + 28 * 0.12f / TreatmentMinigameState.SegmentAngle).Within(0.001f));
+        Assert.That(game.Errors, Is.Zero);
+        game.Release();
+        Assert.That(game.Held || game.Engaged, Is.False);
+    }
+
+    [Test]
+    public void WrapAllowsAnEdgeGripToFollowTheRegularGuide()
+    {
+        var game = new TreatmentMinigameState(AdvancedTreatmentType.Bandage, 0.8f, true, 8);
+        game.Press(game.WrapSpoolPosition + new Vector2(57f, 0f));
+        Assert.That(game.Engaged, Is.True);
+        Tick(game, 90);
+        Assert.That(game.UnwoundBandagePercent, Is.Zero, "Hand shake alone cannot unwind the roll.");
+
+        for (var i = 0; i <= 180; i += 5)
+        {
+            game.Move(WrapPoint(game, i * MathF.PI / 180));
+            game.Update(1 / 60f);
+        }
+
+        Assert.That(game.Engaged, Is.True);
+        Assert.That(game.UnwoundBandagePercent, Is.EqualTo(4f).Within(0.001f));
+        game.CancelGrip();
+        Assert.That(game.Held || game.Engaged, Is.False);
+        Assert.That(game.UnwoundBandagePercent, Is.EqualTo(4f).Within(0.001f));
     }
 
     [Test]

@@ -31,7 +31,9 @@ namespace Content.Shared.Power
         HighVoltage,
         MediumVoltage,
         Apc,
-        ExCable
+        ExCable,
+        ProtoCore,
+        SmesCharging,
     }
 
     [Serializable, NetSerializable]
@@ -40,5 +42,7 @@ namespace Content.Shared.Power
         High = NodeGroupID.HVPower,
         Medium = NodeGroupID.MVPower,
         Apc = NodeGroupID.Apc,
+        ProtoCore = NodeGroupID.ProtoCorePower,
+        SmesCharging = NodeGroupID.SmesCharging,
     }
 }

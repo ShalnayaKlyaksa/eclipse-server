@@ -48,15 +48,10 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
 
     private void OnAimShutdown(Entity<AimTargetComponent> user, ref ComponentShutdown args) => _pending.Remove(user);
 
-    private bool CanOperate(EntityUid user, Entity<AdvancedHealthComponent> patient, EntityUid tool) => user != patient.Owner
-        && _position.CanOperateOn(patient)
+    private bool CanOperate(EntityUid user, Entity<AdvancedHealthComponent> patient, EntityUid tool) => _position.CanOperateOn(patient, user)
         && _hands.GetActiveItem(user) == tool && _treatments.CanTreat(user, tool)
-        && _actions.CanInteract(user, patient.Owner) && _interaction.InRangeUnobstructed(user, patient.Owner);
-
-    private static bool IsReady(BodyPartState part, AdvancedHealthComponent health) => part.IsSurgicalOpen && !part.IsDestroyed
-        && part.IsSurgicalSitePrepared && (part.LocalAnesthesia > 0f || health.IsUnderGeneralAnesthesia)
-        && !part.HasBandage && part.ForeignBodyCount == 0
-        && !part.Wounds.Any(wound => wound.IsDirty || wound.HasForeignBody || wound.InternalBleedingRate > 0.001f);
+        && _actions.CanInteract(user, patient.Owner)
+        && (user == patient.Owner || _interaction.InRangeUnobstructed(user, patient.Owner));
 
     internal bool TryUseTool(EntityUid user, Entity<AdvancedHealthComponent> patient, EntityUid tool, BodyPartSlot slot)
     {
@@ -83,14 +78,22 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
             return false; // Proceed through the usual wound cleaning action.
         }
 
-        if (!IsClamp(tool) || !IsReady(part, patient.Comp))
+        if (!IsClamp(tool) || AdvancedTreatmentRules.IsNeeded(part, AdvancedTreatmentType.InternalHemostasis,
+                patient.Comp.IsUnderGeneralAnesthesia))
             return false; // The same instrument still handles internal bleeding.
+
+        if (AdvancedTreatmentRules.GetOrganSurgeryBlocker(part, patient.Comp.IsUnderGeneralAnesthesia) is { } blocker)
+        {
+            _popup.PopupEntity(Loc.GetString(blocker), patient, user);
+            return true;
+        }
 
         foreach (var organ in _organs.Organs(patient))
             if (Comp<OrganComponent>(organ).Category?.Id == category)
                 return OpenMinigame(user, patient, tool, organ, slot, AdvancedTreatmentType.OrganExtraction);
 
-        return false;
+        _popup.PopupEntity(Loc.GetString("organ-transplant-blocked-missing"), patient, user);
+        return true;
     }
 
     private void OnOrganUsed(Entity<OrganComponent> organ, ref AfterInteractEvent args)
@@ -102,10 +105,16 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
             return;
 
         args.Handled = TryUseTool(args.User, (patient, health), organ, slot);
-        if (!args.Handled && args.User != patient && _hands.GetActiveItem(args.User) == organ.Owner)
+        if (!args.Handled && _hands.GetActiveItem(args.User) == organ.Owner)
         {
-            _popup.PopupEntity(Loc.GetString(_position.CanOperateOn((patient, health))
-                ? "organ-transplant-cannot-implant" : "advanced-health-surgery-patient-position"), patient, args.User);
+            var message = "organ-transplant-cannot-implant";
+            if (!_position.CanOperateOn((patient, health), args.User))
+                message = args.User == patient ? "advanced-health-surgery-needs-operator" : "advanced-health-surgery-patient-position";
+            else if (health.BodyParts.TryGetValue(slot, out var part)
+                && AdvancedTreatmentRules.GetOrganSurgeryBlocker(part, health.IsUnderGeneralAnesthesia) is { } blocker)
+                message = blocker;
+
+            _popup.PopupEntity(Loc.GetString(message), patient, args.User);
             args.Handled = true;
         }
     }
@@ -141,6 +150,12 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
             return;
 
         _pending.Remove(user);
+        if (patient.Comp.BodyParts.TryGetValue(operation.Slot, out var part)
+            && AdvancedTreatmentRules.GetOrganSurgeryBlocker(part, patient.Comp.IsUnderGeneralAnesthesia) is { } blocker)
+        {
+            _popup.PopupEntity(Loc.GetString(blocker), patient, user);
+            return;
+        }
         if (!TryBegin(user, patient, operation.Tool, operation.Organ))
             _popup.PopupEntity(Loc.GetString("organ-transplant-field-changed"), patient, user);
     }
@@ -180,7 +195,8 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
         if (!CanOperate(user, patient, tool) || !TryComp<OrganComponent>(organ, out var anatomy)
             || anatomy.Category is not { } category || !AdvancedOrganAnatomy.IsTransplantable(category.Id)
             || !TryComp<AdvancedOrganHealthComponent>(organ, out var state)
-            || !patient.Comp.BodyParts.TryGetValue(state.Region, out var region) || !IsReady(region, patient.Comp)
+            || !patient.Comp.BodyParts.TryGetValue(state.Region, out var region)
+            || AdvancedTreatmentRules.GetOrganSurgeryBlocker(region, patient.Comp.IsUnderGeneralAnesthesia) != null
             || !_containers.TryGetContainer(patient, BodyComponent.ContainerID, out var container))
             return false;
 
@@ -190,8 +206,7 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
                 || container.ContainedEntities.Any(uid => TryComp<OrganComponent>(uid, out var installed) && installed.Category == category))
                 return false;
         }
-        else if (!IsClamp(tool) || !container.ContainedEntities.Contains(organ)
-            || !_equipment.CanOperate(user, tool, AdvancedTreatmentType.InternalHemostasis))
+        else if (!IsClamp(tool) || !container.ContainedEntities.Contains(organ))
             return false;
 
         part = region;
@@ -226,7 +241,7 @@ public sealed class AdvancedOrganTransplantSystem : EntitySystem
                 incision.InternalBleedingRate += 1f;
                 part.IsBleeding = true;
             }
-            _equipment.Contaminate(tool);
+            _equipment.FinishProcedure(tool, patient, part, AdvancedTreatmentType.OrganExtraction);
             _hands.TryPickupAnyHand(args.User, organ);
         }
 

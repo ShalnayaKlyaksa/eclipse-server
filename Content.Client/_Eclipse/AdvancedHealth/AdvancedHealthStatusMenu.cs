@@ -887,7 +887,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
     private bool _resizeSubscribed;
     private Vector2i _pendingViewport;
     private bool _bleedCritical;
-    private bool _vitalsCritical;
+    private bool _pressureWarning;
     private float _blinkTimer;
     private bool _blinkOn = true;
     private float _heartbeatTimer;
@@ -1655,7 +1655,25 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             return;
         }
 
-        client.UseHeldItemOnPart(player, _target, slot);
+        if (TryGetPartTreatment(slot, out var treatmentSlot, out _))
+            client.UseHeldItemOnPart(player, _target, treatmentSlot);
+    }
+
+    private bool TryGetPartTreatment(BodyPartSlot slot, out BodyPartSlot treatmentSlot, out string label)
+    {
+        var client = _entities.System<AdvancedHealthClientSystem>();
+        treatmentSlot = slot;
+        if (client.TryGetPartAction(_equipmentOwner, _target, slot, out _, out label))
+            return true;
+
+        var groupedSlot = slot switch
+        {
+            BodyPartSlot.Head => BodyPartSlot.Neck,
+            BodyPartSlot.Abdomen => BodyPartSlot.Pelvis,
+            _ => slot,
+        };
+        treatmentSlot = groupedSlot;
+        return groupedSlot != slot && client.TryGetPartAction(_equipmentOwner, _target, groupedSlot, out _, out label);
     }
 
     /// <summary>
@@ -1673,12 +1691,11 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
     private void UpdateExtractButton()
     {
         if (_viewMode != MedicalBodyViewMode.General) { _extractButton.Visible = false; return; }
-        var client = _entities.System<AdvancedHealthClientSystem>();
         var overButton = _extractButton.Visible && new UIBox2(_extractButton.GlobalPosition,
             _extractButton.GlobalPosition + _extractButton.Size).Contains(UserInterfaceManager.MousePositionScaled.Position);
-        if (_bodyDoll.HoveredSlot is { } slot && client.TryGetPartAction(_equipmentOwner, _target, slot, out _, out var label))
+        if (_bodyDoll.HoveredSlot is { } slot && TryGetPartTreatment(slot, out var treatmentSlot, out var label))
         {
-            _extractSlot = slot;
+            _extractSlot = treatmentSlot;
             _partActionLinger = 0.3f;
             _extractButton.Text = label;
         }
@@ -1775,7 +1792,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         }
         if (_bleedCritical)
             _bleedLabel.FontColorOverride = _blinkOn ? HealthMenuStyle.Red : Color.FromHex("#5a1512");
-        if (_vitalsCritical)
+        if (_pressureWarning)
             _bpLabel.FontColorOverride = _blinkOn ? HealthMenuStyle.Red : HealthMenuStyle.Amber;
 
         // Heartbeat is audible only here in the status menu. The header heart uses the same timer,
@@ -1829,7 +1846,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
 
         var dead = IsTargetDead;
         _bodyDoll.SetState(AdvancedHealthHudData.GetBodyParts(health, dead));
-        _bodyDoll.SystemicWeakness = health.SystemicWeakness;
+        _bodyDoll.SystemicWeakness = health.EffectiveSystemicWeakness;
         RefreshBodyLayer(health);
         var functions = _entities.System<SharedMedicalConditionSystem>();
         foreach (var slot in health.BodyParts.Keys)
@@ -1916,6 +1933,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
 
     private void RefreshVitals(AdvancedHealthComponent health)
     {
+        var dead = IsTargetDead;
         var brain = health.BodyParts.TryGetValue(BodyPartSlot.Head, out var head) && head.MaxOrganIntegrity > 0f
             ? (int) MathF.Round(health.BrainFunction * 100f)
             : 0;
@@ -1923,7 +1941,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         _brainLabel.FontColorOverride = brain > 50 ? HealthMenuStyle.AmberBright : HealthMenuStyle.Red;
         _brainGauge.Fraction = brain / 100f;
         _brainGauge.FillColor = brain > 50 ? HealthMenuStyle.Amber : HealthMenuStyle.Red;
-        _consciousnessGauge.Fraction = IsTargetDead ? 0 : health.Consciousness / 100f;
+        _consciousnessGauge.Fraction = dead ? 0 : health.Consciousness / 100f;
         _consciousnessGauge.FillTint = health.Consciousness > 25 ? Color.White : HealthMenuStyle.Red;
         _painGauge.Fraction = health.Pain / 100f;
         _painGauge.FillTint = health.Pain > 50 ? HealthMenuStyle.Red : Color.White;
@@ -1941,7 +1959,6 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             ("group", groupText), ("carry", carry));
 
         // Blood loss: hidden when none, blinking red at critical rate (>= 0.3 L/m).
-        var dead = IsTargetDead;
         var bleedPerMinute = health.BodyParts.Values.Sum(part => health.GetBloodLossRate(part, dead)) * 0.06f;
         UpdateBleedingIcon(_bleedIcon, bleedPerMinute);
         _bleedRow.Visible = health.HasBlood && bleedPerMinute >= 0.005f;
@@ -1961,7 +1978,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         }
 
         _consciousnessValue.Text = Loc.GetString("advanced-health-vital-percent",
-            ("value", IsTargetDead ? 0 : MathF.Round(health.Consciousness)));
+            ("value", dead ? 0 : MathF.Round(health.Consciousness)));
         _consciousnessValue.FontColorOverride = health.Consciousness < 25f
             ? HealthMenuStyle.Red
             : HealthMenuStyle.Amber;
@@ -1975,12 +1992,18 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             : immune < 70 ? Color.FromHex("#e07b26")
             : HealthMenuStyle.Amber;
 
-        _respLabel.Text = !IsTargetDead && health.NeedsOxygen ? Loc.GetString("advanced-health-menu-liters-per-minute",
+        var showRespiratoryReadings = health.NeedsOxygen && (!dead || health.IsManuallyVentilated);
+        _respLabel.Text = showRespiratoryReadings ? Loc.GetString("advanced-health-menu-liters-per-minute",
             ("value", health.MinuteVentilation.ToString("0.0", CultureInfo.InvariantCulture))) : "—";
-        _lungsIcon.Oxygenation = health.NeedsOxygen ? health.Oxygenation / 100f : 0f;
-        _lungsIcon.RespiratoryRate = IsTargetDead ? 0 : health.RespiratoryRate;
-        _lungsIcon.ToolTip = Loc.GetString("advanced-health-chip-breathing",
-            ("oxygen", MathF.Round(health.Oxygenation)), ("rate", MathF.Round(health.RespiratoryRate)));
+        _lungsIcon.Oxygenation = showRespiratoryReadings ? health.Oxygenation / 100f : 0f;
+        _lungsIcon.RespiratoryRate = showRespiratoryReadings ? health.RespiratoryRate : 0f;
+        _lungsIcon.ToolTip = showRespiratoryReadings ? Loc.GetString("advanced-health-chip-breathing",
+            ("oxygen", MathF.Round(health.Oxygenation)), ("rate", MathF.Round(health.RespiratoryRate))) : null;
+        _o2Label.Text = showRespiratoryReadings ? $"{MathF.Round(health.Oxygenation)}%" : "—";
+        _o2Label.Visible = health.NeedsOxygen;
+        _o2Label.FontColorOverride = health.Oxygenation < health.CriticalOxygenation
+            ? HealthMenuStyle.Red
+            : HealthMenuStyle.Amber;
         var respiratoryColor = health.IsSuffocating || health.Oxygenation < health.CriticalOxygenation
             ? HealthMenuStyle.Red
             : health.Oxygenation < 90f
@@ -2071,21 +2094,12 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         _pulseLabel.Text = Loc.GetString("advanced-health-chip-pulse-value", ("value", pulse));
         _pulseLabel.FontColorOverride = pulse < 50 || pulse > 110 ? HealthMenuStyle.Red : HealthMenuStyle.AmberBright;
 
-        // Heart rate / pressure out of the normal window blink red; a stopped heart stays red.
-        var pulseOut = pulse < 50 || pulse > 110;
-        var pressureOut = sys < 90 || sys > 160 || dia < 55 || dia > 95;
-        _vitalsCritical = !stopped && (pulseOut || pressureOut || health.Perfusion < 0.6f);
+        _pressureWarning = !stopped && (Math.Abs(health.ArterialPressureStrain) > 0.05f || health.Perfusion < 0.6f);
         if (stopped)
             _bpLabel.FontColorOverride = HealthMenuStyle.Red;
-        else if (!_vitalsCritical)
+        else if (!_pressureWarning)
             _bpLabel.FontColorOverride = HealthMenuStyle.Amber;
         // (critical case is animated in FrameUpdate)
-
-        _o2Label.Text = IsTargetDead ? "—" : $"{MathF.Round(health.Oxygenation)}%";
-        _o2Label.Visible = health.NeedsOxygen;
-        _o2Label.FontColorOverride = health.Oxygenation < health.CriticalOxygenation
-            ? HealthMenuStyle.Red
-            : HealthMenuStyle.Amber;
 
         _ecg.Beating = !stopped;
         _ecg.Rate = health.HeartRate;
@@ -2130,7 +2144,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         var (severityText, severityColor) = PartSeverity(displayPart);
         _partSeverity.Text = Capitalize(severityText);
         _partSeverity.FontColorOverride = severityColor;
-        if (displayPart.GetConditionStage() == 0 && health.SystemicWeakness > 0.05f)
+        if (displayPart.GetConditionStage() == 0 && health.EffectiveSystemicWeakness > 0.05f)
         {
             _partSeverity.Text = Loc.GetString("advanced-health-systemic-weakened");
             _partSeverity.FontColorOverride = HealthMenuStyle.Amber;
@@ -2173,6 +2187,11 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
         }
         else
             AppendPartConditions(health, slot, part, false);
+
+        if (_entities.System<AdvancedHealthClientSystem>().TryGetHeldTreatment(_equipmentOwner, out var treatment, out _)
+            && treatment == AdvancedTreatmentType.Suture && AdvancedTreatmentRules.GetSutureBlocker(part) is { } sutureBlocker)
+            _conditionRows.Add(("suture-blocker", Loc.GetString("advanced-health-action-suture"),
+                Loc.GetString(sutureBlocker), HealthMenuStyle.Amber));
 
         // Only rebuild cards when their content changes; scrolling/focus survive physiological updates.
         AppendDiagnosticReports();
@@ -2232,7 +2251,8 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
     }
 
     private static bool HasPartDetails(BodyPartState part)
-        => part.IsDestroyed || part.Wounds.Count > 0 || part.Conditions.Count > 0 || part.TissueFraction < 0.99f;
+        => part.IsDestroyed || part.Wounds.Count > 0 || part.Conditions.Count > 0 || part.TissueFraction < 0.99f
+            || part.LocalAnesthesia > 0f || part.ClinicalProcedures.Count > 0;
 
     private void AppendPartConditions(AdvancedHealthComponent health, BodyPartSlot slot, BodyPartState part, bool section)
     {
@@ -2262,6 +2282,20 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
                 ("pain", MathF.Round(group.Sum(wound => wound.Pain))),
                 ("dirty", Loc.GetString(group.Any(wound => wound.IsDirty)
                     ? "advanced-health-chip-contaminated" : "advanced-health-chip-no-contamination")));
+            if (!IsTargetDead && !part.IsDestroyed && group.Key.Type is WoundType.Bruise or WoundType.Burn)
+            {
+                var bruise = group.Key.Type == WoundType.Bruise;
+                var treatment = bruise ? AdvancedTreatmentType.BruiseCare : AdvancedTreatmentType.BurnCare;
+                if (AdvancedTreatmentRules.IsNeeded(part, treatment)
+                    && group.Any(wound => AdvancedTreatmentRules.CanTreatTopically(wound, treatment)))
+                {
+                    description += "\n" + Loc.GetString(bruise ? "advanced-health-chip-bruise-care" : "advanced-health-chip-burn-care");
+                }
+                else if (group.Any(wound => wound.IsDirty))
+                {
+                    description += "\n" + Loc.GetString("advanced-health-chip-topical-clean-first");
+                }
+            }
             _conditionRows.Add(($"wound-{group.Key}", text, description, severityColor));
         }
         if (bleed > 0.005f)
@@ -2293,7 +2327,7 @@ public sealed partial class AdvancedHealthStatusWindow : BaseWindow
             Condition("tourniquet", "advanced-health-window-status-tourniquet", "advanced-health-chip-tourniquet-detail", HealthMenuStyle.Amber);
         if (part.IsSurgicalOpen)
             Condition("surgical-open", "advanced-health-surgical-open", "advanced-health-surgical-open-desc", HealthMenuStyle.Red);
-        if (part.IsSurgicalSitePrepared)
+        if (part.IsSurgicalSitePrepared && !part.Wounds.Any(wound => wound.IsDirty))
             Condition("surgical-prepared", "advanced-health-surgical-prepared", "advanced-health-surgical-prepared-desc", beneficial);
         if (part.LocalAnesthesia > 0f)
             Condition("local-anesthesia", "advanced-health-local-anesthesia", "advanced-health-local-anesthesia-desc", beneficial);

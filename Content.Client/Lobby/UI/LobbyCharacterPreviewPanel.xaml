@@ -40,6 +40,7 @@
                                   VerticalAlignment="Center">
                         <profile:ProfilePreviewSpriteView Name="ProfilePreviewSpriteView"
                                                           OverrideDirection="South"
+                                                          Framing="Front"
                                                           Scale="4 4"
                                                           MaxSize="180 128"
                                                           Stretch="Fill"

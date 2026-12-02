@@ -18,4 +18,6 @@ public enum NodeGroupID : byte
     Teg,
     ExCable,
     IndustrialHeat,
+    ProtoCorePower,
+    SmesCharging,
 }

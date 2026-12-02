@@ -61,6 +61,7 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         {
             subs.Event<ShuttleConsoleFTLBeaconMessage>(OnBeaconFTLMessage);
             subs.Event<ShuttleConsoleFTLPositionMessage>(OnPositionFTLMessage);
+            subs.Event<ShuttleConsoleFTLPlanetMessage>(OnPlanetFTLMessage);
             subs.Event<BoundUIClosedEvent>(OnConsoleUIClose);
         });
 
@@ -118,12 +119,20 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         {
             UpdateState(entity, ref dockState);
         }
+
+        var drones = EntityQueryEnumerator<DroneConsoleComponent>();
+        while (drones.MoveNext(out var uid, out var drone))
+        {
+            if (_ui.IsUiOpen(uid, ShuttleConsoleUiKey.Key) &&
+                _xformQuery.TryGetComponent(drone.Entity, out var controlled) && controlled.GridUid == gridUid)
+                UpdateState(uid, ref dockState);
+        }
     }
 
     /// <summary>
-    /// Refreshes all of the data for shuttle consoles.
+    /// Refreshes shuttle console data, optionally only for consoles in use.
     /// </summary>
-    public void RefreshShuttleConsoles()
+    public void RefreshShuttleConsoles(bool onlyOpen = false)
     {
         var exclusions = new List<ShuttleExclusionObject>();
         GetExclusions(ref exclusions);
@@ -132,7 +141,8 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
 
         while (query.MoveNext(out var uid, out _))
         {
-            UpdateState(uid, ref dockState);
+            if (!onlyOpen || _ui.IsUiOpen(uid, ShuttleConsoleUiKey.Key))
+                UpdateState(uid, ref dockState);
         }
     }
 
@@ -153,6 +163,8 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
         AfterActivatableUIOpenEvent args)
     {
         TryPilot(args.User, uid);
+        DockingInterfaceState? dockState = null;
+        UpdateState(uid, ref dockState);
     }
 
     private void OnConsoleAnchorChange(EntityUid uid, ShuttleConsoleComponent component,
@@ -280,7 +292,11 @@ public sealed partial class ShuttleConsoleSystem : SharedShuttleConsoleSystem
 
         if (_ui.HasUi(consoleUid, ShuttleConsoleUiKey.Key))
         {
-            _ui.SetUiState(consoleUid, ShuttleConsoleUiKey.Key, new ShuttleBoundUserInterfaceState(navState, mapState, dockState));
+            var planets = _lavaland.GetPlanetDestinations();
+            var canLandOnPlanets = TryGetPlanetLandingShuttle(consoleUid, entity, out var shuttle) &&
+                _shuttle.CanFTL(shuttle, out _);
+            _ui.SetUiState(consoleUid, ShuttleConsoleUiKey.Key,
+                new ShuttleBoundUserInterfaceState(navState, mapState, dockState, planets, canLandOnPlanets));
         }
     }
 

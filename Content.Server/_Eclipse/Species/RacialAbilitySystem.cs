@@ -2,10 +2,8 @@ using System.Linq;
 using System.Numerics;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared._Eclipse.Species;
-using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Systems;
-using Content.Shared.FixedPoint;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction;
 using Content.Shared.Mobs.Components;
@@ -35,6 +33,7 @@ public sealed partial class StickySpitProjectileComponent : Component;
 public sealed partial class RacialAbilitySystem : EntitySystem
 {
     private const float ReformHungerCost = 20f;
+    private const float ReformTissueRepair = 12f;
     private const float TailSweepRange = 1.6f;
     private const float TailSweepDamage = 28f;
     private const float TailSweepCone = 0.7071068f; // Cosine of the 45-degree half-angle.
@@ -42,7 +41,6 @@ public sealed partial class RacialAbilitySystem : EntitySystem
     private readonly Dictionary<EntityUid, TimeSpan> _pulseListeners = new();
     private TimeSpan _nextPulseSample;
     private static readonly EntProtoId ShadowVeil = "StatusEffectShadowVeil";
-    private static readonly DamageSpecifier ReformDose = new() { DamageDict = { ["Blunt"] = FixedPoint2.New(-12) } };
 
     [Dependency] private EntityLookupSystem _lookup = default!;
     [Dependency] private HungerSystem _hunger = default!;
@@ -290,7 +288,7 @@ public sealed partial class RacialAbilitySystem : EntitySystem
         }
 
         _hunger.ModifyHunger(user, -ReformHungerCost, hunger);
-        _medicine.ApplyDose((user, health), ReformDose, ignoreResistances: true);
+        _medicine.RepairSoftTissue((user, health), ReformTissueRepair);
         Notify(user, "racial-slime-reform-applied");
         return true;
     }

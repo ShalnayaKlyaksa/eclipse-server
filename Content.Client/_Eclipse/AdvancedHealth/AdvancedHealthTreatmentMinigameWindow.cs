@@ -27,9 +27,11 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
     private readonly bool _isBandage;
     private readonly TreatmentMinigameControl _game;
     private readonly Label? _bandageStatus;
+    private readonly Label? _irrigationStatus;
     private readonly RichTextLabel? _sutureHint;
     private string? _lastSutureHint;
     private int _lastBandageUse = -1;
+    private int _lastIrrigationUse = -1;
     private bool _bandageApplied;
     private int _injectionId;
     private bool _injectionStopped;
@@ -54,6 +56,7 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
         var bleeding = 0f;
         var dressing = DressingMaterial.Gauze;
         var perSegment = AdvancedBandageRollComponent.BleedPerPercent;
+        var showIrrigationReserve = false;
         if (_isBandage)
         {
             if (tool is { } uid && entities.TryGetComponent<AdvancedBandageRollComponent>(uid, out var roll))
@@ -67,6 +70,12 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
                 bleeding = part.Wounds.Sum(w => w.ExternalBleedingRate) * 0.06f;
             maxSegments = Math.Max(0, Math.Min((int) MathF.Floor(durability),
                 (int) MathF.Ceiling(bleeding / perSegment - 0.0001f)));
+        }
+        else if (treatment == AdvancedTreatmentType.WoundCleaning && tool is { } kit
+            && entities.TryGetComponent<AdvancedWoundIrrigationComponent>(kit, out var irrigation))
+        {
+            durability = irrigation.SolutionPercent;
+            showIrrigationReserve = true;
         }
 
         MouseFilter = MouseFilterMode.Stop;
@@ -97,6 +106,10 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
             titles.AddChild(Text(Loc.GetString("advanced-health-minigame-hint-wrap"), 12, Muted));
         if (treatment == AdvancedTreatmentType.SurgicalRetraction)
             titles.AddChild(Text(Loc.GetString("advanced-health-retraction-hint"), 12, Muted));
+        if (treatment == AdvancedTreatmentType.LocalAnesthesia)
+            titles.AddChild(Text(Loc.GetString("advanced-health-local-anesthesia-hint"), 12, Muted));
+        if (treatment == AdvancedTreatmentType.MicrobiologyTest)
+            titles.AddChild(Text(Loc.GetString("advanced-health-microbiology-hint"), 12, Muted));
         heading.AddChild(titles);
         var close = MakeButton("×", Close);
         close.MinSize = new Vector2(30);
@@ -145,6 +158,13 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
         }
         if (_game.State.Mode == AdvancedTreatmentType.WoundCleaning)
         {
+            if (showIrrigationReserve)
+            {
+                _irrigationStatus = Text(string.Empty, 13, Ink);
+                _irrigationStatus.Margin = new Thickness(14, 0, 14, 0);
+                root.AddChild(_irrigationStatus);
+                UpdateIrrigationStatus();
+            }
             var hint = new RichTextLabel { Margin = new Thickness(14, 4, 14, 8), HorizontalExpand = true };
             hint.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString("advanced-health-irrigation-hint")), Muted);
             root.AddChild(hint);
@@ -190,6 +210,7 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
     {
         base.FrameUpdate(args);
         UpdateBandageStatus();
+        UpdateIrrigationStatus();
         UpdateSutureHint();
         var entities = IoCManager.Resolve<IEntityManager>();
         var medic = IoCManager.Resolve<IPlayerManager>().LocalEntity;
@@ -249,6 +270,16 @@ public sealed class AdvancedHealthTreatmentMinigameWindow : BaseWindow
 
         _lastSutureHint = hint;
         _sutureHint.SetMessage(FormattedMessage.FromUnformatted(Loc.GetString(hint)), Muted);
+    }
+
+    private void UpdateIrrigationStatus()
+    {
+        if (_irrigationStatus == null || _lastIrrigationUse == _game.IrrigationSpentPercent)
+            return;
+
+        _lastIrrigationUse = _game.IrrigationSpentPercent;
+        _irrigationStatus.Text = Loc.GetString("advanced-health-irrigation-status",
+            ("remaining", _game.RemainingIrrigationPercent), ("used", _lastIrrigationUse));
     }
 
     public override void Close()

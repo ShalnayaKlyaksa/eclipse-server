@@ -11,7 +11,7 @@
               doAfter: 2
 
     - node: cable_terminal
-      entity: CableTerminal
+      entity: SmesCharger
       edges:
         - to: start
           completed:

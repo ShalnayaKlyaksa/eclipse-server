@@ -337,7 +337,7 @@
           mobstate: Critical
         - !type:ReagentCondition
           reagent: Epinephrine
-          max: 20
+          max: 15
         damage:
           types:
             Asphyxiation: -3
@@ -349,7 +349,7 @@
           mobstate: Critical
         - !type:ReagentCondition
           reagent: Epinephrine
-          max: 20
+          max: 15
         damage:
           Brute: -0.5
           Burn: -0.5
@@ -357,7 +357,7 @@
         conditions:
         - !type:ReagentCondition
           reagent: Epinephrine
-          min: 20
+          min: 15.01
         damage:
           types:
             Asphyxiation: 1

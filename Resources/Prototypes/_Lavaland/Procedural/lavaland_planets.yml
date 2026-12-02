@@ -97,6 +97,11 @@
     - 12.0
     - 28.0
   markers:
+  - IndustrialSurfaceVeinsIron
+  - IndustrialSurfaceVeinsQuartz
+  - IndustrialSurfaceVeinsSilver
+  - IndustrialSurfaceVeinsUranium
+  - IndustrialSurfaceVeinsDiamond
   - OreIron
   - OreCoal
   - OreQuartz
@@ -108,13 +113,26 @@
     whitelist:
       components:
       - MiningShuttle
+  - type: WeatherScheduler
+    stages:
+    - duration:
+        min: 480
+        max: 720
+    - weather: WeatherSnowfallLight
+      duration:
+        min: 45
+        max: 75
+    - weather: WeatherSnowfallHeavy
+      duration:
+        min: 60
+        max: 100
 
 - type: lavalandPlanet
   id: EclipseAshDunesPlanet
   name: lavaland-planet-name-eclipse-ashdunes
   mapLight: "#d7b071"
   restrictedRange: 256
-  biome: Grasslands
+  biome: Ashlands
   atmosphere:
     volume: 2500
     immutable: True
@@ -124,6 +142,10 @@
     - 30.0
     - 15.0
   markers:
+  - IndustrialSurfaceVeinsCopper
+  - IndustrialSurfaceVeinsCoal
+  - IndustrialSurfaceVeinsGold
+  - IndustrialSurfaceVeinsPlasma
   - OreIron
   - OreCoal
   - OreQuartz

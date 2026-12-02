@@ -46,7 +46,7 @@ namespace Content.Server.Power.Pow3r
             ValidateNetworkGroups(state, state.GroupedNets);
 #endif
 
-            // Each network height layer can be run in parallel without issues.
+            // A cyclic connection can share battery state within a height layer.
             foreach (var group in state.GroupedNets)
             {
                 // Note that many net-layers only have a handful of networks.
@@ -62,7 +62,7 @@ namespace Content.Server.Power.Pow3r
                 // suppliers + discharger) Then decide based on total layer size whether its worth parallelizing that
                 // layer?
                 _networkJob.Networks = group;
-                if (_disableParallel)
+                if (_disableParallel || state.SerialNetworkGroups.Contains(group[0].Height))
                     parallel.ProcessSerialNow(_networkJob, group.Count);
                 else
                     parallel.ProcessNow(_networkJob, group.Count);
@@ -321,6 +321,8 @@ namespace Content.Server.Power.Pow3r
         private List<List<Network>> GroupByNetworkDepth(PowerState state)
         {
             List<List<Network>> groupedNetworks = new();
+            state.SerialNetworkGroups.Clear();
+            var cycleEdges = new HashSet<NodeId>();
             foreach (var network in state.Networks.Values)
             {
                 network.Height = -1;
@@ -329,7 +331,16 @@ namespace Content.Server.Power.Pow3r
             foreach (var network in state.Networks.Values)
             {
                 if (network.Height == -1)
-                    RecursivelyEstimateNetworkDepth(state, network, groupedNetworks);
+                    RecursivelyEstimateNetworkDepth(state, network, groupedNetworks, cycleEdges);
+            }
+
+            foreach (var batteryId in cycleEdges)
+            {
+                var battery = state.Batteries[batteryId];
+                var input = state.Networks[battery.LinkedNetworkCharging];
+                var output = state.Networks[battery.LinkedNetworkDischarging];
+                if (input.Height == output.Height)
+                    state.SerialNetworkGroups.Add(input.Height);
             }
 
             return groupedNetworks;
@@ -356,6 +367,7 @@ namespace Content.Server.Power.Pow3r
             {
                 nets.Clear();
                 netIds.Clear();
+                var serial = state.SerialNetworkGroups.Contains(layer[0].Height);
 
                 foreach (var net in layer)
                 {
@@ -372,9 +384,9 @@ namespace Content.Server.Power.Pow3r
                             continue;
                         }
 
-                        Check(!nets.Contains(subNet), $"Net {net.Id}, battery {batteryId}");
-                        Check(!netIds.Contains(subNet.Id), $"Net {net.Id}, battery {batteryId}");
-                        Check(subNet.Height < net.Height, $"Net {net.Id}, battery {batteryId}");
+                        Check(serial || !nets.Contains(subNet), $"Net {net.Id}, battery {batteryId}");
+                        Check(serial || !netIds.Contains(subNet.Id), $"Net {net.Id}, battery {batteryId}");
+                        Check(serial || subNet.Height != net.Height, $"Net {net.Id}, battery {batteryId}");
                     }
 
                     foreach (var batteryId in net.BatterySupplies)
@@ -390,9 +402,9 @@ namespace Content.Server.Power.Pow3r
                             continue;
                         }
 
-                        Check(!nets.Contains(parentNet), $"Net {net.Id}, battery {batteryId}");
-                        Check(!netIds.Contains(parentNet.Id), $"Net {net.Id}, battery {batteryId}");
-                        Check(parentNet.Height > net.Height, $"Net {net.Id}, battery {batteryId}");
+                        Check(serial || !nets.Contains(parentNet), $"Net {net.Id}, battery {batteryId}");
+                        Check(serial || !netIds.Contains(parentNet.Id), $"Net {net.Id}, battery {batteryId}");
+                        Check(serial || parentNet.Height != net.Height, $"Net {net.Id}, battery {batteryId}");
                     }
 
                     Check(nets.Add(net), $"Net {net.Id}");
@@ -418,7 +430,8 @@ namespace Content.Server.Power.Pow3r
             }
         }
 
-        private static void RecursivelyEstimateNetworkDepth(PowerState state, Network network, List<List<Network>> groupedNetworks)
+        private static void RecursivelyEstimateNetworkDepth(PowerState state, Network network,
+            List<List<Network>> groupedNetworks, HashSet<NodeId> cycleEdges)
         {
             network.Height = -2;
             var height = -1;
@@ -432,10 +445,11 @@ namespace Content.Server.Power.Pow3r
 
                 var subNet = state.Networks[battery.LinkedNetworkDischarging];
                 if (subNet.Height == -1)
-                    RecursivelyEstimateNetworkDepth(state, subNet, groupedNetworks);
+                    RecursivelyEstimateNetworkDepth(state, subNet, groupedNetworks, cycleEdges);
                 else if (subNet.Height == -2)
                 {
                     // this network is currently computing its own height (we encountered a loop).
+                    cycleEdges.Add(batteryId);
                     continue;
                 }
 

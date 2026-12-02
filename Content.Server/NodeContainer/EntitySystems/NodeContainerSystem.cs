@@ -213,6 +213,12 @@ namespace Content.Server.NodeContainer.EntitySystems
                         args.PushMarkup(
                             Loc.GetString("node-container-component-on-examine-details-hvpower"));
                         break;
+                    case NodeGroupID.ProtoCorePower:
+                        args.PushMarkup(Loc.GetString("node-container-component-on-examine-details-proto-core"));
+                        break;
+                    case NodeGroupID.SmesCharging:
+                        args.PushMarkup(Loc.GetString("node-container-component-on-examine-details-smes-charging"));
+                        break;
                     case NodeGroupID.MVPower:
                         args.PushMarkup(
                             Loc.GetString("node-container-component-on-examine-details-mvpower"));

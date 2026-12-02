@@ -1,0 +1,348 @@
+# Atmospheric piping catalog adapted from Erida's RPD.
+
+- type: rcd
+  id: FactoryRCDPipeFourway
+  name: ent-GasPipeFourway
+  category: FactoryGasPipes
+  sprite: { entity: GasPipeFourway }
+  mode: ConstructObject
+  prototype: GasPipeFourway
+  cost: 1
+  delay: 1
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPipeStraight
+  name: ent-GasPipeStraight
+  category: FactoryGasPipes
+  sprite: { entity: GasPipeStraight }
+  mode: ConstructObject
+  prototype: GasPipeStraight
+  cost: 1
+  delay: 1
+  rotation: User
+  allowMultiDirection: true
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPipeHalf
+  name: ent-GasPipeHalf
+  category: FactoryGasPipes
+  sprite: { entity: GasPipeHalf }
+  mode: ConstructObject
+  prototype: GasPipeHalf
+  cost: 1
+  delay: 1
+  rotation: User
+  allowMultiDirection: true
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPipeBend
+  name: ent-GasPipeBend
+  category: FactoryGasPipes
+  sprite: { entity: GasPipeBend }
+  mode: ConstructObject
+  prototype: GasPipeBend
+  cost: 1
+  delay: 1
+  rotation: User
+  allowMultiDirection: true
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPipeTJunction
+  name: ent-GasPipeTJunction
+  category: FactoryGasPipes
+  sprite: { entity: GasPipeTJunction }
+  mode: ConstructObject
+  prototype: GasPipeTJunction
+  cost: 1
+  delay: 1
+  rotation: User
+  collisionMask: Impassable
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPipeManifold
+  name: ent-GasPipeManifold
+  category: FactoryGasPipes
+  sprite: { entity: GasPipeManifold }
+  mode: ConstructObject
+  prototype: GasPipeManifold
+  cost: 2
+  delay: 1
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPressurePump
+  name: ent-GasPressurePump
+  category: PumpsValves
+  sprite: { entity: GasPressurePump }
+  mode: ConstructObject
+  prototype: GasPressurePump
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDVolumetricPump
+  name: ent-GasVolumePump
+  category: PumpsValves
+  sprite: { entity: GasVolumePump }
+  mode: ConstructObject
+  prototype: GasVolumePump
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDManualValve
+  name: ent-GasValve
+  category: PumpsValves
+  sprite: { entity: GasValve }
+  mode: ConstructObject
+  prototype: GasValve
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDSignalValve
+  name: ent-SignalControlledValve
+  category: PumpsValves
+  sprite: { entity: SignalControlledValve }
+  mode: ConstructObject
+  prototype: SignalControlledValve
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPressureValve
+  name: ent-PressureControlledValve
+  category: PumpsValves
+  sprite: { entity: PressureControlledValve }
+  mode: ConstructObject
+  prototype: PressureControlledValve
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPressureRegulator
+  name: ent-GasPressureRegulator
+  category: PumpsValves
+  sprite: { entity: GasPressureRegulator }
+  mode: ConstructObject
+  prototype: GasPressureRegulator
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPassiveGate
+  name: ent-GasPassiveGate
+  category: PumpsValves
+  sprite: { entity: GasPassiveGate }
+  mode: ConstructObject
+  prototype: GasPassiveGate
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDOutletInjector
+  name: ent-GasOutletInjector
+  category: Vents
+  sprite: { entity: GasOutletInjector }
+  mode: ConstructObject
+  prototype: GasOutletInjector
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDVentScrubber
+  name: ent-GasVentScrubber
+  category: Vents
+  sprite: { entity: GasVentScrubber }
+  mode: ConstructObject
+  prototype: GasVentScrubber
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDVentGas
+  name: ent-GasVentPump
+  category: Vents
+  sprite: { entity: GasVentPump }
+  mode: ConstructObject
+  prototype: GasVentPump
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDDualPortVent
+  name: ent-GasDualPortVentPump
+  category: Vents
+  sprite: { entity: GasDualPortVentPump }
+  mode: ConstructObject
+  prototype: GasDualPortVentPump
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDVentPassive
+  name: ent-GasPassiveVent
+  category: Vents
+  sprite: { entity: GasPassiveVent }
+  mode: ConstructObject
+  prototype: GasPassiveVent
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDRadiator
+  name: ent-HeatExchanger
+  category: AtmosphericUtility
+  sprite: { entity: HeatExchanger }
+  mode: ConstructObject
+  prototype: HeatExchanger
+  cost: 3
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDMixerGas
+  name: ent-GasMixer
+  category: AtmosphericUtility
+  sprite: { entity: GasMixer }
+  mode: ConstructObject
+  prototype: GasMixer
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDFilterGas
+  name: ent-GasFilter
+  category: AtmosphericUtility
+  sprite: { entity: GasFilter }
+  mode: ConstructObject
+  prototype: GasFilter
+  cost: 3
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDCanisterPort
+  name: ent-GasPort
+  category: AtmosphericUtility
+  sprite: { entity: GasPort }
+  mode: ConstructObject
+  prototype: GasPort
+  cost: 3
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDPipeSensor
+  name: ent-GasPipeSensor
+  category: AtmosphericUtility
+  sprite: { entity: GasPipeSensor }
+  mode: ConstructObject
+  prototype: GasPipeSensor
+  cost: 4
+  delay: 1
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDAirSensor
+  name: ent-AirSensor
+  category: SensorsMonitors
+  sprite: { entity: AirSensor }
+  mode: ConstructObject
+  prototype: AirSensor
+  cost: 4
+  delay: 1
+  collisionMask: Impassable
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDAirAlarm
+  name: ent-AirAlarm
+  category: SensorsMonitors
+  sprite: { entity: AirAlarm }
+  mode: ConstructObject
+  prototype: AirAlarm
+  cost: 8
+  delay: 1
+  rotation: User
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDLpItemPipe
+  name: ent-LpItemPipe
+  category: FactoryItemPipes
+  sprite: { entity: LpItemPipe }
+  mode: ConstructObject
+  prototype: LpItemPipe
+  cost: 4
+  delay: 2
+  collisionMask: Impassable
+  rotation: Fixed
+  fx: EffectRCDConstruct1
+
+- type: rcd
+  id: FactoryRCDBasicLiquidPipe
+  name: ent-BasicLiquidPipe
+  category: FactoryLiquidPipes
+  sprite: { entity: BasicLiquidPipe }
+  mode: ConstructObject
+  prototype: BasicLiquidPipe
+  cost: 4
+  delay: 2
+  collisionMask: Impassable
+  rotation: Fixed
+  fx: EffectRCDConstruct1

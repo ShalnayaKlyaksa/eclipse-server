@@ -2,6 +2,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Destructible;
 using Content.Server.Effects;
 using Content.Server.Weapons.Ranged.Systems;
+using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Camera;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
@@ -58,7 +59,26 @@ public sealed class ProjectileSystem : SharedProjectileSystem
         }
         var deleted = Deleted(target);
 
-        if (_damageableSystem.TryChangeDamage((target, damageableComponent), ev.Damage, out var damage, component.IgnoreResistances, origin: component.Shooter) && Exists(component.Shooter))
+        // Keep the shooter for attribution and preserve the projectile for local wound classification.
+        var healthHit = HasComp<AdvancedHealthComponent>(target) ? EnsureComp<AdvancedHealthHitContextComponent>(target) : null;
+        var previousProjectile = healthHit?.Projectile;
+        if (healthHit != null)
+            healthHit.Projectile = uid;
+
+        bool hit;
+        DamageSpecifier damage;
+        try
+        {
+            hit = _damageableSystem.TryChangeDamage((target, damageableComponent), ev.Damage, out damage,
+                component.IgnoreResistances, origin: component.Shooter);
+        }
+        finally
+        {
+            if (healthHit != null)
+                healthHit.Projectile = previousProjectile;
+        }
+
+        if (hit && Exists(component.Shooter))
         {
             if (!deleted)
             {

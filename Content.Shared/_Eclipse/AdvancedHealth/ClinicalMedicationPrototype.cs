@@ -17,15 +17,19 @@ public sealed partial class ClinicalMedicationPrototype : IPrototype
     [DataField] public float Sedation;
     [DataField] public float RespiratoryDepression;
     [DataField] public float PulseDrive;
+    [DataField] public float VascularSupport;
     [DataField] public float Antipyretic;
     [DataField] public float GlucosePerSecond;
     [DataField] public float BleedingRisk;
+    [DataField] public float ExternalBleedingReduction;
+    [DataField] public float FieldRepairPerSecond;
 }
 
 public sealed class ClinicalMedicationEffects
 {
     public readonly Dictionary<MedicationClass, float> Activity = new();
     public float Analgesia, Sedation, RespiratoryDepression, PulseDrive, Antipyretic, Glucose, Toxicity, BleedingRisk;
+    public float ExternalBleedingReduction, FieldRepairPerSecond, VascularSupport;
 }
 
 public static class ClinicalMedicationMath
@@ -45,12 +49,17 @@ public static class ClinicalMedicationMath
                 continue;
             var activity = Math.Clamp(effectiveQuantity / drug.EffectiveQuantity, 0f, 1f);
             var overdose = Math.Clamp(quantity / Math.Max(drug.EffectiveQuantity, drug.OverdoseQuantity) - 1f, 0f, 4f);
-            result.Activity[drug.Class] = Math.Max(result.Activity.GetValueOrDefault(drug.Class), activity);
+            if (drug.Class != MedicationClass.None)
+                result.Activity[drug.Class] = Math.Max(result.Activity.GetValueOrDefault(drug.Class), activity);
             result.Toxicity += overdose * drug.Toxicity;
             result.PulseDrive += activity * drug.PulseDrive;
+            result.VascularSupport += activity * drug.VascularSupport;
             result.Antipyretic += activity * drug.Antipyretic;
             result.Glucose += activity * drug.GlucosePerSecond;
             result.BleedingRisk += activity * drug.BleedingRisk;
+            result.ExternalBleedingReduction = Math.Max(result.ExternalBleedingReduction,
+                Math.Clamp(activity * drug.ExternalBleedingReduction, 0f, 0.9f));
+            result.FieldRepairPerSecond += activity * drug.FieldRepairPerSecond;
             var depression = drug.RespiratoryDepression * (activity + overdose * 2f);
             var sedation = drug.Sedation * (activity + overdose);
             if (drug.Class == MedicationClass.Opioid)

@@ -416,7 +416,7 @@ uplink-combat-medkit-name = Боевая аптечка
 uplink-combat-medkit-desc = Аптечка, предназначенная для лечения боевых ранений.
 
 uplink-combat-medipen-name = Боевой медипен
-uplink-combat-medipen-desc = Одноразовый медипен, содержащий химические вещества, восстанавливающие большинство видов повреждений.
+uplink-combat-medipen-desc = Быстро восстанавливает мягкие ткани, снимает боль и временно замедляет наружное кровотечение. Одна доза.
 
 uplink-nocturine-chemistry-bottle-name = Бутылочка ноктюрина.
 uplink-nocturine-chemistry-bottle-desc = Химическое вещество, которое усыпляет вашу цель.

@@ -1,4 +1,5 @@
 using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared._Eclipse.AdvancedHealth;
 
@@ -17,8 +18,15 @@ public sealed partial class AdvancedBandageRollComponent : Component
 
     /// <summary>Litres/min of bleeding removed per 1% of durability spent.</summary>
     public const float BleedPerPercent = 0.004f;
+    public const float PressureBleedPerPercent = 0.01f;
 
     public float GetBleedPerPercent(AdvancedTreatmentType treatment)
-        => BleedPerPercent * (treatment == AdvancedTreatmentType.PressureBandage ? 1.6f
-            : Material == DressingMaterial.Cloth ? 0.75f : 1f);
+        => treatment == AdvancedTreatmentType.PressureBandage ? PressureBleedPerPercent
+            : BleedPerPercent * (Material == DressingMaterial.Cloth ? 0.75f : 1f);
+}
+
+[RegisterComponent]
+public sealed partial class ImprovisedDressingSourceComponent : Component
+{
+    [DataField(required: true)] public EntProtoId Dressing;
 }

@@ -2,6 +2,7 @@ using System.Linq;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared.Roles;
 using Content.Server.Storage.EntitySystems;
+using Content.Shared.Storage;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Collections;
 
@@ -11,6 +12,25 @@ namespace Content.IntegrationTests.Tests.Roles;
 public sealed class StartingGearPrototypeStorageTest : GameTest
 {
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
+
+    [Test]
+    public async Task FilledParamedicBeltFitsTopicalSuppliesAndEmergencyMedicines()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var belt = SEntMan.SpawnEntity("ClothingBeltMedicalEMTFilled", map.GridCoords);
+            var contents = SComp<StorageComponent>(belt).Container.ContainedEntities
+                .Select(uid => SComp<MetaDataComponent>(uid).EntityPrototype?.ID);
+            Assert.That(contents, Is.EquivalentTo(new[]
+            {
+                "EclipsePackedCellsONeg", "EclipseRingersPack", "Gauze", "Brutepack", "Ointment",
+                "ChemistryBottleInaprovaline", "ChemistryBottleInaprovaline", "ChemistryBottleHaloperidol",
+                "ChemistryBottleEthylredoxrazine", "ChemistryBottleIpecac", "ChemistryBottleCharcoal",
+            }));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
 
     /// <summary>
     /// Checks that a storage fill on a StartingGearPrototype will properly fill

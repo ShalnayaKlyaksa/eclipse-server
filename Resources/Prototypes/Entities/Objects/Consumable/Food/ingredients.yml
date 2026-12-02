@@ -353,7 +353,7 @@
   parent: FoodBakingBase
   id: FoodDoughSlice
   name: dough slice
-  description: A slice of dough. Can be cooked into a bun.
+  description: Bake it into a bun, or cut it with a knife into three dumplings for soup.
   components:
   - type: Item
     size: Tiny
@@ -362,6 +362,9 @@
       - dough
   - type: Sprite
     state: dough-slice
+  - type: SliceableFood
+    count: 3
+    slice: FoodDoughDumpling
   - type: Tag
     tags:
     - Slice
@@ -375,6 +378,27 @@
         reagents:
         - ReagentId: Nutriment
           Quantity: 5
+
+- type: entity
+  parent: FoodBakingBase
+  id: FoodDoughDumpling
+  name: raw dumpling
+  description: A small piece of dough ready to drop into soup.
+  components:
+  - type: Item
+    size: Tiny
+  - type: FlavorProfile
+    flavors: [dough]
+  - type: Sprite
+    sprite: _Eclipse/Objects/Consumable/Food/culinary_kitchen.rsi
+    state: dumpling
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 6
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 1.66
 
 - type: entity
   parent: FoodBakingBase

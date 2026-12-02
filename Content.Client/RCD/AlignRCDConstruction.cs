@@ -1,15 +1,17 @@
-using System.Numerics;
 using Content.Client.Gameplay;
 using Content.Client.Hands.Systems;
 using Content.Shared.Hands.Components;
 using Content.Shared.Interaction;
 using Content.Shared.RCD.Components;
 using Content.Shared.RCD.Systems;
+using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
 using Robust.Client.Placement;
 using Robust.Client.Player;
 using Robust.Client.State;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 
 namespace Content.Client.RCD;
 
@@ -23,11 +25,13 @@ public sealed class AlignRCDConstruction : PlacementMode
     private readonly SharedTransformSystem _transformSystem;
     [Dependency] private readonly IPlayerManager _playerManager = default!;
     [Dependency] private readonly IStateManager _stateManager = default!;
+    [Dependency] private readonly IPrototypeManager _prototypes = default!;
 
     private const float SearchBoxSize = 2f;
     private const float PlaceColorBaseAlpha = 0.5f;
 
     private EntityCoordinates _unalignedMouseCoords = default;
+    private bool _showPipeLayerGuides;
 
     /// <summary>
     /// This placement mode is not on the engine because it is content specific (i.e., for the RCD)
@@ -45,6 +49,7 @@ public sealed class AlignRCDConstruction : PlacementMode
 
     public override void AlignPlacementMode(ScreenCoordinates mouseScreen)
     {
+        _showPipeLayerGuides = false;
         _unalignedMouseCoords = ScreenToCursorGrid(mouseScreen);
         MouseCoords = _unalignedMouseCoords.AlignWithClosestGridTile(SearchBoxSize, _entityManager, _mapManager);
 
@@ -58,16 +63,48 @@ public sealed class AlignRCDConstruction : PlacementMode
         float tileSize = mapGrid.TileSize;
         GridDistancing = tileSize;
 
-        if (pManager.CurrentPermission!.IsTile)
+        MouseCoords = _mapSystem.GridTileToLocal(gridId.Value, mapGrid, CurrentTile.GridIndices);
+        if (!pManager.CurrentPermission!.IsTile)
+            MouseCoords = MouseCoords.Offset(pManager.PlacementOffset);
+
+        if (!_entityManager.TryGetComponent<RCDComponent>(pManager.CurrentPermission.MobUid, out var rcd) ||
+            !rcd.IsPipingDevice || !_prototypes.TryIndex(rcd.ProtoId, out var recipe) ||
+            pManager.CurrentPlacementOverlayEntity is not { } ghost)
+            return;
+
+        if (_rcdSystem.SupportsPipeLayers(recipe))
         {
-            MouseCoords = new EntityCoordinates(MouseCoords.EntityId, new Vector2(CurrentTile.X + tileSize / 2,
-                CurrentTile.Y + tileSize / 2));
+            _showPipeLayerGuides = rcd.PipeLayerMode == RcdPipeLayerMode.Free;
+            var layer = _rcdSystem.GetPipeLayer(rcd, gridId.Value, mapGrid, CurrentTile.GridIndices, _unalignedMouseCoords);
+            var preview = _rcdSystem.GetConstructionPrototype(recipe, layer);
+            if (preview != null && _entityManager.GetComponent<MetaDataComponent>(ghost).EntityPrototype?.ID != preview)
+            {
+                var previousGhost = ghost;
+                ghost = _entityManager.SpawnEntity(preview, MapCoordinates.Nullspace);
+                _entityManager.RunMapInit(ghost, _entityManager.GetComponent<MetaDataComponent>(ghost));
+                pManager.CurrentPlacementOverlayEntity = ghost;
+                _entityManager.DeleteEntity(previousGhost);
+            }
         }
-        else
-        {
-            MouseCoords = new EntityCoordinates(MouseCoords.EntityId, new Vector2(CurrentTile.X + tileSize / 2 + pManager.PlacementOffset.X,
-                CurrentTile.Y + tileSize / 2 + pManager.PlacementOffset.Y));
-        }
+
+        if (_entityManager.TryGetComponent<SpriteComponent>(ghost, out var sprite) && !sprite.Visible)
+            _entityManager.System<SpriteSystem>().SetVisible((ghost, sprite), true);
+    }
+
+    public override void Render(in OverlayDrawArgs args)
+    {
+        base.Render(args);
+
+        if (!_showPipeLayerGuides || !_entityManager.TryGetComponent<MapGridComponent>(MouseCoords.EntityId, out var grid))
+            return;
+
+        var center = _mapSystem.GridTileToWorld(MouseCoords.EntityId, grid, CurrentTile.GridIndices).Position;
+        var offset = _transformSystem.GetWorldRotation(MouseCoords.EntityId).RotateVec(RCDSystem.PipeLayerGuideOffset * grid.TileSize);
+        var color = Color.Cyan.WithAlpha(0.65f);
+        var radius = 0.075f * grid.TileSize;
+        args.WorldHandle.DrawCircle(center, radius, color, false);
+        args.WorldHandle.DrawCircle(center + offset, radius, color, false);
+        args.WorldHandle.DrawCircle(center - offset, radius, color, false);
     }
 
     public override bool IsValidPosition(EntityCoordinates position)
@@ -112,9 +149,7 @@ public sealed class AlignRCDConstruction : PlacementMode
         var target = screen.GetClickedEntity(_transformSystem.ToMapCoordinates(_unalignedMouseCoords));
 
         // Determine if the RCD operation is valid or not
-        if (!_rcdSystem.IsRCDOperationStillValid(heldEntity.Value, rcd, gridUid.Value, mapGrid, tile, posVector, target, player.Value, false))
-            return false;
-
-        return true;
+        var layer = _rcdSystem.GetPipeLayer(rcd, gridUid.Value, mapGrid, posVector, _unalignedMouseCoords);
+        return _rcdSystem.IsRCDOperationStillValid(heldEntity.Value, rcd, gridUid.Value, mapGrid, tile, posVector, target, player.Value, false, layer);
     }
 }

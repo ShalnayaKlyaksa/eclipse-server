@@ -19,6 +19,7 @@ using Robust.Server.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Containers;
 
 namespace Content.Server._Eclipse.Power;
 
@@ -41,6 +42,7 @@ public sealed partial class NuclearReactorSystem : EntitySystem
     [Dependency] private readonly SharedPointLightSystem _light = default!;
     [Dependency] private readonly SharedDeviceLinkSystem _links = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
+    [Dependency] private readonly SharedContainerSystem _containers = default!;
     private float _elapsed;
 
     public override void Initialize()
@@ -49,9 +51,11 @@ public sealed partial class NuclearReactorSystem : EntitySystem
         SubscribeLocalEvent<NuclearReactorPartComponent, BeforeActivatableUIOpenEvent>(OnOpen);
         SubscribeLocalEvent<NuclearReactorPartComponent, NuclearReactorCommandMessage>(OnCommand);
         SubscribeLocalEvent<NuclearReactorPartComponent, UnanchorAttemptEvent>(OnUnanchor);
+        SubscribeLocalEvent<NuclearReactorPartComponent, BeforeUnanchoredEvent>(OnPartPacking);
         SubscribeLocalEvent<NuclearReactorPartComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<NuclearReactorPartComponent, LinkAttemptEvent>(OnLinkAttempt);
         SubscribeLocalEvent<NuclearReactorComponent, UnanchorAttemptEvent>(OnCoreUnanchor);
+        SubscribeLocalEvent<NuclearReactorComponent, BeforeUnanchoredEvent>(OnCorePacking);
         SubscribeLocalEvent<NuclearReactorComponent, EntityTerminatingEvent>(OnCoreDestroyed);
         SubscribeLocalEvent<NuclearReactorPartComponent, MapInitEvent>(InitializeFuel);
         SubscribeLocalEvent<NuclearReactorPartComponent, ItemSlotInsertAttemptEvent>(OnFuelInsert);
@@ -80,7 +84,7 @@ public sealed partial class NuclearReactorSystem : EntitySystem
         var query = EntityQueryEnumerator<NuclearReactorComponent>();
         while (query.MoveNext(out var uid, out var core))
         {
-            if (Paused(uid) || TerminatingOrDeleted(uid)) continue;
+            if (Paused(uid) || TerminatingOrDeleted(uid) || _containers.IsEntityInContainer(uid)) continue;
             core.LayoutAge += dt;
             if (core.LayoutAge >= 1 || core.Cells.Length == 0) ScanLayout((uid, core));
             var console = FindConsole(uid);
@@ -263,13 +267,35 @@ public sealed partial class NuclearReactorSystem : EntitySystem
 
     private void OnUnanchor(Entity<NuclearReactorPartComponent> ent, ref UnanchorAttemptEvent args)
     {
-        if (ent.Comp.Core is { } owner && TryComp<NuclearReactorComponent>(owner, out var core) &&
-            (core.Temperature > 350 || !RodsSecured(core))) args.Cancel();
+        if (TryComp<NuclearReactorComponent>(ent.Comp.Core, out var core) && !CanPack(ent, args.User, core))
+            args.Cancel();
     }
 
     private void OnCoreUnanchor(Entity<NuclearReactorComponent> ent, ref UnanchorAttemptEvent args)
     {
-        if (ent.Comp.Temperature > 350 || !RodsSecured(ent.Comp)) args.Cancel();
+        if (!CanPack(ent, args.User, ent.Comp))
+            args.Cancel();
+    }
+
+    private void OnPartPacking(Entity<NuclearReactorPartComponent> ent, ref BeforeUnanchoredEvent args)
+    {
+        if (TryComp<NuclearReactorComponent>(ent.Comp.Core, out var core) && !CanPack(ent, args.User, core))
+            args.Cancelled = true;
+    }
+
+    private void OnCorePacking(Entity<NuclearReactorComponent> ent, ref BeforeUnanchoredEvent args)
+    {
+        if (!CanPack(ent, args.User, ent.Comp))
+            args.Cancelled = true;
+    }
+
+    private bool CanPack(EntityUid structure, EntityUid user, NuclearReactorComponent core)
+    {
+        if (core.Scrammed && RodsSecured(core) && core.Temperature <= 350f && core.DecayEnergy <= 1000f)
+            return true;
+
+        _popup.PopupEntity(Loc.GetString("nuclear-pack-unsafe"), structure, user);
+        return false;
     }
 
     private void OnCoreDestroyed(Entity<NuclearReactorComponent> ent, ref EntityTerminatingEvent args)

@@ -30,6 +30,8 @@
   - type: AdvancedTreatment
     treatment: WoundCleaning
     delay: 5
+    reusable: true
+  - type: AdvancedWoundIrrigation
 
 - type: entity
   parent: AdvancedHemostaticPowder

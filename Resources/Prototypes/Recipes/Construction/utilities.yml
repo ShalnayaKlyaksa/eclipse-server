@@ -51,6 +51,7 @@
   objectType: Structure
   placementMode: SnapgridCenter
   canBuildInImpassable: false
+  canRotate: false
 
 - type: construction
   id: WallmountSubstation

@@ -119,7 +119,14 @@ public sealed partial class AnchorableSystem : EntitySystem
 
         var xform = Transform(uid);
 
-        RaiseLocalEvent(uid, new BeforeUnanchoredEvent(args.User, used));
+        if (!xform.Anchored)
+            return;
+
+        var before = new BeforeUnanchoredEvent(args.User, used);
+        RaiseLocalEvent(uid, before);
+        if (before.Cancelled)
+            return;
+
         _transformSystem.Unanchor(uid, xform);
         RaiseLocalEvent(uid, new UserUnanchoredEvent(args.User, used));
 

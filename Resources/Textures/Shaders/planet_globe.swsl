@@ -1,0 +1,186 @@
+light_mode unshaded;
+
+uniform highp vec3 globeRight;
+uniform highp vec3 globeUp;
+uniform highp vec3 globeForward;
+uniform highp int planetType;
+uniform highp vec4 atmosphereColor;
+uniform highp float feather;
+
+highp float globeHash(highp vec3 point) {
+    point = fract(point * vec3(0.1031, 0.1030, 0.0973));
+    point += dot(point, point.yzx + 33.33);
+    return fract((point.x + point.y) * point.z);
+}
+
+highp float globeNoise(highp vec3 point) {
+    highp vec3 cell = floor(point);
+    highp vec3 offset = fract(point);
+    highp vec3 blend = offset * offset * (3.0 - 2.0 * offset);
+    highp float bottom = mix(
+        mix(globeHash(cell), globeHash(cell + vec3(1.0, 0.0, 0.0)), blend.x),
+        mix(globeHash(cell + vec3(0.0, 1.0, 0.0)), globeHash(cell + vec3(1.0, 1.0, 0.0)), blend.x),
+        blend.y);
+    highp float top = mix(
+        mix(globeHash(cell + vec3(0.0, 0.0, 1.0)), globeHash(cell + vec3(1.0, 0.0, 1.0)), blend.x),
+        mix(globeHash(cell + vec3(0.0, 1.0, 1.0)), globeHash(cell + vec3(1.0, 1.0, 1.0)), blend.x),
+        blend.y);
+    return mix(bottom, top, blend.z);
+}
+
+highp vec3 globeViewNormal(highp vec2 point) {
+    return vec3(point / max(length(point), 1.0), sqrt(max(1.0 - dot(point, point), 0.0)));
+}
+
+highp vec3 globeTerrainPosition(highp vec3 normal) {
+    return globeRight * normal.x + globeUp * normal.y + globeForward * normal.z;
+}
+
+highp vec3 globeVolcanicTerrain(highp vec3 point) {
+    highp vec3 crossSection = vec3(0.82 * point.x + 0.57 * point.y, 0.82 * point.y - 0.57 * point.x, point.z);
+    highp float fold = globeNoise(point * 2.65 + vec3(6.7, 9.1, 3.4));
+    highp float kink = abs(fract(crossSection.x * 1.86 + point.z * 0.48) * 2.0 - 1.0);
+    highp float flowLine = crossSection.y + (fold - 0.5) * 0.62 + (kink - 0.5) * 0.22;
+    highp float sheets = globeNoise(vec3(crossSection.x * 1.95, flowLine * 4.65, point.z * 2.8) + vec3(2.5, 6.3, -1.7));
+    highp float debris = globeNoise(vec3(crossSection.x * 3.7, flowLine * 7.7, point.z * 4.7) + vec3(8.7, -2.0, 5.1));
+    highp float deposits = fold * 0.29 + sheets * 0.57 + debris * 0.14;
+
+    // Broad sheets of cooled basalt, oxidized ash and welded tuff read as discrete map regions.
+    highp vec3 terrain = mix(vec3(0.145, 0.101, 0.112), vec3(0.227, 0.116, 0.122), smoothstep(0.33, 0.35, deposits));
+    terrain = mix(terrain, vec3(0.309, 0.138, 0.126), smoothstep(0.46, 0.48, deposits));
+    terrain = mix(terrain, vec3(0.420, 0.203, 0.151), smoothstep(0.55, 0.572, deposits));
+    terrain = mix(terrain, vec3(0.515, 0.275, 0.185), smoothstep(0.65, 0.675, deposits));
+
+    // One side of each oblique escarpment exposes rust-brown ash, beside its shadowed scarp face.
+    highp float escarpment = flowLine + 0.23 + (sheets - 0.5) * 0.31;
+    highp float face = smoothstep(-0.17, -0.12, escarpment) * (1.0 - smoothstep(-0.043, -0.02, escarpment));
+    highp float fault = 1.0 - smoothstep(0.025, 0.06, abs(escarpment));
+    highp float scarp = smoothstep(0.26, 0.52, debris);
+    terrain = mix(terrain, vec3(0.449, 0.247, 0.174), face * scarp * 0.68);
+    terrain = mix(terrain, vec3(0.128, 0.082, 0.093), fault * scarp * 0.78);
+    return terrain;
+}
+
+highp vec3 globeTerrainColor(highp vec3 point) {
+    if (planetType == 0) {
+        return globeVolcanicTerrain(point);
+    }
+
+    highp vec3 center = vec3(-0.45, 0.68, 0.58);
+    highp vec3 farCenter = vec3(0.25, -0.76, -0.56);
+    if (planetType == 2) {
+        center = vec3(0.39, -0.15, 0.90);
+        farCenter = vec3(-0.36, 0.15, -0.92);
+    }
+
+    // Broad regional shapes are cut into palette bands, like a printed topographic chart.
+    highp vec3 seed = vec3(5.41, -2.63, 3.17) * float(planetType) + vec3(6.7, 9.1, 3.4);
+    highp float continental = max(dot(point, center), dot(point, farCenter));
+    highp float faults = globeNoise(point * 4.9 + seed);
+    highp float inlets = globeNoise(point * 12.5 + seed + vec3(9.0, 3.0, -6.0));
+    highp float islands = globeNoise(point * 27.0 + seed + vec3(-5.0, 8.0, 7.0));
+    highp float shore = (continental - 0.61) * 0.43 + (faults - 0.5) * 0.36
+        + (inlets - 0.5) * 0.14 + (islands - 0.5) * 0.035;
+    highp float landPulse = globeNoise(point * 3.6 + seed + vec3(11.0, -1.0, 4.0));
+    highp float strata = landPulse * 0.77 + inlets * 0.23;
+    highp float edge = max(feather * 2.0, 0.004);
+    highp vec3 basin;
+    highp vec3 land;
+
+    if (planetType == 1) {
+        basin = mix(vec3(0.13, 0.19, 0.27), vec3(0.23, 0.32, 0.39), smoothstep(-0.10, -0.08, shore));
+        land = mix(vec3(0.40, 0.50, 0.52), vec3(0.57, 0.65, 0.65), smoothstep(0.37, 0.39, strata));
+        highp float pack = shore + abs(point.y) * 0.09 + (strata - 0.5) * 0.12;
+        land = mix(land, vec3(0.74, 0.78, 0.76), smoothstep(0.13, 0.15, pack));
+    } else {
+        basin = mix(vec3(0.21, 0.22, 0.26), vec3(0.31, 0.29, 0.28), smoothstep(-0.075, -0.06, shore));
+        land = mix(vec3(0.41, 0.35, 0.28), vec3(0.57, 0.48, 0.34), smoothstep(0.38, 0.40, strata));
+        land = mix(land, vec3(0.68, 0.58, 0.42), smoothstep(0.57, 0.59, strata));
+    }
+
+    return mix(basin, land, smoothstep(-edge, edge, shore));
+}
+
+highp float globeDaylight(highp vec3 normal) {
+    if (planetType == 0) {
+        highp float warmSun = dot(normal, vec3(0.56, 0.64, 0.52));
+        return 0.49 + 0.47 * smoothstep(-0.34, 0.88, warmSun);
+    }
+
+    highp float sun = dot(normal, vec3(-0.57, 0.46, 0.67));
+    highp float penumbra = smoothstep(-0.38, 0.51, sun);
+    return (0.78 + penumbra * 0.22) * mix(0.92, 1.0, smoothstep(0.02, 0.35, normal.z));
+}
+
+highp vec3 globeFissureLight(highp vec3 point) {
+    // Narrow faults stay distinct from the filled lake chart symbols.
+    highp float stress = globeNoise(point * 5.2 + vec3(14.8, 2.1, 21.3));
+    highp float fault = globeNoise(point * 12.0 + vec3(stress * 2.3, 5.7, -8.2));
+    highp float fracture = globeNoise(point * 27.0 + vec3(9.3, -11.2, 4.1));
+    highp float gap = abs(fault + (fracture - 0.5) * 0.15 - 0.51);
+    highp float zoneHeat = smoothstep(0.42, 0.65, stress);
+    highp float seam = 1.0 - smoothstep(0.004, 0.017, gap);
+    highp float bank = 1.0 - smoothstep(0.013, 0.035, gap);
+    return (vec3(0.43, 0.063, 0.011) * seam + vec3(0.092, 0.018, 0.006) * bank) * zoneHeat;
+}
+
+highp vec4 globeLavaColor(highp vec3 normal, highp float distanceFromShore) {
+    highp vec3 point = globeTerrainPosition(normal);
+    highp float shoreDetail = globeNoise(point * 23.0 + vec3(13.9, 2.1, 7.4));
+    highp float edge = distanceFromShore + (shoreDetail - 0.5) * 0.19;
+    highp float plate = globeNoise(point * vec3(7.7, 5.2, 8.6) + vec3(3.2, 16.8, 11.3));
+    highp float tributary = globeNoise(point * vec3(16.0, 10.5, 17.0) + vec3(-6.0, 8.3, 5.8));
+    highp float channel = abs(plate * 0.72 + tributary * 0.28 - 0.48);
+    highp float depth = smoothstep(0.17, 0.38, edge);
+    highp float flood = (1.0 - smoothstep(0.085, 0.101, channel)) * depth;
+    highp float current = (1.0 - smoothstep(0.038, 0.056, channel)) * depth;
+    highp float core = (1.0 - smoothstep(0.009, 0.024, channel)) * depth;
+
+    // Broad crust plates enclose the channels. Keep the whole basin in warm hazard tones.
+    highp vec3 crust = mix(vec3(0.28, 0.15, 0.17), vec3(0.39, 0.18, 0.18),
+        smoothstep(0.59, 0.63, plate));
+    highp vec3 tint = mix(vec3(0.47, 0.24, 0.19), crust, depth);
+    tint = mix(tint, vec3(0.61, 0.20, 0.15), flood);
+    tint = mix(tint, vec3(0.86, 0.35, 0.17), current);
+    tint = mix(tint, vec3(0.97, 0.57, 0.24), core);
+    tint *= 0.87 + globeDaylight(normal) * 0.13;
+    return vec4(tint * tint, smoothstep(0.04, 0.145, edge) * 0.98);
+}
+
+void fragment() {
+    if (UV.x > 6.0) {
+        COLOR = globeLavaColor(globeViewNormal(UV - vec2(8.0, 0.0)), UV2.x);
+    } else if (UV.x > 2.0) {
+        COLOR = vec4(1.0);
+    } else {
+        highp float radius = length(UV);
+        highp vec3 normal = globeViewNormal(UV);
+        highp float halo = 1.0 - smoothstep(1.0, 1.075, radius);
+        highp float haze = halo * halo * 0.15;
+        highp vec3 atmosphere = mix(vec3(0.026, 0.047, 0.085), atmosphereColor.rgb, 0.07);
+        highp float warmLimb = 0.0;
+        if (planetType == 0) {
+            highp float sunward = smoothstep(0.15, 0.99, dot(normal.xy, vec2(0.60, 0.80)));
+            atmosphere = mix(vec3(0.067, 0.020, 0.014), vec3(0.94, 0.38, 0.15), sunward);
+            warmLimb = (0.06 + sunward * 0.75) * pow(1.0 - normal.z, 3.7);
+            haze = halo * halo * (0.045 + sunward * 0.36);
+        }
+
+        if (radius > 1.0 + feather) {
+            COLOR = vec4(atmosphere, haze);
+        } else {
+            highp float coverage = 1.0 - smoothstep(1.0 - feather, 1.0 + feather, radius);
+            highp vec3 point = globeTerrainPosition(normal);
+            highp vec3 color = globeTerrainColor(point) * globeDaylight(normal);
+            highp float limb = (1.0 - normal.z) * (1.0 - normal.z);
+            color *= color;
+            if (planetType == 0) {
+                color += globeFissureLight(point);
+                color = mix(color, atmosphere, warmLimb);
+            } else {
+                color = mix(color, atmosphere, limb * 0.22);
+            }
+            COLOR = vec4(mix(atmosphere, color, coverage), mix(haze, 1.0, coverage));
+        }
+    }
+}

@@ -291,6 +291,10 @@ namespace Content.Shared.Verbs
     public sealed class InnateVerb : Verb
     {
         public override int TypePriority => 3;
+
+        [NonSerialized]
+        public bool ShowInEmoteMenu;
+
         public InnateVerb() : base()
         {
             TextStyleClass = InteractionVerb.DefaultTextStyleClass;

@@ -9,6 +9,9 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
     public static readonly Vector2 Canvas = new(640, 380);
     public static readonly Vector2 Center = new(320, 190);
     public const float SegmentAngle = MathF.Tau / 8;
+    private const float WrapSpoolRadius = 154f;
+    private const float WrapRadialTolerance = 28f;
+    private const float MaxWrapTurn = 0.45f;
     public readonly AdvancedTreatmentType Treatment = treatment;
     public readonly AdvancedTreatmentType Mode = treatment switch
     {
@@ -19,7 +22,12 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
         AdvancedTreatmentType.OrganRepair or AdvancedTreatmentType.ChestBurnGraft => AdvancedTreatmentType.Suture,
         _ => treatment,
     };
-    public int StitchCount { get; } = treatment is AdvancedTreatmentType.SurgicalClosure or AdvancedTreatmentType.OrganImplantation ? 3 : 4;
+    public int StitchCount { get; } = treatment switch
+    {
+        AdvancedTreatmentType.Suture => 2,
+        AdvancedTreatmentType.SurgicalClosure or AdvancedTreatmentType.OrganImplantation => 3,
+        _ => 4,
+    };
     public bool IsExtraction => Mode == AdvancedTreatmentType.ForeignBodyRemoval;
     public event Action<float>? OnInjury;
     public int ExtractionMistakes { get; private set; }
@@ -54,17 +62,21 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
     public Vector2 WindlassTip => Center + new Vector2(MathF.Cos(WindlassAngle), MathF.Sin(WindlassAngle)) * 74;
     public Vector2 HoldTarget => Mode == AdvancedTreatmentType.Hemostatic
         ? Center + new Vector2(MathF.Sin(Time * 1.7f) * 20, MathF.Sin(Time * 2.1f) * 6) : Center;
-    public Vector2 WrapSpoolPosition { get; private set; } = Center - new Vector2(154, 0);
+    public const float HoldTargetRadius = 22f;
+    public bool IsOverHoldTarget => Vector2.DistanceSquared(Cursor, HoldTarget) <= HoldTargetRadius * HoldTargetRadius;
+    public Vector2 WrapSpoolPosition { get; private set; } = Center - new Vector2(WrapSpoolRadius, 0);
     public Vector2 CompressionPadPosition { get; private set; } = new(500, 190);
     public float Precision => UsesForceps ? 22f : 14f;
     public float ExtractionDistance => UsesForceps ? 72f : 88f;
     public Vector2 ShardPosition { get; private set; } = new(320, 196);
     private Vector2 _extractionGripOffset;
     private float _lastExtractionTime;
-    private float _wrapRadiusError;
     private Vector2 _rawCursor;
     private float _wrapAngle;
     private float _wrapTravel;
+    private float _wrapGrabRadius;
+    private float _wrapGripAngle;
+    private bool _wrapSampleOnGuide;
     private float _lastAngle;
     private Vector2 _itemGripOffset;
     private float _windlassTurn;
@@ -76,7 +88,7 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
     public Vector2 ExtractionPoint(float progress) => new(320, 196 - progress * ExtractionDistance);
     public Vector2 StitchPoint(int index, bool end) => new(Center.X + (index - (StitchCount - 1) / 2f) * 64,
         (end ? 242 : 194) + MathF.Sin(index * 1.7f) * 12);
-    public float WrapRadius(float angle) => 154;
+    public float WrapRadius(float angle) => WrapSpoolRadius;
 
     public void Move(Vector2 point)
     {
@@ -92,7 +104,9 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
             MoveSyringe();
         if (Engaged && Mode == AdvancedTreatmentType.SurgicalAccess)
             MoveIncision();
-        MoveHeldSupply();
+        if (Engaged && IsWrap)
+            MoveWrap(point);
+        MoveCompressionPad();
     }
 
     private Vector2 HandShake()
@@ -143,9 +157,13 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
             case AdvancedTreatmentType.Bandage:
             case AdvancedTreatmentType.PressureBandage:
                 Engaged = Vector2.Distance(Cursor, WrapSpoolPosition) <= 64;
-                _itemGripOffset = WrapSpoolPosition - Cursor;
+                var grip = point - Center;
+                var spool = WrapSpoolPosition - Center;
                 _wrapTravel = _wrapAngle;
-                _lastAngle = MathF.Atan2(WrapSpoolPosition.Y - Center.Y, WrapSpoolPosition.X - Center.X);
+                _wrapGrabRadius = grip.Length();
+                _lastAngle = MathF.Atan2(grip.Y, grip.X);
+                _wrapGripAngle = MathF.Atan2(spool.Y, spool.X) - _lastAngle;
+                _wrapSampleOnGuide = true;
                 break;
             case AdvancedTreatmentType.Tourniquet:
                 Engaged = Vector2.Distance(Cursor, WindlassTip) <= 26;
@@ -213,7 +231,7 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
         Time += dt;
         InjuryFlash = Math.Max(0, InjuryFlash - dt);
         Cursor = _rawCursor + HandShake();
-        MoveHeldSupply();
+        MoveCompressionPad();
         var stress = 0f;
         switch (Mode)
         {
@@ -265,23 +283,6 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
                 break;
             case AdvancedTreatmentType.Bandage:
             case AdvancedTreatmentType.PressureBandage:
-                if (Engaged)
-                {
-                    var vector = WrapSpoolPosition - Center;
-                    var angle = MathF.Atan2(vector.Y, vector.X);
-                    var turn = MathF.IEEERemainder(angle - _lastAngle, MathF.Tau);
-                    _lastAngle = angle;
-                    // Real turns count; reversing the roll or teleporting across the limb cannot create bandage.
-                    if (MathF.Abs(turn) <= 0.45f)
-                    {
-                        _wrapTravel += turn;
-                        _wrapAngle = Math.Max(_wrapAngle, _wrapTravel);
-                    }
-                    else if (MathF.Abs(turn) > 0.001f)
-                        stress = 2;
-                    if (_wrapRadiusError > 28) stress = 1.6f;
-                    if (MathF.Abs(turn) > dt * 5) stress = Math.Max(stress, 1.1f);
-                }
                 Progress = maxSegments > 0 ? (float) CompletedSegments / maxSegments : 0;
                 if (maxSegments <= 0 || CompletedSegments >= maxSegments)
                     Complete();
@@ -316,8 +317,13 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
             case AdvancedTreatmentType.WoundCleaning:
                 UpdateIrrigation(dt);
                 break;
+            case AdvancedTreatmentType.MicrobiologyTest:
+                Progress = Math.Clamp(Progress + dt * (Held && IsOverHoldTarget ? 1 / 2.5f : -0.5f), 0, 1);
+                if (Progress >= 1)
+                    Complete();
+                break;
             default:
-                var inside = Vector2.Distance(Cursor, HoldTarget) <= 22;
+                var inside = IsOverHoldTarget;
                 Progress = Math.Clamp(Progress + dt * (Held && inside ? 1 / 3.6f : -0.18f), 0, 1);
                 if (Held && !inside)
                     stress = 0.35f;
@@ -365,17 +371,36 @@ internal sealed partial class TreatmentMinigameState(AdvancedTreatmentType treat
         OnInjury?.Invoke(0.6f);
     }
 
-    private void MoveHeldSupply()
+    private void MoveWrap(Vector2 pointer)
     {
-        if (!Engaged) return;
-        if (IsWrap)
+        var offset = pointer - Center;
+        var radius = offset.Length();
+        // A grip on the edge of the roll can follow its own circle or move onto the usual guide.
+        if (!float.IsFinite(radius) || radius < Math.Min(WrapSpoolRadius, _wrapGrabRadius) - WrapRadialTolerance
+            || radius > Math.Max(WrapSpoolRadius, _wrapGrabRadius) + WrapRadialTolerance)
         {
-            var offset = Cursor + _itemGripOffset - Center;
-            _wrapRadiusError = MathF.Abs(offset.Length() - 154);
-            if (offset.LengthSquared() >= 35 * 35)
-                WrapSpoolPosition = Center + Vector2.Normalize(offset) * 154;
+            _wrapSampleOnGuide = false;
+            return;
         }
-        else if (Mode == AdvancedTreatmentType.Hemostatic)
+
+        var angle = MathF.Atan2(offset.Y, offset.X);
+        var turn = MathF.IEEERemainder(angle - _lastAngle, MathF.Tau);
+        // Count signed movement along the guide. A jump or re-entry just starts a new sample.
+        if (_wrapSampleOnGuide && MathF.Abs(turn) <= MaxWrapTurn)
+        {
+            _wrapTravel += turn;
+            _wrapAngle = Math.Max(_wrapAngle, _wrapTravel);
+        }
+
+        _lastAngle = angle;
+        _wrapSampleOnGuide = true;
+        var spoolAngle = angle + _wrapGripAngle;
+        WrapSpoolPosition = Center + new Vector2(MathF.Cos(spoolAngle), MathF.Sin(spoolAngle)) * WrapSpoolRadius;
+    }
+
+    private void MoveCompressionPad()
+    {
+        if (Engaged && Mode == AdvancedTreatmentType.Hemostatic)
             CompressionPadPosition = Vector2.Clamp(Cursor + _itemGripOffset, new Vector2(42, 32), new Vector2(598, 348));
     }
 

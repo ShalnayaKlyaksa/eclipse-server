@@ -129,6 +129,8 @@
         - id: EclipsePackedCellsONeg
         - id: EclipseRingersPack
         - id: Gauze
+        - id: Brutepack
+        - id: Ointment
         # Reagents focused on emergency response rather than outright healing
         - id: ChemistryBottleInaprovaline
           amount: 2

@@ -144,7 +144,7 @@
   parent: EclipseBloodProductBase
   id: EclipseRingersPack
   name: Ringer's lactate
-  description: A universal crystalloid. Restores blood volume and pressure, but carries no oxygen and dilutes the blood.
+  description: A 1 L bag of Ringer's lactate to restore circulating volume and pressure.
   components:
   - type: Sprite
     layers:
@@ -154,13 +154,13 @@
       color: "#7fd0e0ff"
   - type: BloodProduct
     productType: Ringers
-    volume: 600
+    volume: 1000
 
 - type: entity
   parent: EclipseBloodProductBase
   id: EclipseSalinePack
   name: saline solution
-  description: 0.9% sodium chloride. Restores blood volume and pressure, but carries no oxygen and dilutes the blood.
+  description: A 1 L bag of 0.9% sodium chloride solution to restore circulating volume and pressure.
   components:
   - type: Sprite
     layers:
@@ -170,7 +170,7 @@
       color: "#cfe8ffff"
   - type: BloodProduct
     productType: Saline
-    volume: 550
+    volume: 1000
 
 # --- Eclipse Station species fluids ---
 

@@ -89,8 +89,9 @@ public sealed class SliceableFoodSystem : EntitySystem
         {
             var sliceUid = Slice(entity, user);
 
-            var lostSolution =
-                _solutionContainer.SplitSolution(soln.Value, sliceVolume);
+            // Give the final slice any fractional remainder left by the equal splits.
+            var amount = i == entity.Comp2.TotalCount - 1 ? solution.Volume : sliceVolume;
+            var lostSolution = _solutionContainer.SplitSolution(soln.Value, amount);
 
             // Fill new slice
             FillSlice(sliceUid, lostSolution);

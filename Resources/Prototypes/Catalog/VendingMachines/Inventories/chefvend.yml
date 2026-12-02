@@ -2,6 +2,11 @@
   id: ChefvendInventory
   startingInventory:
     EclipseCulinaryStationCircuitboard: 1
+    EclipseCulinaryOvenCircuitboard: 1
+    EclipseCulinaryBakingTray: 2
+    EclipseCulinaryCookingPot: 1
+    EclipseCulinaryFryingPan: 1
+    EclipseCulinaryPeeler: 1
     EclipseFoodCucumber: 3
     EclipseFoodPeanut: 3
     EclipseFoodOlive: 3
@@ -33,6 +38,7 @@
     FoodButter: 3
     FoodCheese: 1
     FoodMeat: 6
+    FoodMeatChicken: 3
   contrabandInventory:
     EggBoxBroken: 1
     FoodBoxDonkpocket: 1

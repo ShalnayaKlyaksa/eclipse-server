@@ -36,6 +36,9 @@ using Content.Server.Station.Systems;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Shuttles.Systems;
 using Content.Shared.Timing;
+using Content.Server._Lavaland.Procedural.Systems;
+using Content.Server.Popups;
+using Content.Shared._Lavaland.Procedural;
 using Content.Shared.Whitelist;
 using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
@@ -58,6 +61,8 @@ public sealed class DockingConsoleSystem : SharedDockingConsoleSystem
     [Dependency] private readonly MapLoaderSystem _mapLoader = default!;
     [Dependency] private readonly MapSystem _mapSystem = default!;
     [Dependency] private readonly StationSystem _station = default!;
+    [Dependency] private readonly LavalandSystem _lavaland = default!;
+    [Dependency] private readonly PopupSystem _popup = default!;
 
     public override void Initialize()
     {
@@ -74,6 +79,7 @@ public sealed class DockingConsoleSystem : SharedDockingConsoleSystem
         {
             subs.Event<BoundUIOpenedEvent>(OnOpened);
             subs.Event<DockingConsoleFTLMessage>(OnFTL);
+            subs.Event<DockingConsolePlanetFTLMessage>(OnPlanetFTL);
             subs.Event<DockingConsoleBeaconFTLMessage>(OnBeaconFTL);
             subs.Event<DockingConsoleShuttleCheckMessage>(OnCallShuttle);
         });
@@ -138,6 +144,16 @@ public sealed class DockingConsoleSystem : SharedDockingConsoleSystem
         }
     }
 
+    public void RefreshOpenPlanetConsoles()
+    {
+        var query = EntityQueryEnumerator<DockingConsoleComponent>();
+        while (query.MoveNext(out var uid, out var comp))
+        {
+            if (HasComp<MiningShuttleComponent>(comp.Shuttle) && _ui.IsUiOpen(uid, DockingConsoleUiKey.Key))
+                UpdateUI((uid, comp));
+        }
+    }
+
     public void UpdateUI(Entity<DockingConsoleComponent> ent)
     {
         if (ent.Comp.Shuttle is not {} shuttle)
@@ -160,8 +176,33 @@ public sealed class DockingConsoleSystem : SharedDockingConsoleSystem
             beacons = GetBeaconDestinations(docking);
         }
 
-        var state = new DockingConsoleState(ftlState, ftlTime, destinations, beacons);
+        var planets = HasComp<MiningShuttleComponent>(shuttle) ? _lavaland.GetPlanetDestinations() : new();
+        var state = new DockingConsoleState(ftlState, ftlTime, destinations, beacons, planets);
         _ui.SetUiState(ent.Owner, DockingConsoleUiKey.Key, state);
+    }
+
+    private void OnPlanetFTL(Entity<DockingConsoleComponent> ent, ref DockingConsolePlanetFTLMessage args)
+    {
+        if (ent.Comp.Shuttle is not { } shuttle || !HasComp<MiningShuttleComponent>(shuttle) ||
+            !TryComp<ShuttleComponent>(shuttle, out var craft) || !_shuttle.CanFTL(shuttle, out _) ||
+            !PlanetSectors.IsSelectable(args.Sector) || string.IsNullOrEmpty(args.PlanetId))
+        {
+            return;
+        }
+
+        if (Transform(args.Actor).GridUid != shuttle)
+        {
+            _popup.PopupCursor(Loc.GetString("planet-landing-board-first"), args.Actor);
+            return;
+        }
+
+        if (!_lavaland.TryGetOrCreateMiningPlanetForLanding(args.PlanetId, args.Sector, out var planet) ||
+            !_shuttle.CanFTLTo(shuttle, Transform(planet).MapID, ent))
+        {
+            return;
+        }
+
+        _shuttle.FTLToMiningSector((shuttle, craft), planet, PlanetSectors.GetCenter(args.Sector), args.Actor);
     }
 
     private void OnFTL(Entity<DockingConsoleComponent> ent, ref DockingConsoleFTLMessage args)
@@ -184,6 +225,7 @@ public sealed class DockingConsoleSystem : SharedDockingConsoleSystem
         Log.Debug($"{ToPrettyString(args.Actor):user} is FTL-docking {ToPrettyString(shuttle):shuttle} to {ToPrettyString(grid):grid}");
 
         _shuttle.FTLToDock(shuttle, Comp<ShuttleComponent>(shuttle), grid, priorityTag: docking.DockTag);
+        UpdateConsolesUsing(shuttle);
     }
 
     private void OnBeaconFTL(Entity<DockingConsoleComponent> ent, ref DockingConsoleBeaconFTLMessage args)
@@ -204,6 +246,7 @@ public sealed class DockingConsoleSystem : SharedDockingConsoleSystem
 
         Log.Debug($"{ToPrettyString(args.Actor):user} is FTL-docking {ToPrettyString(shuttle):shuttle} to fixed beacon dock {ToPrettyString(grid):grid}");
         _shuttle.FTLToDock(shuttle, Comp<ShuttleComponent>(shuttle), grid, priorityTag: docking.DockTag);
+        UpdateConsolesUsing(shuttle);
     }
 
     private List<DockingDestination> GetBeaconDestinations(DockingShuttleComponent docking)

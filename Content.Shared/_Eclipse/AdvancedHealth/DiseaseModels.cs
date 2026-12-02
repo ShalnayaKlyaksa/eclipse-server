@@ -71,6 +71,8 @@ public sealed partial class AdvancedDiseasePrototype : IPrototype
 public sealed partial class AdvancedDiseaseComponent : Component
 {
     public float RespiratorySymptomCooldown;
+    public ClinicalSymptoms LastRespiratorySymptom;
+    public float SymptomNoticeCooldown;
     public float NauseaExposure;
     public float VomitCooldown;
     public float VomitSymptomsRemaining;
@@ -78,6 +80,7 @@ public sealed partial class AdvancedDiseaseComponent : Component
     [DataField] public Dictionary<string, float> Active = new();
     [DataField] public Dictionary<string, float> Severity = new();
     [DataField] public Dictionary<string, BodyPartSlot> Locations = new();
+    [DataField] public HashSet<BodyPartSlot> WoundFeverFoci = new();
     [DataField] public HashSet<string> SourceControlled = new();
     [DataField, AutoNetworkedField] public Dictionary<string, float> Known = new();
     [DataField, AutoNetworkedField] public ClinicalSymptoms Symptoms;

@@ -12,7 +12,8 @@ public sealed class CulinaryWindow : FancyWindow
 {
     private readonly Label _status = Text();
     private readonly Label _volume = Text("", true);
-    private readonly Label _power = Text("", true);
+    private readonly BoxContainer _requirements = Column();
+    private readonly BoxContainer _cookware = Column();
     private readonly GridContainer _ingredients = new() { Columns = 6, HSeparationOverride = 5, VSeparationOverride = 5 };
     private readonly ClippedOptionButton _method = new() { Name = "CulinaryMethodPicker", MinHeight = 36, HorizontalExpand = true };
     private readonly BoxContainer _description = Column();
@@ -24,6 +25,7 @@ public sealed class CulinaryWindow : FancyWindow
     private readonly Button _insert;
     private readonly Button _serve;
     private readonly Button _showDetails;
+    private readonly Button _removeCookware;
     private CulinaryState? _state;
     public event Action<CulinaryMethod>? OnMethod;
     public event Action<CulinaryAction>? OnAction;
@@ -38,6 +40,10 @@ public sealed class CulinaryWindow : FancyWindow
         _volume.MinWidth = _volume.MaxWidth = 130; _volume.Align = Label.AlignMode.Right;
         var scroll = new ScrollContainer { HScrollEnabled = false, VerticalExpand = true };
         var body = Column(); scroll.AddChild(body); root.AddChild(scroll);
+        var cookwareRow = Row(); cookwareRow.AddChild(_cookware);
+        _removeCookware = Button(Loc.GetString("culinary-ui-remove-cookware"), () => OnAction?.Invoke(CulinaryAction.RemoveCookware));
+        _removeCookware.HorizontalExpand = false;
+        cookwareRow.AddChild(_removeCookware); body.AddChild(cookwareRow);
         var inputs = Card(Loc.GetString("culinary-ui-ingredients"), out var inputBody);
         _ingredients.Name = "CulinarySlots"; inputBody.AddChild(_ingredients);
         _insert = Button(Loc.GetString("culinary-ui-add-held"), () => OnAction?.Invoke(CulinaryAction.InsertHeld));
@@ -45,7 +51,7 @@ public sealed class CulinaryWindow : FancyWindow
         body.AddChild(Paragraph(Loc.GetString("culinary-ui-load-hint"), 540));
         _method.AddStyleClass("workshop-button");
         _method.OnItemSelected += args => { _method.SelectId(args.Id); OnMethod?.Invoke((CulinaryMethod) args.Id); };
-        body.AddChild(_method); body.AddChild(_description); body.AddChild(_power);
+        body.AddChild(_method); body.AddChild(_description); body.AddChild(_requirements);
         _working.AddChild(_progress); _working.AddChild(_time); body.AddChild(_working);
         _run = Button("", () => OnAction?.Invoke(_state?.Working == true ? CulinaryAction.Stop : CulinaryAction.Start), true);
         _run.Name = "CulinaryRun"; body.AddChild(_run);
@@ -66,10 +72,37 @@ public sealed class CulinaryWindow : FancyWindow
     {
         var previous = _state; _state = state;
         if (state.StationName.Length > 0) Title = state.StationName;
-        _status.Text = Loc.GetString(state.Status); _status.ToolTip = _status.Text;
+        var blocked = state.StartBlockedReason;
+        var status = state.Status == "culinary-status-idle" && state.Volume > 0
+            ? blocked == null ? "culinary-status-can-start" : "culinary-status-loaded"
+            : state.Status;
+        _status.Text = Loc.GetString(status); _status.ToolTip = _status.Text;
         _status.FontColorOverride = state.Working ? Green : state.Ready ? Amber : Ink;
         _volume.Text = $"{state.Volume:0} / {state.Capacity:0} " + Loc.GetString("culinary-ui-units");
-        _power.Text = Loc.GetString("culinary-unpowered"); _power.Visible = !state.Powered && CulinaryMath.IsHot(state.Method);
+        if (previous?.StartBlockedReason != blocked)
+        {
+            _requirements.RemoveAllChildren();
+            if (blocked != null && blocked != "culinary-empty") _requirements.AddChild(Paragraph(Loc.GetString(blocked), 540));
+        }
+        if (previous == null || previous.CookwareMounted != state.CookwareMounted ||
+            previous.PortableCookware != state.PortableCookware || previous.SupportsCookware != state.SupportsCookware)
+        {
+            var baking = state.AllowedMethods is [CulinaryMethod.Bake];
+            _cookware.RemoveAllChildren();
+            if (state.CookwareMounted)
+                _cookware.AddChild(Paragraph(Loc.GetString(baking ? "culinary-ui-tray-loaded" : "culinary-ui-cookware-mounted"), 330));
+            else if (state.SupportsCookware)
+            {
+                var hint = baking ? "culinary-ui-insert-tray"
+                    : state.AllowedMethods is [CulinaryMethod.Fry] ? "culinary-ui-mount-pan" : "culinary-ui-mount-cookware";
+                _cookware.AddChild(Paragraph(Loc.GetString(hint), 540));
+            }
+            else if (state.PortableCookware)
+                _cookware.AddChild(Paragraph(Loc.GetString(baking ? "culinary-ui-load-tray" : "culinary-ui-cookware-portable"), 540));
+            _removeCookware.Text = Loc.GetString(baking ? "culinary-ui-remove-tray" : "culinary-ui-remove-cookware");
+        }
+        _removeCookware.Visible = state.CookwareMounted;
+        _removeCookware.Disabled = state.Working;
         _working.Visible = state.Working; _progress.Value = Math.Clamp(state.Progress, 0, 1);
         _time.Text = Loc.GetString("workshop-time-left", ("seconds", MathF.Ceiling(state.SecondsRemaining)));
         if (previous == null || !previous.AllowedMethods.SequenceEqual(state.AllowedMethods))
@@ -86,7 +119,8 @@ public sealed class CulinaryWindow : FancyWindow
             _description.AddChild(Paragraph(Loc.GetString($"culinary-instruction-{state.Method.ToString().ToLowerInvariant()}"), 540));
             _method.ToolTip = Loc.GetString($"culinary-description-{state.Method.ToString().ToLowerInvariant()}");
         }
-        if (previous == null || !previous.InputSlots.Select(s => (s.Index, s.Prototype, s.Name)).SequenceEqual(state.InputSlots.Select(s => (s.Index, s.Prototype, s.Name))))
+        if (previous == null || !previous.InputSlots.Select(s => (s.Index, s.Prototype, s.Name, s.Icon))
+            .SequenceEqual(state.InputSlots.Select(s => (s.Index, s.Prototype, s.Name, s.Icon))))
         {
             _ingredients.RemoveAllChildren();
             var slots = state.InputSlots.Length < 6 ? 6 : 12;
@@ -94,13 +128,13 @@ public sealed class CulinaryWindow : FancyWindow
             {
                 var item = i < state.InputSlots.Length ? state.InputSlots[i] : null;
                 _ingredients.AddChild(Item(item?.Prototype, item?.Name ?? Loc.GetString("culinary-ui-empty-slot"), () =>
-                { if (item == null) OnAction?.Invoke(CulinaryAction.InsertHeld); else OnSlot?.Invoke(item.Index); }));
+                { if (item == null) OnAction?.Invoke(CulinaryAction.InsertHeld); else OnSlot?.Invoke(item.Index); }, iconOverride: item?.Icon));
             }
         }
         foreach (var tile in _ingredients.Children.OfType<ContainerButton>()) tile.Disabled = state.Working;
         _insert.Disabled = state.Working;
         _run.Text = Loc.GetString(state.Working ? "culinary-action-stop" : $"culinary-short-{state.Method.ToString().ToLowerInvariant()}");
-        _run.Disabled = !state.Working && (state.Volume <= 0 || state.MethodDone);
+        _run.Disabled = !state.Working && (state.Volume <= 0 || blocked != null);
         _serve.Visible = state.Ready && !state.Working;
         if (previous == null || !previous.PropertyValues.Select(p => (p.Property, p.Value)).SequenceEqual(state.PropertyValues.Select(p => (p.Property, p.Value)))
             || !previous.History.SequenceEqual(state.History) || !previous.Ingredients.SequenceEqual(state.Ingredients))

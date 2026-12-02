@@ -1,4 +1,5 @@
 using Content.Shared.Administration.Logs;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Charges.Systems;
 using Content.Shared.Construction;
 using Content.Shared.Database;
@@ -12,6 +13,7 @@ using Content.Shared.Popups;
 using Content.Shared.RCD.Components;
 using Content.Shared.Tag;
 using Content.Shared.Tiles;
+using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -25,7 +27,7 @@ using System.Linq;
 
 namespace Content.Shared.RCD.Systems;
 
-public sealed class RCDSystem : EntitySystem
+public sealed partial class RCDSystem : EntitySystem
 {
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly ISharedAdminLogManager _adminLogger = default!;
@@ -63,6 +65,7 @@ public sealed class RCDSystem : EntitySystem
         SubscribeLocalEvent<RCDComponent, RCDDoAfterEvent>(OnDoAfter);
         SubscribeLocalEvent<RCDComponent, DoAfterAttemptEvent<RCDDoAfterEvent>>(OnDoAfterAttempt);
         SubscribeLocalEvent<RCDComponent, RCDSystemMessage>(OnRCDSystemMessage);
+        SubscribeLocalEvent<RCDComponent, GetVerbsEvent<UtilityVerb>>(OnGetPipeLayerVerb);
         SubscribeNetworkEvent<RCDConstructionGhostRotationEvent>(OnRCDconstructionGhostRotationEvent);
     }
 
@@ -73,7 +76,8 @@ public sealed class RCDSystem : EntitySystem
         // On init, set the RCD to its first available recipe
         if (component.AvailablePrototypes.Count > 0)
         {
-            component.ProtoId = component.AvailablePrototypes.ElementAt(0);
+            if (!component.AvailablePrototypes.Contains(component.ProtoId))
+                component.ProtoId = component.AvailablePrototypes.First();
             Dirty(uid, component);
 
             return;
@@ -121,6 +125,9 @@ public sealed class RCDSystem : EntitySystem
         }
 
         args.PushMarkup(msg);
+
+        if (component.IsPipingDevice)
+            args.PushMarkup(Loc.GetString("factory-rcd-examine-layer", ("layer", GetPipeLayerModeName(component.PipeLayerMode))));
     }
 
     private void OnAfterInteract(EntityUid uid, RCDComponent component, AfterInteractEvent args)
@@ -151,8 +158,9 @@ public sealed class RCDSystem : EntitySystem
         }
         var tile = _mapSystem.GetTileRef(gridUid.Value, mapGrid, location);
         var position = _mapSystem.TileIndicesFor(gridUid.Value, mapGrid, location);
+        var pipeLayer = GetPipeLayer(component, gridUid.Value, mapGrid, position, location);
 
-        if (!IsRCDOperationStillValid(uid, component, gridUid.Value, mapGrid, tile, position, component.ConstructionDirection, args.Target, args.User))
+        if (!IsRCDOperationStillValid(uid, component, gridUid.Value, mapGrid, tile, position, args.Target, user, pipeLayer: pipeLayer))
             return;
 
         if (!_net.IsServer)
@@ -215,13 +223,18 @@ public sealed class RCDSystem : EntitySystem
 
         // Try to start the do after
         var effect = Spawn(effectPrototype, _mapSystem.ToCenterCoordinates(tile, mapGrid));
+        // Item pipes count anchored objects as occupying their tile, including construction effects.
+        if (component.IsPipingDevice)
+            _transform.Unanchor(effect, Transform(effect));
+
         var ev = new RCDDoAfterEvent(
             GetNetCoordinates(location),
             GetNetEntity(gridUid.Value),
             component.ConstructionDirection,
             component.ProtoId,
             cost,
-            GetNetEntity(effect));
+            GetNetEntity(effect),
+            pipeLayer);
         var doAfterArgs = new DoAfterArgs(EntityManager, user, delay, ev, uid, target: args.Target, used: uid)
         {
             BreakOnDamage = true,
@@ -263,7 +276,7 @@ public sealed class RCDSystem : EntitySystem
         var tile = _mapSystem.GetTileRef(gridUid, mapGrid, location);
         var position = _mapSystem.TileIndicesFor(gridUid, mapGrid, location);
 
-        if (!IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, args.Event.Direction, args.Event.Target, args.Event.User))
+        if (!IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, args.Event.Direction, args.Event.Target, args.Event.User, false, args.Event.PipeLayer))
             args.Cancel();
     }
 
@@ -292,13 +305,15 @@ public sealed class RCDSystem : EntitySystem
         var position = _mapSystem.TileIndicesFor(gridUid, mapGrid, location);
 
         // Ensure the RCD operation is still valid
-        if (!IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, args.Direction, args.Target, args.User))
+        if (component.ProtoId != args.StartingProtoId || _sharedCharges.GetCurrentCharges(uid) < args.Cost ||
+            !IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, args.Direction, args.Target, args.User, true, args.PipeLayer))
         {
             return;
         }
 
         // Finalize the operation (this should handle prediction properly)
-        FinalizeRCDOperation(uid, component, gridUid, mapGrid, tile, position, args.Direction, args.Target, args.User);
+        if (!FinalizeRCDOperation(uid, component, gridUid, mapGrid, tile, position, args.Direction, args.Target, args.User, args.PipeLayer))
+            return;
 
         // Play audio and consume charges
         _audio.PlayPredicted(component.SuccessSound, uid, args.User);
@@ -328,12 +343,12 @@ public sealed class RCDSystem : EntitySystem
 
     #region Entity construction/deconstruction rule checks
 
-    public bool IsRCDOperationStillValid(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, EntityUid? target, EntityUid user, bool popMsgs = true)
+    public bool IsRCDOperationStillValid(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, EntityUid? target, EntityUid user, bool popMsgs = true, AtmosPipeLayer pipeLayer = AtmosPipeLayer.Primary)
     {
-        return IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, component.ConstructionDirection, target, user, popMsgs);
+        return IsRCDOperationStillValid(uid, component, gridUid, mapGrid, tile, position, component.ConstructionDirection, target, user, popMsgs, pipeLayer);
     }
 
-    public bool IsRCDOperationStillValid(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid? target, EntityUid user, bool popMsgs = true)
+    private bool IsRCDOperationStillValid(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid? target, EntityUid user, bool popMsgs, AtmosPipeLayer pipeLayer)
     {
         var prototype = _protoManager.Index(component.ProtoId);
 
@@ -370,7 +385,7 @@ public sealed class RCDSystem : EntitySystem
         {
             case RcdMode.ConstructTile:
             case RcdMode.ConstructObject:
-                return IsConstructionLocationValid(uid, component, gridUid, mapGrid, tile, position, direction, user, popMsgs);
+                return IsConstructionLocationValid(uid, component, gridUid, mapGrid, tile, position, direction, user, popMsgs, pipeLayer);
             case RcdMode.Deconstruct:
                 return IsDeconstructionStillValid(uid, tile, target, user, popMsgs);
         }
@@ -378,7 +393,7 @@ public sealed class RCDSystem : EntitySystem
         return false;
     }
 
-    private bool IsConstructionLocationValid(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid user, bool popMsgs = true)
+    private bool IsConstructionLocationValid(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid user, bool popMsgs, AtmosPipeLayer pipeLayer)
     {
         var prototype = _protoManager.Index(component.ProtoId);
 
@@ -451,6 +466,18 @@ public sealed class RCDSystem : EntitySystem
         }
 
         // Entity specific rules
+        var buildPrototype = prototype.Prototype;
+        if (component.IsPipingDevice)
+        {
+            buildPrototype = GetConstructionPrototype(prototype, pipeLayer);
+            if (!IsPipingLocationValid(buildPrototype, pipeLayer, gridUid, mapGrid, tile, position))
+            {
+                if (popMsgs)
+                    _popup.PopupClient(Loc.GetString("rcd-component-cannot-build-on-occupied-tile-message"), uid, user);
+
+                return false;
+            }
+        }
 
         // Check rule: The tile is unoccupied
         var isWindow = prototype.ConstructionRules.Contains(RcdConstructionRule.IsWindow);
@@ -463,7 +490,8 @@ public sealed class RCDSystem : EntitySystem
         {
             // If the entity is the exact same prototype as what we are trying to build, then block it.
             // This is to prevent spamming objects on the same tile (e.g. lights)
-            if (prototype.Prototype != null && MetaData(ent).EntityPrototype?.ID == prototype.Prototype)
+            if (buildPrototype != null && MetaData(ent).EntityPrototype?.ID == buildPrototype &&
+                (!component.IsPipingDevice || IsOnItemPipeLayer(ent, pipeLayer)))
             {
                 var isIdentical = true;
 
@@ -574,27 +602,30 @@ public sealed class RCDSystem : EntitySystem
 
     #region Entity construction/deconstruction
 
-    private void FinalizeRCDOperation(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid? target, EntityUid user)
+    private bool FinalizeRCDOperation(EntityUid uid, RCDComponent component, EntityUid gridUid, MapGridComponent mapGrid, TileRef tile, Vector2i position, Direction direction, EntityUid? target, EntityUid user, AtmosPipeLayer pipeLayer)
     {
         if (!_net.IsServer)
-            return;
+            return true;
 
         var prototype = _protoManager.Index(component.ProtoId);
 
         if (prototype.Prototype == null)
-            return;
+            return false;
 
         switch (prototype.Mode)
         {
             case RcdMode.ConstructTile:
                 if (!_tileDefMan.TryGetDefinition(prototype.Prototype, out var tileDef))
-                    return;
+                    return false;
 
                 _tile.ReplaceTile(tile, (ContentTileDefinition) tileDef, gridUid, mapGrid);
                 _adminLogger.Add(LogType.RCD, LogImpact.High, $"{ToPrettyString(user):user} used RCD to set grid: {gridUid} {position} to {prototype.Prototype}");
                 break;
 
             case RcdMode.ConstructObject:
+                if (component.IsPipingDevice)
+                    return TryBuildPiping(uid, prototype, pipeLayer, direction, _mapSystem.GridTileToLocal(gridUid, mapGrid, position), position, gridUid, user);
+
                 var ent = Spawn(prototype.Prototype, _mapSystem.GridTileToLocal(gridUid, mapGrid, position));
 
                 switch (prototype.Rotation)
@@ -630,6 +661,8 @@ public sealed class RCDSystem : EntitySystem
 
                 break;
         }
+
+        return true;
     }
 
     #endregion
@@ -668,6 +701,9 @@ public sealed partial class RCDDoAfterEvent : DoAfterEvent
     [DataField("fx")]
     public NetEntity? Effect { get; private set; }
 
+    [DataField]
+    public AtmosPipeLayer PipeLayer { get; private set; }
+
     private RCDDoAfterEvent() { }
 
     public RCDDoAfterEvent(
@@ -677,7 +713,8 @@ public sealed partial class RCDDoAfterEvent : DoAfterEvent
         ProtoId<RCDPrototype>
         startingProtoId,
         int cost,
-        NetEntity? effect = null)
+        NetEntity? effect = null,
+        AtmosPipeLayer pipeLayer = AtmosPipeLayer.Primary)
     {
         Location = location;
         TargetGridId = targetGridId;
@@ -685,6 +722,7 @@ public sealed partial class RCDDoAfterEvent : DoAfterEvent
         StartingProtoId = startingProtoId;
         Cost = cost;
         Effect = effect;
+        PipeLayer = pipeLayer;
     }
 
     public override DoAfterEvent Clone()

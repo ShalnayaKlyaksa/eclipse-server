@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Shared._Lavaland.Procedural;
 using Content.Shared.Maps;
 using Content.Shared.Parallax.Biomes.Layers;
 using Robust.Shared.Map;
@@ -116,6 +117,9 @@ public abstract class SharedBiomeSystem : EntitySystem
         for (var i = layers.Count - 1; i >= 0; i--)
         {
             var layer = layers[i];
+            if (IsOutsideOrbitalLake(layer, indices))
+                continue;
+
             var noiseCopy = GetNoise(layer.Noise, seed);
 
             var invert = layer.Invert;
@@ -219,6 +223,9 @@ public abstract class SharedBiomeSystem : EntitySystem
         for (var i = layers.Count - 1; i >= 0; i--)
         {
             var layer = layers[i];
+            if (IsOutsideOrbitalLake(layer, indices))
+                continue;
+
 
             switch (layer)
             {
@@ -294,6 +301,9 @@ public abstract class SharedBiomeSystem : EntitySystem
         for (var i = layers.Count - 1; i >= 0; i--)
         {
             var layer = layers[i];
+            if (IsOutsideOrbitalLake(layer, indices))
+                continue;
+
 
             // Entities might block decal so need to check if there's one in front of us.
             switch (layer)
@@ -372,6 +382,12 @@ public abstract class SharedBiomeSystem : EntitySystem
         [NotNullWhen(true)] out List<(string ID, Vector2 Position)>? decals)
     {
         return TryGetDecals(indices, layers, seed, grid == null ? null : (grid.Owner, grid), out decals);
+    }
+
+    private static bool IsOutsideOrbitalLake(IBiomeLayer layer, Vector2i indices)
+    {
+        return layer is BiomeMetaLayer { OnlyOrbitalLavaLakes: true } &&
+            !PlanetSectors.IsLavaLake(PlanetSectors.LavaPlanetId, PlanetSectors.Radius, PlanetSectors.GetSector(indices));
     }
 
     private FastNoiseLite GetNoise(FastNoiseLite seedNoise, int seed)

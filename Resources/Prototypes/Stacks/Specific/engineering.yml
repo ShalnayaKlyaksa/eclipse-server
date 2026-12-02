@@ -41,3 +41,10 @@
   name: stack-proto-core-cable
   icon: { sprite: "/Textures/_Eclipse/Objects/Tools/proto_core_cable_coils.rsi", state: coilhv-30 }
   spawn: ProtoCoreCableStack1
+
+- type: stack
+  parent: BaseMediumStack
+  id: CableSmesCharging
+  name: stack-smes-charging-cable
+  icon: { sprite: "/Textures/_Eclipse/Objects/Tools/smes_charging_cable_coils.rsi", state: coilhv-30 }
+  spawn: CableSmesChargingStack1

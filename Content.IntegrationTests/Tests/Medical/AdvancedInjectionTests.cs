@@ -4,6 +4,8 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Content.Server._Eclipse.AdvancedHealth;
+using Content.Server.Atmos.EntitySystems;
+using Content.Shared.Atmos;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.FixedPoint;
@@ -12,21 +14,234 @@ using Content.Shared.Damage.Systems;
 using Robust.Shared.Map;
 using Content.Client._Eclipse.AdvancedHealth;
 using Content.Shared.Buckle;
+using Content.Shared.Clothing.EntitySystems;
+using Content.Shared.Inventory;
 using Content.Shared.Verbs;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Content.IntegrationTests.Fixtures;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Clumsy;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Stacks;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
+using Robust.Shared.Maths;
+using Robust.Shared.Localization;
 
 namespace Content.IntegrationTests.Tests.Medical;
 
 public sealed class AdvancedInjectionTests : GameTest
 {
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
+
+    [TestCase("EmergencyMedipen", 15)]
+    [TestCase("CombatMedipen", 30)]
+    [TestCase("BruteAutoInjector", 17)]
+    [TestCase("BurnAutoInjector", 18)]
+    public async Task MedipenUseInHandDeliversOneFullDose(string prototype, int dose)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var user = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var medipen = SEntMan.SpawnEntity(prototype, map.MapCoords);
+            var hands = SComp<HandsComponent>(user);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickup(user, medipen, hands.ActiveHandId!), Is.True);
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(medipen, "pen", out _, out var cartridge), Is.True);
+            Assert.That(solutions.TryGetInjectableSolution(user, out _, out var bloodstream), Is.True);
+            var initialVolume = bloodstream!.Volume;
+            Assert.That(cartridge!.Volume, Is.EqualTo(FixedPoint2.New(dose)));
+
+            var use = new UseInHandEvent(user);
+            SEntMan.EventBus.RaiseLocalEvent(medipen, use);
+            Assert.That(use.Handled, Is.True);
+            Assert.That(cartridge.Volume, Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(bloodstream.Volume - initialVolume, Is.EqualTo(FixedPoint2.New(dose)));
+
+            var reuse = new UseInHandEvent(user);
+            SEntMan.EventBus.RaiseLocalEvent(medipen, reuse);
+            Assert.That(cartridge.Volume, Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(bloodstream.Volume - initialVolume, Is.EqualTo(FixedPoint2.New(dose)));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task MedipenChecksCapacityOfTheActualRecipient(bool targetFull, bool redirectToOperator)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var user = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var target = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var medipen = SEntMan.SpawnEntity("EmergencyMedipen", map.MapCoords);
+            var hands = SComp<HandsComponent>(user);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickup(user, medipen, hands.ActiveHandId!), Is.True);
+            if (redirectToOperator)
+                SEntMan.EnsureComponent<ClumsyComponent>(user).ClumsyDefaultCheck = 1f;
+
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            Assert.That(solutions.TryGetSolution(medipen, "pen", out _, out var cartridge), Is.True);
+            Assert.That(solutions.TryGetInjectableSolution(user, out _, out var userBlood), Is.True);
+            Assert.That(solutions.TryGetInjectableSolution(target, out var targetSolution, out var targetBlood), Is.True);
+            var userVolume = userBlood!.Volume;
+            var targetVolume = targetBlood!.Volume;
+            var dose = cartridge!.Volume;
+            if (targetFull)
+                solutions.SetCapacity(targetSolution!.Value, targetVolume);
+
+            var interact = new AfterInteractEvent(user, medipen, target, new EntityCoordinates(target, Vector2.Zero), true);
+            SEntMan.EventBus.RaiseLocalEvent(medipen, interact);
+            Assert.That(interact.Handled, Is.True);
+            Assert.That(targetBlood.Volume - targetVolume, Is.EqualTo(!targetFull && !redirectToOperator ? dose : FixedPoint2.Zero));
+            Assert.That(userBlood.Volume - userVolume, Is.EqualTo(redirectToOperator ? dose : FixedPoint2.Zero));
+            Assert.That(cartridge.Volume, Is.EqualTo(targetFull && !redirectToOperator ? dose : FixedPoint2.Zero));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task SealedHardsuitPreventsBothMedicationAndBloodCollection()
+    {
+        var map = await Pair.CreateTestMap();
+        NetEntity medicNet = default, patientNet = default;
+        await Server.WaitAssertion(() =>
+        {
+            var medic = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            Server.PlayerMan.SetAttachedEntity(Server.PlayerMan.Sessions.Single(), medic);
+            medicNet = SEntMan.GetNetEntity(medic);
+            patientNet = SEntMan.GetNetEntity(patient);
+            var suit = EquipSealedSecurityHardsuit(patient, map.MapCoords);
+            var hands = SEntMan.System<SharedHandsSystem>();
+            var solutions = SEntMan.System<SharedSolutionContainerSystem>();
+            var injectors = SEntMan.System<InjectorSystem>();
+            Assert.That(solutions.TryGetInjectableSolution(patient, out _, out var blood), Is.True);
+            var bloodVolume = blood!.Volume;
+
+            var medipen = SEntMan.SpawnEntity("EmergencyMedipen", map.MapCoords);
+            Assert.That(hands.TryPickupAnyHand(medic, medipen), Is.True);
+            InteractWithPatient(medic, medipen, patient);
+            Assert.That(solutions.TryGetSolution(medipen, "pen", out _, out var cartridge), Is.True);
+            Assert.That(cartridge!.Volume, Is.EqualTo(FixedPoint2.New(15)));
+            Assert.That(hands.TryDrop(medic, medipen), Is.True);
+
+            var drawSyringe = SEntMan.SpawnEntity("Syringe", map.MapCoords);
+            Assert.That(hands.TryPickupAnyHand(medic, drawSyringe), Is.True);
+            Assert.That(injectors.TryStartTreatmentBloodDraw(drawSyringe, medic, patient, BodyPartSlot.LeftForearm), Is.False);
+            Assert.That(hands.TryDrop(medic, drawSyringe), Is.True);
+
+            var syringe = SEntMan.SpawnEntity("SyringeInaprovaline", map.MapCoords);
+            Assert.That(hands.TryPickupAnyHand(medic, syringe), Is.True);
+            InteractWithPatient(medic, syringe, patient);
+            Assert.That(injectors.TryInjectTreatmentAmount(syringe, medic, patient, FixedPoint2.New(5), out var transferred), Is.False);
+            Assert.That(transferred, Is.EqualTo(FixedPoint2.Zero));
+            Assert.That(injectors.TryGetInjectionVolume(syringe, out var remaining), Is.True);
+            Assert.That(remaining, Is.EqualTo(FixedPoint2.New(15)));
+            Assert.That(blood.Volume, Is.EqualTo(bloodVolume));
+
+            var syringeSystem = SEntMan.System<AdvancedSyringeInjectionSystem>();
+            AdvancedHealthInjectionStatusEvent? Start(int id, BodyPartSlot slot)
+                => syringeSystem.HandleInput(medic, new(id, SEntMan.GetNetEntity(patient), SEntMan.GetNetEntity(syringe),
+                    slot, InjectionInputAction.Start));
+
+            Assert.That(Start(1, BodyPartSlot.Head)!.Failed, Is.True);
+            SEntMan.EventBus.RaiseLocalEvent(suit, new ToggleClothingEvent { Performer = patient });
+            Assert.That(SEntMan.System<InventorySystem>().TryGetSlotEntity(patient, "head", out _), Is.False);
+            Assert.That(Start(2, BodyPartSlot.Chest)!.Failed, Is.True, "Opening the helmet leaves the body covered.");
+            Assert.That(Start(3, BodyPartSlot.Head)!.Failed, Is.False, "An open helmet exposes the head.");
+        });
+
+        await Pair.RunTicksSync(12);
+        await Client.WaitAssertion(() =>
+        {
+            var root = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot;
+            Assert.That(root.Children.OfType<AdvancedHealthTreatmentMinigameWindow>(), Is.Empty);
+            CEntMan.System<AdvancedHealthClientSystem>().UseHeldItemOnPart(CEntMan.GetEntity(medicNet),
+                CEntMan.GetEntity(patientNet), BodyPartSlot.LeftForearm);
+        });
+        await Pair.RunTicksSync(12);
+        await Client.WaitAssertion(() => Assert.That(Client.ResolveDependency<IUserInterfaceManager>()
+            .WindowRoot.Children.OfType<AdvancedHealthTreatmentMinigameWindow>(), Is.Empty));
+    }
+
+    [Test]
+    public async Task CombatMedipenQuicklyRestoresSoftTissueAndTemporarilySlowsBleeding()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid combatPatient = default, standardPatient = default;
+        const BodyPartSlot slot = BodyPartSlot.LeftForearm;
+        var initialBleeding = 0f;
+        var initialSkin = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.SetMoles(Gas.Oxygen, Atmospherics.MolesCellStandard * 0.21f);
+            air.SetMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard * 0.79f);
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+            combatPatient = Inject("CombatMedipen", new MapCoordinates(5f, 5f, map.MapId));
+            standardPatient = Inject("BruteAutoInjector", new MapCoordinates(6f, 5f, map.MapId));
+            var health = SComp<AdvancedHealthComponent>(combatPatient);
+            var arm = health.BodyParts[slot];
+            initialBleeding = health.GetBloodLossRate(arm);
+            initialSkin = arm.SkinIntegrity;
+            Assert.That(initialBleeding, Is.GreaterThan(0f));
+
+            EntityUid Inject(string prototype, MapCoordinates location)
+            {
+                var patient = SEntMan.SpawnEntity("MobHuman", location);
+                var health = SComp<AdvancedHealthComponent>(patient);
+                health.BodyPartHitWeights.Clear();
+                health.BodyPartHitWeights[slot] = 1f;
+                SEntMan.System<DamageableSystem>().TryChangeDamage(patient,
+                    new DamageSpecifier { DamageDict = new() { ["Slash"] = 26 } }, ignoreResistances: true);
+                health.BodyParts[slot].Wounds.Add(new Wound { Type = WoundType.Fracture, BodyPart = slot });
+                var medipen = SEntMan.SpawnEntity(prototype, location);
+                Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(patient, medipen), Is.True);
+                var use = new UseInHandEvent(patient);
+                SEntMan.EventBus.RaiseLocalEvent(medipen, use);
+                Assert.That(use.Handled, Is.True);
+                return patient;
+            }
+        });
+
+        await Pair.RunSeconds(3);
+        await Server.WaitAssertion(() =>
+        {
+            var combat = SComp<AdvancedHealthComponent>(combatPatient);
+            var arm = combat.BodyParts[slot];
+            Assert.That(combat.GetBloodLossRate(arm), Is.LessThan(initialBleeding * 0.5f));
+            Assert.That(arm.Wounds.Single(wound => wound.Type == WoundType.Cut).ExternalBleedingRate,
+                Is.EqualTo(initialBleeding).Within(0.001f));
+            Assert.That(combat.Analgesia, Is.GreaterThan(0.5f));
+        });
+
+        await Pair.RunSeconds(7);
+        await Server.WaitAssertion(() =>
+        {
+            var combat = SComp<AdvancedHealthComponent>(combatPatient);
+            var standard = SComp<AdvancedHealthComponent>(standardPatient);
+            var arm = combat.BodyParts[slot];
+            Assert.That(arm.SkinIntegrity, Is.EqualTo(arm.MaxSkinIntegrity).Within(0.1f));
+            Assert.That(standard.BodyParts[slot].SkinIntegrity, Is.EqualTo(initialSkin).Within(0.1f));
+            Assert.That(combat.Pain, Is.LessThan(standard.Pain));
+            Assert.That(arm.Wounds.Any(wound => wound.Type == WoundType.Fracture), Is.True);
+        });
+
+        await Pair.RunSeconds(25);
+        await Server.WaitAssertion(() =>
+        {
+            var combat = SComp<AdvancedHealthComponent>(combatPatient);
+            Assert.That(combat.GetBloodLossRate(combat.BodyParts[slot]), Is.EqualTo(initialBleeding).Within(0.001f));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
 
     [Test]
     public async Task ExamineHealthUsesSelectedBodyPartAndUnlocksChipOnOperatingTable()
@@ -98,8 +313,9 @@ public sealed class AdvancedInjectionTests : GameTest
         return null;
     }
 
-    [Test]
-    public async Task ClothActionAppearsOnlyForBleedingPartAndIsAvailableInQuickSelector()
+    [TestCase("MaterialCloth", DressingMaterial.Cloth)]
+    [TestCase("MaterialWebSilk", DressingMaterial.Silk)]
+    public async Task ClothActionAppearsOnlyForBleedingPartAndIsAvailableInQuickSelector(string material, DressingMaterial expected)
     {
         var map = await Pair.CreateTestMap();
         NetEntity userNet = default;
@@ -110,10 +326,18 @@ public sealed class AdvancedInjectionTests : GameTest
             Server.PlayerMan.SetAttachedEntity(Server.PlayerMan.Sessions.Single(), user);
             var part = SEntMan.GetComponent<AdvancedHealthComponent>(user).BodyParts[BodyPartSlot.LeftForearm];
             part.Wounds.Add(new Wound { Type = WoundType.Cut, ExternalBleedingRate = 2 });
-            var cloth = SEntMan.SpawnEntity("MaterialCloth1", map.MapCoords);
-            var hands = SEntMan.GetComponent<HandsComponent>(user);
-            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickup(user, cloth, hands.ActiveHandId!), Is.True);
-            Assert.That(SEntMan.HasComponent<AdvancedBandageRollComponent>(cloth), Is.True);
+            var cloth = SEntMan.SpawnEntity(material, map.MapCoords);
+            var stacks = SEntMan.System<SharedStackSystem>();
+            stacks.SetCount(cloth, 2);
+            var verbs = SEntMan.System<SharedVerbSystem>();
+            var prepare = verbs.GetLocalVerbs(cloth, user, typeof(AlternativeVerb))
+                .Single(verb => verb.Text == Loc.GetString("advanced-health-prepare-dressing"));
+            verbs.ExecuteVerb(prepare, user, cloth);
+            Assert.That(stacks.GetCount(cloth), Is.EqualTo(1));
+            var dressing = SEntMan.System<SharedHandsSystem>().GetActiveItem(user);
+            Assert.That(dressing, Is.Not.Null);
+            Assert.That(SEntMan.HasComponent<StackComponent>(dressing!.Value), Is.False);
+            Assert.That(SComp<AdvancedBandageRollComponent>(dressing.Value).Material, Is.EqualTo(expected));
         });
         await Pair.RunTicksSync(10);
         await Client.WaitAssertion(() =>
@@ -132,6 +356,79 @@ public sealed class AdvancedInjectionTests : GameTest
             Assert.That(action.Visible, Is.True);
             Assert.That(action.Text, Is.EqualTo(label));
             popup.Close();
+        });
+    }
+
+    [Test]
+    public async Task StandingPatientCanStartSelfSurgeryFromQuickSelector()
+    {
+        var map = await Pair.CreateTestMap();
+        const BodyPartSlot slot = BodyPartSlot.LeftForearm;
+        EntityUid user = default;
+        NetEntity userNet = default, scalpelNet = default;
+        Button action = null!;
+        AdvancedHealthAimSelectorPopup popup = null!;
+        await Server.WaitAssertion(() =>
+        {
+            user = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var scalpel = SEntMan.SpawnEntity("Scalpel", map.MapCoords);
+            userNet = SEntMan.GetNetEntity(user);
+            scalpelNet = SEntMan.GetNetEntity(scalpel);
+            Server.PlayerMan.SetAttachedEntity(Server.PlayerMan.Sessions.Single(), user);
+            var health = SEntMan.GetComponent<AdvancedHealthComponent>(user);
+            health.NeedsOxygen = false;
+            var part = health.BodyParts[slot];
+            part.Wounds.Add(new Wound { Type = WoundType.Cut, BodyPart = slot, InternalBleedingRate = 1f });
+            part.IsSurgicalSitePrepared = true;
+            part.LocalAnesthesia = 100f;
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(user, scalpel), Is.True);
+        });
+        await Pair.RunTicksSync(10);
+        await Client.WaitAssertion(() =>
+        {
+            var player = CEntMan.GetEntity(userNet);
+            using var selfStatus = new AdvancedHealthFieldWindow(player, player);
+            Assert.That(Find<Button>(selfStatus, "MedicalChipReadings").Disabled, Is.False);
+
+            popup = new AdvancedHealthAimSelectorPopup();
+            popup.OpenAtCursor(new Vector2(500, 400));
+            var doll = typeof(AdvancedHealthAimSelectorPopup).GetField("_doll", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(popup)!;
+            doll.GetType().GetProperty("HoveredSlot")!.SetValue(doll, slot);
+            typeof(AdvancedHealthAimSelectorPopup).GetMethod("UpdateTreatment", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(popup, null);
+            action = Find<Button>(popup, "MedicalPartToolAction");
+            Assert.That(action.Visible, Is.True);
+        });
+        await Pair.RunTicksSync(1);
+        await Client.WaitAssertion(() =>
+        {
+            var size = new Vector2(1024, 768);
+            popup.Measure(size);
+            popup.Arrange(new UIBox2(Vector2.Zero, size));
+            Assert.That(action.Size.X, Is.Positive);
+            Assert.That(action.Size.Y, Is.Positive);
+        });
+        var screen = new ScreenCoordinates(action.GlobalPixelPosition + action.PixelSize / 2, action.Window?.Id ?? default);
+        foreach (var state in new[] { BoundKeyState.Down, BoundKeyState.Up })
+        {
+            await Client.DoGuiEvent(action, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick, state,
+                screen, default, action.Size / 2, action.PixelSize / 2));
+        }
+        await Pair.RunTicksSync(10);
+        await Client.WaitAssertion(() =>
+        {
+            popup.Close();
+            var minigame = Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children
+                .OfType<AdvancedHealthTreatmentMinigameWindow>().Single();
+            CEntMan.System<AdvancedHealthClientSystem>().CompleteTreatment(CEntMan.GetEntity(userNet), slot,
+                AdvancedTreatmentType.SurgicalAccess, 1f, CEntMan.GetEntity(scalpelNet));
+            minigame.Close();
+        });
+        await Pair.RunSeconds(12);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<AdvancedHealthComponent>(user).BodyParts[slot].IsSurgicalOpen, Is.True);
+            Server.PlayerMan.SetAttachedEntity(Server.PlayerMan.Sessions.Single(), null);
+            SEntMan.DeleteEntity(map.MapUid);
         });
     }
 
@@ -328,9 +625,9 @@ public sealed class AdvancedInjectionTests : GameTest
             var injectors = SEntMan.System<InjectorSystem>();
             AdvancedHealthInjectionInputEvent Input(InjectionInputAction action, float depth = 0)
                 => new(30, SEntMan.GetNetEntity(user), SEntMan.GetNetEntity(syringe), BodyPartSlot.LeftForearm, action, depth);
-            system.HandleInput(user, Input(InjectionInputAction.Start));
+            system.HandleInput(user, Input(InjectionInputAction.Start, 32));
             Assert.That(system.HandleInput(user, Input(InjectionInputAction.BreakNeedle))!.NeedleBroken, Is.False,
-                "A syringe outside tissue cannot leave a needle inside the patient.");
+                "Starting a treatment cannot insert the needle or leave a fragment by itself.");
             system.HandleInput(user, Input(InjectionInputAction.Adjust, 32));
             if (empty)
             {
@@ -355,6 +652,103 @@ public sealed class AdvancedInjectionTests : GameTest
             Assert.That(part.ForeignBodyCount, Is.EqualTo(1), "Duplicate messages cannot embed duplicate needles.");
             Assert.That(system.HandleInput(user, new(31, SEntMan.GetNetEntity(user), SEntMan.GetNetEntity(syringe), part.Slot,
                 InjectionInputAction.Start))!.Failed, Is.True);
+        });
+    }
+
+    [TestCase(InjectionInputAction.Adjust)]
+    [TestCase(InjectionInputAction.BreakNeedle)]
+    public async Task SyringeChecksArmorAgainWhenEquipmentChangesDuringTreatment(InjectionInputAction action)
+    {
+        var map = await Pair.CreateTestMap();
+        const BodyPartSlot slot = BodyPartSlot.Chest;
+        EntityUid medic = default, patient = default, syringe = default;
+        AdvancedSyringeInjectionSystem syringeSystem = default!;
+        AdvancedHealthInjectionInputEvent Input(int id, InjectionInputAction input, float depth = 0, bool held = false)
+            => new(id, SEntMan.GetNetEntity(patient), SEntMan.GetNetEntity(syringe), slot, input, depth, held);
+
+        await Server.WaitAssertion(() =>
+        {
+            medic = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            syringe = SEntMan.SpawnEntity("SyringeInaprovaline", map.MapCoords);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(medic, syringe), Is.True);
+            syringeSystem = SEntMan.System<AdvancedSyringeInjectionSystem>();
+            Assert.That(syringeSystem.HandleInput(medic, Input(1, InjectionInputAction.Start))!.Failed, Is.False);
+            Assert.That(syringeSystem.HandleInput(medic, Input(1, InjectionInputAction.Adjust, 32, true))!.Failed, Is.False);
+            EquipSealedSecurityHardsuit(patient, map.MapCoords);
+        });
+
+        await Pair.RunTicksSync(4);
+        await Server.WaitAssertion(() =>
+        {
+            var result = syringeSystem.HandleInput(medic, Input(1, action, 32, true));
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result!.Injected, Is.Zero);
+            Assert.That(result.Stopped, Is.True);
+            Assert.That(result.Failed, Is.True);
+            Assert.That(result.NeedleBroken, Is.False);
+            var blocked = syringeSystem.HandleInput(medic, Input(2, InjectionInputAction.Start));
+            Assert.That(blocked!.Failed, Is.True);
+            var part = SComp<AdvancedHealthComponent>(patient).BodyParts[slot];
+            Assert.That(part.Wounds, Is.Empty);
+            Assert.That(part.ForeignBodyCount, Is.Zero);
+            Assert.That(SEntMan.System<InjectorSystem>().TryGetInjectionVolume(syringe, out var remaining), Is.True);
+            Assert.That(remaining, Is.EqualTo(FixedPoint2.New(15)));
+        });
+    }
+
+    [Test]
+    public async Task RepeatedBrokenNeedlesDoNotStackAndAnOrdinaryVestReducesTheInjury()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var medic = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var unarmored = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var armored = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var vest = SEntMan.SpawnEntity("ClothingOuterArmorBasic", map.MapCoords);
+            Assert.That(SEntMan.System<InventorySystem>().TryEquip(armored, vest, "outerClothing"), Is.True);
+            var hands = SEntMan.System<SharedHandsSystem>();
+            var system = SEntMan.System<AdvancedSyringeInjectionSystem>();
+            const BodyPartSlot slot = BodyPartSlot.Chest;
+            var nextId = 0;
+
+            var bare = BreakNeedlesOn(unarmored);
+            var withVest = BreakNeedlesOn(armored);
+            Assert.That(withVest.SkinLoss, Is.Positive.And.LessThan(bare.SkinLoss));
+            Assert.That(withVest.Needle.Pain, Is.Positive.And.LessThan(bare.Needle.Pain));
+            Assert.That(withVest.Needle.ExternalBleedingRate, Is.Positive.And.LessThan(bare.Needle.ExternalBleedingRate));
+
+            (Wound Needle, float SkinLoss) BreakNeedlesOn(EntityUid target)
+            {
+                var health = SComp<AdvancedHealthComponent>(target);
+                var part = health.BodyParts[slot];
+                var initialSkin = part.SkinIntegrity;
+                var initialTrauma = health.TraumaLoad;
+                for (var attempt = 0; attempt < 12; attempt++)
+                {
+                    var syringe = SEntMan.SpawnEntity("SyringeInaprovaline", map.MapCoords);
+                    Assert.That(hands.TryPickupAnyHand(medic, syringe), Is.True);
+                    var id = ++nextId;
+                    AdvancedHealthInjectionInputEvent Input(InjectionInputAction action, float depth = 0)
+                        => new(id, SEntMan.GetNetEntity(target), SEntMan.GetNetEntity(syringe), slot, action, depth);
+                    Assert.That(system.HandleInput(medic, Input(InjectionInputAction.Start))!.Failed, Is.False);
+                    system.HandleInput(medic, Input(InjectionInputAction.Adjust, 32f));
+                    var result = system.HandleInput(medic, Input(InjectionInputAction.BreakNeedle));
+                    if (attempt == 0)
+                        Assert.That(result!.NeedleBroken, Is.True);
+                    Assert.That(hands.TryDrop(medic, syringe), Is.True);
+                }
+
+                Assert.That(part.ForeignBodyCount, Is.EqualTo(1));
+                Assert.That(health.TraumaLoad, Is.EqualTo(initialTrauma));
+                Assert.That(health.IsUnconscious, Is.False);
+                var needle = part.Wounds.Single(wound => wound.ForeignBody == ForeignBodyKind.Needle);
+                Assert.That(needle.ExternalBleedingRate, Is.InRange(0.001f, 0.1f));
+                Assert.That(needle.Pain, Is.InRange(0.01f, 4f));
+                Assert.That(initialSkin - part.SkinIntegrity, Is.InRange(0.01f, 2f));
+                return (needle, initialSkin - part.SkinIntegrity);
+            }
         });
     }
 
@@ -464,4 +858,19 @@ public sealed class AdvancedInjectionTests : GameTest
         });
     }
 
+    private EntityUid EquipSealedSecurityHardsuit(EntityUid patient, MapCoordinates coordinates)
+    {
+        var suit = SEntMan.SpawnEntity("ClothingOuterHardsuitSecurity", coordinates);
+        var inventory = SEntMan.System<InventorySystem>();
+        Assert.That(inventory.TryEquip(patient, suit, "outerClothing"), Is.True);
+        SEntMan.EventBus.RaiseLocalEvent(suit, new ToggleClothingEvent { Performer = patient });
+        Assert.That(inventory.TryGetSlotEntity(patient, "head", out _), Is.True);
+        return suit;
+    }
+
+    private void InteractWithPatient(EntityUid medic, EntityUid tool, EntityUid patient)
+    {
+        var interact = new AfterInteractEvent(medic, tool, patient, new EntityCoordinates(patient, Vector2.Zero), true);
+        SEntMan.EventBus.RaiseLocalEvent(tool, interact);
+    }
 }
