@@ -288,8 +288,8 @@ public sealed class PdaSpeakerSystem : EntitySystem
     {
         var volume = _config.GetCVar(CCVars.PdaSpeakerVolume);
         if (!(volume > 0) || _players.LocalEntity is not { } player ||
-            !TryGetEntity(track.Device, out var device) || !TryComp<TransformComponent>(device, out var sourceTransform) ||
-            !TryComp<TransformComponent>(player, out var listenerTransform) || sourceTransform.MapID != listenerTransform.MapID)
+            !TryGetEntity(track.Device, out var device) || !TryComp(device, out TransformComponent? sourceTransform) ||
+            !TryComp(player, out TransformComponent? listenerTransform) || sourceTransform.MapID != listenerTransform.MapID)
         {
             track.ReleaseAudio();
             return;
