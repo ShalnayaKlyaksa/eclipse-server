@@ -36,7 +36,7 @@ public sealed class PlanetaryTravelTest : GameTest
 
         await server.WaitPost(() =>
         {
-            var station = prototypes.Index<GameMapPrototype>("Box");
+            var station = prototypes.Index(new ProtoId<GameMapPrototype>("Box"));
             var mapsBeforeRoundLoad = planets.GetLavalands().Count;
             entities.EventBus.RaiseEvent(EventSource.Local, new LoadingMapsEvent([station]));
 

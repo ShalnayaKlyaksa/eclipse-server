@@ -1,3 +1,5 @@
+#nullable enable annotations
+
 using Content.Client._Eclipse.Cooking;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.Cooking;

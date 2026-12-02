@@ -16,6 +16,7 @@ using Content.Shared.Station.Components;
 using Content.Shared.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._Eclipse;
 
@@ -35,7 +36,8 @@ public sealed class ShuttlePlanetaryRoutingTest : GameTest
 
         await Server.WaitAssertion(() =>
         {
-            SEntMan.EventBus.RaiseEvent(EventSource.Local, new LoadingMapsEvent([SProtoMan.Index<GameMapPrototype>("Box")]));
+            var stationMap = SProtoMan.Index(new ProtoId<GameMapPrototype>("Box"));
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, new LoadingMapsEvent([stationMap]));
             var actualConsole = SEntMan.SpawnEntity("ComputerShuttle", craft.GridCoords);
             var helm = actualConsole;
             if (cargoProxy)

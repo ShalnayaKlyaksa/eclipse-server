@@ -1,3 +1,5 @@
+#nullable enable annotations
+
 using System.Linq;
 using System.Reflection;
 using Content.Client._Eclipse.AdvancedHealth;
