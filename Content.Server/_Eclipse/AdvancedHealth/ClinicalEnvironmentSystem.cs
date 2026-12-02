@@ -15,7 +15,7 @@ public sealed class ClinicalEnvironmentSystem : EntitySystem
     public override void Update(float frameTime)
     {
         _elapsed += frameTime;
-        if (_elapsed < 5) return;
+        if (_elapsed < 15f) return;
         _elapsed = 0;
         var sources = EntityQueryEnumerator<EclipseLivingCoreComponent, TransformComponent>();
         while (sources.MoveNext(out var core, out _, out var transform))

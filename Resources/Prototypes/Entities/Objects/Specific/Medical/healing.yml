@@ -14,8 +14,8 @@
     price: 0
 
 - type: entity
-  name: ointment
-  description: Used to treat those nasty burns. Less effective on caustic burns.
+  name: burn ointment
+  description: Apply to a clean burn on the affected body part. Soothes pain and repairs soft tissue.
   parent: BaseHealingItem
   id: Ointment
   suffix: Full
@@ -68,7 +68,7 @@
 
 - type: entity
   name: regenerative mesh
-  description: Used to treat even the nastiest burns. Also effective against caustic burns.
+  description: Apply to a clean burn to repair more soft tissue per use than ordinary burn ointment.
   parent: BaseHealingItem
   id: RegenerativeMesh
   suffix: Full
@@ -119,7 +119,7 @@
 
 - type: entity
   name: bruise pack
-  description: A therapeutic gel pack for closed bruises.
+  description: Apply to a closed bruise on the affected body part to soothe pain and repair soft tissue.
   parent: BaseHealingItem
   id: Brutepack
   suffix: Full
@@ -166,7 +166,7 @@
 
 - type: entity
   name: medicated suture
-  description: A medicated thread for closing clean cuts and punctures.
+  description: Medicated thread for closing cuts and punctures to stop external bleeding. Clean and examine the wound before stitching when you can.
   parent: BaseHealingItem
   id: MedicatedSuture
   suffix: Full
@@ -257,7 +257,6 @@
   description: Some sterile gauze to wrap around bloody stumps.
   parent: BaseHealingItem
   id: Gauze
-  suffix: Full
   components:
   - type: AdvancedTreatment
     treatment: Bandage
@@ -291,24 +290,26 @@
       params:
         volume: 1.0
         variation: 0.125
-  - type: Stack
-    stackType: Gauze
-    count: 10
-  - type: StackPrice
+  - type: StaticPrice
     price: 10
 
 - type: entity
   id: Gauze1
   parent: Gauze
-  suffix: Single
-  components:
-  - type: Stack
-    count: 1
 
 - type: entity
-  name: aloe cream
-  description: A topical cream for burns.
-  parent: Ointment ##Yes it's a direct reskin
+  id: LegacyGauzeStack
+  parent: Gauze
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Stack
+    stackType: Gauze
+    count: 10
+
+- type: entity
+  name: aloe burn cream
+  description: Apply to a clean burn on the affected body part.
+  parent: Ointment
   id: AloeCream
   components:
   - type: Sprite

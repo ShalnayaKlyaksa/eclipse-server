@@ -90,28 +90,8 @@
   name: cloth
   suffix: Full
   components:
-  - type: AdvancedTreatment
-    treatment: Bandage
-  - type: AdvancedBandageRoll
-    material: Cloth
-  - type: Healing
-    damageContainers:
-      - Biological
-    damage:
-      types:
-        Slash: -0.5
-        Piercing: -0.5
-    bloodlossModifier: -4
-    healingBeginSound:
-      path: "/Audio/Items/Medical/brutepack_begin.ogg"
-      params:
-        volume: 1.0
-        variation: 0.125
-    healingEndSound:
-      path: "/Audio/Items/Medical/brutepack_end.ogg"
-      params:
-        volume: 1.0
-        variation: 0.125
+  - type: ImprovisedDressingSource
+    dressing: AdvancedClothDressing
   - type: Stack
     stackType: Cloth
     baseLayer: base
@@ -590,6 +570,8 @@
   description: A webby material.
   suffix: Full
   components:
+  - type: ImprovisedDressingSource
+    dressing: AdvancedSilkDressing
   - type: PhysicalComposition
     materialComposition:
       WebSilk: 100

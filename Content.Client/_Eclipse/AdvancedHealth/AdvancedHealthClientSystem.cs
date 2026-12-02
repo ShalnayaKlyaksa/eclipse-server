@@ -203,10 +203,11 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
             label = Loc.GetString("advanced-health-action-drawblood");
             return true;
         }
-        var canOperate = user != target && EntityManager.System<SharedSurgicalPositionSystem>().CanOperateOn((target, health));
-        if (canOperate && part.IsSurgicalOpen && TryComp<OrganComponent>(tool.Value, out var graft)
+        var canOperate = EntityManager.System<SharedSurgicalPositionSystem>().CanOperateOn((target, health), user);
+        if (canOperate && TryComp<OrganComponent>(tool.Value, out var graft)
             && graft.Category is { } category && AdvancedOrganAnatomy.IsTransplantable(category.Id)
-            && AdvancedOrganAnatomy.Region(category.Id) == slot)
+            && AdvancedOrganAnatomy.Region(category.Id) == slot
+            && AdvancedTreatmentRules.GetOrganSurgeryBlocker(part, health.IsUnderGeneralAnesthesia) == null)
         {
             label = Loc.GetString("advanced-health-minigame-title-organimplantation");
             return true;
@@ -217,8 +218,8 @@ public sealed class AdvancedHealthClientSystem : EntitySystem
             var selectedOrgan = aim.SurgicalOrgan.ToString();
             if (AdvancedOrganAnatomy.Region(selectedOrgan) == slot)
             {
-                if (treatment == AdvancedTreatmentType.InternalHemostasis && part.IsSurgicalOpen
-                    && !AdvancedTreatmentRules.IsNeeded(part, treatment, health.IsUnderGeneralAnesthesia))
+                if (treatment == AdvancedTreatmentType.InternalHemostasis
+                    && AdvancedTreatmentRules.GetOrganSurgeryBlocker(part, health.IsUnderGeneralAnesthesia) == null)
                 {
                     label = Loc.GetString("advanced-health-minigame-title-organextraction");
                     return true;

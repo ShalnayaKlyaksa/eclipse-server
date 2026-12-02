@@ -45,6 +45,12 @@ public sealed partial class InteractionVerbPrototype : IPrototype, IInheritingPr
     public SpriteSpecifier? Icon;
 
     /// <summary>
+    ///     Shows this innate interaction in the emote wheel when targeting another character.
+    /// </summary>
+    [DataField]
+    public bool ShowInEmoteMenu;
+
+    /// <summary>
     ///     Specifies what effects are shown when this verb is performed successfully, or unsuccessfully.
     ///     Effects specified here are shown after the associated do-after has ended, if any.
     /// </summary>
@@ -159,6 +165,12 @@ public sealed partial class InteractionVerbPrototype : IPrototype, IInheritingPr
     /// <remarks>The misleading yml name is kept for backwards compatibility with downstreams.</remarks>
     [DataField("requiresCanInteract")]
     public bool RequiresCanAccess = true;
+
+    /// <summary>
+    ///     Whether the user must be able to see the target to perform the interaction.
+    /// </summary>
+    [DataField]
+    public bool RequiresLineOfSight;
 
     /// <summary>
     ///     If true, this verb can be invoked by the user on itself.

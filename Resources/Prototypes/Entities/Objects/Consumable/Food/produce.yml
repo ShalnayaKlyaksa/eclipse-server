@@ -2482,6 +2482,9 @@
   name: cluster of world peas
   description: It's rumored to bring peace to any who consume it.
   components:
+  - type: Edible
+    solution: food
+    requiresSpecialDigestion: true
   - type: FlavorProfile
     flavors:
       - numbingtranquility
@@ -2498,6 +2501,7 @@
           Quantity: 2
   - type: Sprite
     sprite: Objects/Specific/Hydroponics/world_pea.rsi
+    state: produce
   - type: Item
     heldPrefix: produce
   - type: Produce

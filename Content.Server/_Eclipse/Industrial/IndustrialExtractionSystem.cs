@@ -1,3 +1,4 @@
+using Content.Server._Eclipse.PlanetaryMining;
 using Content.Server.Power.EntitySystems;
 using Content.Shared._Eclipse.Industrial;
 using Content.Shared.DoAfter;
@@ -106,6 +107,8 @@ public sealed class IndustrialExtractionSystem : EntitySystem
     {
         if (!processor.Enabled)
             return IndustrialProcessorState.Paused;
+        if (TryComp<PlanetaryMiningClaimComponent>(uid, out var claim) && !claim.CanOperate)
+            return IndustrialProcessorState.Idle;
         if (!xform.Anchored || FindDeposit(uid, xform) is not { Remaining: > 0 } deposit)
             return IndustrialProcessorState.Idle;
         if (extractor.RequiredTechnology is { } technology &&

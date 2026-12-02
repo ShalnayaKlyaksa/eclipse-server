@@ -8,7 +8,7 @@
   components:
   - type: BallisticAmmoProvider
     mayTransfer: true
-    capacity: 80
+    capacity: 30
   - type: Item
     size: Normal
   - type: ContainerContainer
@@ -59,6 +59,7 @@
   components:
   - type: BallisticAmmoProvider
     proto: ShellShotgun
+    capacity: 16
     whitelist:
       tags:
       - ShellShotgun

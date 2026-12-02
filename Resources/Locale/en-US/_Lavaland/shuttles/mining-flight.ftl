@@ -1,0 +1,20 @@
+mining-flight-tab-planets = Orbital chart
+mining-flight-tab-docks = Docks and return
+mining-flight-planet-heading = Mining destinations
+mining-flight-no-planets = No landing data
+mining-flight-sector-heading = Landing sector
+mining-flight-sector-select = Select a sector
+mining-flight-sector-coordinate = Sector { $x } · { $y }
+mining-flight-sector-size = Surface area 144 × 144 tiles
+mining-flight-globe-controls = Drag to rotate · Scroll to zoom
+mining-flight-center = Reset view
+
+mining-flight-drive = Solumbrite drive
+mining-flight-jump = Initiate jump
+mining-flight-select-sector = Select a landing sector on the chart.
+mining-flight-status-awaiting = Waiting for telemetry
+mining-flight-status-available = Standby
+mining-flight-status-starting = Charging the Solumbrite core
+mining-flight-status-travelling = Jump in progress
+mining-flight-status-arriving = Returning to normal space
+mining-flight-status-cooldown = Cooling the core

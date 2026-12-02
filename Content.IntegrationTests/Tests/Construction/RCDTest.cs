@@ -1,10 +1,15 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
+using Content.Shared._Eclipse.Industrial;
 using Content.Shared.Charges.Systems;
 using Content.Shared.RCD;
 using Content.Shared.RCD.Components;
+using Content.Shared.RCD.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.Construction;
@@ -225,6 +230,64 @@ public sealed class RCDTest : InteractionTest
 
         // Check that there are no entities left.
         await AssertEntityLookup();
+    }
+
+    [Test]
+    public async Task FactoryRcdPlacesLayeredAndIndustrialPipes()
+    {
+        var gas = TileCenterNearPlayer(new Vector2(0, 1));
+        var items = TileCenterNearPlayer(new Vector2(1, 0));
+        var liquids = TileCenterNearPlayer(new Vector2(0, -1));
+        foreach (var tile in new[] { gas, items, liquids })
+            await SetTile(PlatingRCD, FromServer(tile), MapData.Grid);
+
+        var tool = await PlaceInHands("FactoryRCD");
+        var chargeSystem = SEntMan.System<SharedChargesSystem>();
+        var initialCharges = chargeSystem.GetCurrentCharges(ToServer(tool));
+
+        await Build("FactoryRCDPipeStraight", gas);
+        await Build("FactoryRCDPipeStraight", gas.Offset(RCDSystem.PipeLayerGuideOffset));
+        await Build("FactoryRCDPipeFourway", gas);
+        await Build("FactoryRCDLpItemPipe", items);
+        await Build("FactoryRCDLpItemPipe", items.Offset(-RCDSystem.PipeLayerGuideOffset));
+        await Build("FactoryRCDLpItemPipe", items);
+        await Build("FactoryRCDBasicLiquidPipe", liquids);
+        await Build("FactoryRCDBasicLiquidPipe", liquids);
+
+        await Server.WaitPost(() =>
+        {
+            var map = SEntMan.System<SharedMapSystem>();
+            var grid = SEntMan.GetComponent<MapGridComponent>(MapData.Grid);
+            var gasPipes = At(gas).Select(PrototypeId);
+            var itemPipes = At(items).ToArray();
+            var liquidPipes = At(liquids).Select(PrototypeId);
+
+            Assert.That(gasPipes, Is.EquivalentTo(new[] { "GasPipeStraight", "GasPipeStraightAlt1" }));
+            Assert.That(itemPipes.Select(PrototypeId), Is.EquivalentTo(new[] { "LpItemPipe", "LpItemPipe" }));
+            Assert.That(itemPipes.Select(entity => SEntMan.GetComponent<ItemPipeLayersComponent>(entity).CurrentPipeLayer),
+                Is.EquivalentTo(new[] { ItemPipeLayer.Primary, ItemPipeLayer.Tertiary }));
+            Assert.That(liquidPipes, Is.EquivalentTo(new[] { "BasicLiquidPipe" }));
+
+            IEnumerable<EntityUid> At(EntityCoordinates coordinates) =>
+                map.GetAnchoredEntities((MapData.Grid, grid), map.TileIndicesFor(MapData.Grid, grid, coordinates));
+
+            string PrototypeId(EntityUid entity) => SEntMan.GetComponent<MetaDataComponent>(entity).EntityPrototype!.ID;
+        });
+        Assert.That(chargeSystem.GetCurrentCharges(ToServer(tool)), Is.EqualTo(initialCharges - 14));
+
+        async Task Build(ProtoId<RCDPrototype> recipe, EntityCoordinates coordinates)
+        {
+            await SetRcdProto(tool, recipe);
+            await Interact(null, coordinates);
+            await RunSeconds(ProtoMan.Index(recipe).Delay + 1);
+        }
+
+        EntityCoordinates TileCenterNearPlayer(Vector2 offset)
+        {
+            var coordinates = Transform.WithEntityId(new EntityCoordinates(SPlayer, offset), MapData.Grid);
+            var position = coordinates.Position;
+            return new EntityCoordinates(MapData.Grid, new Vector2(MathF.Floor(position.X) + 0.5f, MathF.Floor(position.Y) + 0.5f));
+        }
     }
 
     private async Task SetRcdProto(NetEntity rcd, ProtoId<RCDPrototype> protoId)

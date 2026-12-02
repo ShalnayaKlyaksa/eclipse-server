@@ -1,8 +1,7 @@
 <controls:BoxContainer Visible="False"
               HorizontalExpand="True"
               xmlns:controls="https://spacestation14.io"
-              xmlns:ui="clr-namespace:Content.Client.Shuttles.UI"
-              xmlns:controls1="clr-namespace:Content.Client.UserInterface.Controls">
+              xmlns:ui="clr-namespace:Content.Client.Shuttles.UI">
                 <ui:ShuttleNavControl Name="NavRadar"
                                  MouseFilter="Stop"
                                  VerticalAlignment="Stretch"
@@ -16,14 +15,13 @@
                       VerticalExpand="True"
                       MinWidth="256"
                       MaxWidth="256"
-                      Margin="5 0 5 5"
-                      Orientation="Vertical">
-                    <controls1:StripeBack
-                        MinSize="48 48">
+                      Margin="5 5 5 5"
+                      Orientation="Vertical" SeparationOverride="8">
+                    <controls:PanelContainer StyleClasses="ShuttleConsoleSection" MinHeight="36">
                         <controls:Label Name="NavDisplayLabel" Text="{controls:Loc 'shuttle-console-display-label'}"
-                               VerticalExpand="True"
+                               StyleClasses="ShuttleConsoleSubheading" VerticalAlignment="Center"
                                HorizontalAlignment="Center"/>
-                    </controls1:StripeBack>
+                    </controls:PanelContainer>
                     <controls:GridContainer Columns="2"
                                    HorizontalAlignment="Stretch"
                                    VerticalAlignment="Top"
@@ -51,19 +49,18 @@
                                HorizontalExpand="True"
                                Align="Right"/>
                     </controls:GridContainer>
-                    <controls1:StripeBack
-                        MinSize="48 48">
+                    <controls:PanelContainer StyleClasses="ShuttleConsoleSection" MinHeight="36">
                         <controls:Label Name="NavSettingsLabel" Text="{controls:Loc 'shuttle-console-nav-settings'}"
-                               VerticalExpand="True"
+                               StyleClasses="ShuttleConsoleSubheading" VerticalAlignment="Center"
                                HorizontalAlignment="Center"/>
-                    </controls1:StripeBack>
+                    </controls:PanelContainer>
                     <controls:Button Name="IFFToggle"
                             Text="{controls:Loc 'shuttle-console-iff-toggle'}"
-                            TextAlign="Center"
+                            TextAlign="Center" StyleClasses="ShuttleConsoleSelection" MinHeight="34"
                             ToggleMode="True"/>
                     <controls:Button Name="DockToggle"
                             Text="{controls:Loc 'shuttle-console-dock-toggle'}"
-                            TextAlign="Center"
+                            TextAlign="Center" StyleClasses="ShuttleConsoleSelection" MinHeight="34"
                             ToggleMode="True"/>
                 </controls:BoxContainer>
             </controls:BoxContainer>

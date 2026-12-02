@@ -21,12 +21,19 @@ public sealed partial class LiquidPipeNetworkSystem
         SubscribeLocalEvent<IndustrialFluidProcessorComponent, SolutionContainerChangedEvent>(OnProcessorContentsChanged);
         SubscribeLocalEvent<LiquidPipeEndpointComponent, MapInitEvent>((Entity<LiquidPipeEndpointComponent> ent, ref MapInitEvent _) => InvalidateProcessorConnections(ent));
         SubscribeLocalEvent<LiquidPipeEndpointComponent, AnchorStateChangedEvent>((Entity<LiquidPipeEndpointComponent> ent, ref AnchorStateChangedEvent _) => InvalidateProcessorConnections(ent));
+        SubscribeLocalEvent<LiquidPipeEndpointComponent, MoveEvent>(OnEndpointRotated);
         SubscribeLocalEvent<LiquidPipeEndpointComponent, EntityTerminatingEvent>((Entity<LiquidPipeEndpointComponent> ent, ref EntityTerminatingEvent _) => InvalidateProcessorConnections(ent));
         SubscribeLocalEvent<LiquidPipeEndpointComponent, SolutionContainerChangedEvent>((Entity<LiquidPipeEndpointComponent> ent, ref SolutionContainerChangedEvent _) => WakeEndpointNetworks(ent));
     }
 
     private void OnProcessorContentsChanged(Entity<IndustrialFluidProcessorComponent> ent, ref SolutionContainerChangedEvent args)
         => WakeEndpointNetworks(ent);
+
+    private void OnEndpointRotated(Entity<LiquidPipeEndpointComponent> ent, ref MoveEvent args)
+    {
+        if (args.Component.Anchored && args.OldRotation != args.NewRotation)
+            InvalidateProcessorConnections(ent);
+    }
 
     private void WakeEndpointNetworks(EntityUid uid)
     {
@@ -85,7 +92,7 @@ public sealed partial class LiquidPipeNetworkSystem
                     if (HasComp<IndustrialFluidProcessorComponent>(other.Value) && TryComp<IndustrialProcessorComponent>(other.Value, out var processor))
                         mode = processor.GetLiquidPortMode(direction.GetOpposite());
                     else if (TryComp<LiquidPipeEndpointComponent>(other.Value, out var tank))
-                        mode = tank.GetPortMode(direction.GetOpposite());
+                        mode = tank.GetPortMode(direction.GetOpposite(), Transform(other.Value).LocalRotation);
                     if (mode == LiquidPortMode.Disabled)
                         continue;
                     network.Endpoints.Add((uid, other.Value, direction.GetOpposite(), mode));
@@ -112,7 +119,7 @@ public sealed partial class LiquidPipeNetworkSystem
             if (processor.InTransaction || processor.GetLiquidPortMode(face) != mode) return FixedPoint2.Zero;
             solutionName = mode == LiquidPortMode.Input ? fluid.InputSolution : fluid.OutputSolution;
         }
-        else if (TryComp(uid, out tank) && tank.GetPortMode(face) == mode)
+        else if (TryComp(uid, out tank) && tank.GetPortMode(face, Transform(uid).LocalRotation) == mode)
             solutionName = mode == LiquidPortMode.Input ? tank.InputSolution : tank.OutputSolution;
         else return FixedPoint2.Zero;
         if (!_solutions.TryGetSolution(pipe, LiquidPipeComponent.SolutionName, out var pipeEntity, out var pipeSolution) ||

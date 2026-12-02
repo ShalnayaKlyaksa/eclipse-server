@@ -17,7 +17,7 @@
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]
   id: CrateArmoryShotgun
   name: shotgun crate
-  description: For when the enemy absolutely needs to be replaced with lead. Contains two Enforcer Combat Shotguns, and some standard shotgun shells. Requires Armory access to open.
+  description: Contains two Enforcer combat shotguns and four boxes of .50 shells, two each of buckshot and slugs. Requires Armory access to open.
   components:
   - type: EntityTableContainerFill
     containers:
@@ -26,7 +26,9 @@
         - id: WeaponShotgunEnforcer
           amount: 2
         - id: BoxLethalshot
-          amount: 4
+          amount: 2
+        - id: BoxShotgunSlug
+          amount: 2
 
 - type: entity
   parent: [ CrateWeaponSecure, BaseSecurityContraband ]

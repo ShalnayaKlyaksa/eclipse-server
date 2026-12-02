@@ -1,6 +1,6 @@
-ent-ClothingOuterHardsuitAshLegionElite = элитный скафандр Легион пепла
-    .desc = { ent-ClothingOuterHardsuitAshLegion.desc }
-ent-ClothingOuterHardsuitAshLegion = скафандр Легион пепла
-    .desc = Модернизированная версия боевого скафандра Синдиката, отличающаяся повышенной огнестойкостью, устойчивостью к давлению и превосходной броней.
-ent-ClothingOuterHardsuitSyndicateAshLegion = скафандр Легион пепла
+ent-ClothingOuterHardsuitAshLegionElite = элитный скафандр Легиона пепла
+    .desc = Улучшенный скафандр с усиленной защитой от пуль, огня и радиации.
+ent-ClothingOuterHardsuitAshLegion = скафандр Легиона пепла
+    .desc = Штатный боевой скафандр Легиона пепла для абордажа и работы в вакууме.
+ent-ClothingOuterHardsuitSyndicateAshLegion = скафандр Легиона пепла
     .desc = { ent-ClothingOuterHardsuitAshLegion.desc }

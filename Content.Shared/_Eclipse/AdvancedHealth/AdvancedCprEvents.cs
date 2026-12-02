@@ -76,6 +76,9 @@ public enum AdvancedCprFeedback : byte
     HoldLonger,
     ReleaseSooner,
     ReleaseBetween,
+    Restarted,
+    NoPulse,
+    PulsePresent,
 }
 
 [Serializable, NetSerializable]

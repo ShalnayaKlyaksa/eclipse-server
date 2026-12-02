@@ -53,13 +53,15 @@ public sealed partial class GameMapPrototype : IPrototype
     /// </summary>
     public IReadOnlyDictionary<string, StationConfig> Stations => _stations;
 
-    [DataField]
-    public List<ProtoId<LavalandMapPrototype>> Planets = new()
-    {
+    public static IReadOnlyList<ProtoId<LavalandMapPrototype>> DefaultMiningPlanets { get; } =
+    [
         "Lavaland",
         "EclipseIceMoon",
         "EclipseAshDunes",
-    };
+    ];
+
+    [DataField]
+    public List<ProtoId<LavalandMapPrototype>> Planets = new(DefaultMiningPlanets);
 
     /// <summary>
     /// Performs a shallow clone of this map prototype, replacing <c>MapPath</c> with the argument.
@@ -73,7 +75,8 @@ public sealed partial class GameMapPrototype : IPrototype
             ID = ID,
             MapName = MapName,
             MapPath = mapPath,
-            _stations = _stations
+            _stations = _stations,
+            Planets = new List<ProtoId<LavalandMapPrototype>>(Planets),
         };
 #pragma warning restore RA0039
     }

@@ -48,23 +48,19 @@
 - type: entity
   parent: ClothingBackpackDuffelAshLegionAmmo
   id: ClothingBackpackDuffelAshLegionAmmoFilled
-  name: ammo bundle
-  description: "Reloading! Contains 4 magazines for the C-20r, 5 drums for the Bulldog, 3 magazines for the Estoc DMR, and 2 ammo boxes for the L6 SAW."
+  name: Ash Legion ammunition bundle
+  description: "Contains two magazines each for the Commissar, the Ash Legion SMG and the AKM, plus a buckshot drum and a slug drum for the Bulldog."
   components:
   - type: StorageFill
     contents:
-      - id: MagazineLightRifle
-        amount: 4
-      - id: MagazinePistolSubMachineGun
-        amount: 4
-      - id: MagazineShotgun
-        amount: 4
-      - id: MagazineRifle
-        amount: 3
-      - id: MagazineShotgunSlug
-        amount: 1
-      - id: MagazineLightRifleBox
+      - id: MagazinePistol
         amount: 2
+      - id: MagazinePistolSubMachineGun
+        amount: 2
+      - id: MagazineLightRifle
+        amount: 2
+      - id: MagazineShotgun
+      - id: MagazineShotgunSlug
 
 - type: entity
   parent: ClothingBackpackDuffelAshLegionAmmo
@@ -112,19 +108,14 @@
   components:
   - type: StorageFill
     contents:
-      - id: DefibrillatorSyndicate
-      - id: MedkitCombatFilled
-        amount: 4
-      - id: Tourniquet
-        amount: 4
-      - id: CombatMedipen
-        amount: 4
-      - id: PunctAutoInjector
-        amount: 4
-      - id: PyraAutoInjector
-        amount: 4
-      - id: AirlossAutoInjector
-        amount: 4
+      - id: DefibrillatorCompact
+      - id: MedkitAshLegionFieldFilled
+        amount: 2
+      - id: AdvancedEmergencySalineKit
+      - id: EclipseRingersPack
+        amount: 2
+      - id: AdvancedForcepsPack
+      - id: AdvancedThoracicDrainKit
 
 - type: entity
   parent: ClothingBackpackDuffelAshLegion
@@ -138,12 +129,12 @@
         children:
         - id: WeaponSubMachineGunAshLegionSMG
         - id: MagazinePistolSubMachineGun
-          amount: 3
+          amount: 2
         - id: MagazinePistol
         - id: AshLegionJawsOfLife
         - id: C4
           amount: 2
-        - id: MedkitCombatFilled
+        - id: MedkitAshLegionFieldFilled
         - id: EmpImplanterAshLegion
         - id: ClothingShoesBootsMagAshLegion
         - id: AgentIDCard

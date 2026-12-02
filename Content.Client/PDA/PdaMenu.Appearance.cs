@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using Content.Shared.PDA;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
 using Robust.Client.UserInterface;
@@ -46,7 +47,7 @@ public sealed partial class PdaMenu
         var wallpapers = new BoxContainer { SeparationOverride = 6 };
         var wallpaperButtons = new ButtonGroup();
         ContainerButton? selectedWallpaper = null;
-        foreach (var id in _profile.Owned.Where(id => id != "studio"))
+        foreach (var id in _profile.Owned.Where(id => PdaCosmetics.Find(id) is { IsWallpaper: true }))
         {
             var select = new ContainerButton
             {

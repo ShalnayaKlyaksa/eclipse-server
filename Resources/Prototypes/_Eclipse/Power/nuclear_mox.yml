@@ -68,6 +68,8 @@
   name: reactor heat transfer plate
   description: Place next to fuel hatches to improve heat removal through the conditioning station.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorHeatSinkFlatpack
   - type: NuclearReactorPart
     kind: HeatSink
   - type: Sprite
@@ -77,12 +79,11 @@
 
 - type: entity
   id: NuclearReactorHeatSinkFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor heat transfer plate flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorHeatSink
-    qualityNeeded: Anchoring
 
 - type: entity
   id: NuclearThoriumCrate
@@ -112,6 +113,8 @@
   name: reactor conditioning station
   description: Mount south of a shield tile that borders the active zone. Connect reagents from the west, cold gas from the south and warm gas return to the east.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorConditionerFlatpack
   - type: NuclearReactorConditioner
   - type: Sprite
     state: conditioner
@@ -148,12 +151,11 @@
 
 - type: entity
   id: NuclearReactorConditionerFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor conditioning station flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorConditioner
-    qualityNeeded: Anchoring
 
 - type: industrialRecipe
   id: AssembleNuclearUraniumCell

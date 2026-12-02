@@ -7,6 +7,8 @@
     - !type:NestedSelector
       tableId: CoreMedicineReagentBottleTable
       rolls: 2
+    - id: AdvancedPressureBandage
+    - id: AdvancedSplint
     - !type:GroupSelector # Basic topicals
       rolls: 7
       children:
@@ -123,6 +125,9 @@
     - id: ClothingBeltMedicalEMTFilled
     - id: JetInjector
     - id: HandheldHealthAnalyzer
+    - id: AdvancedEmergencySalineKit
+    - id: AdvancedManualVentilationBag
+    - id: AdvancedTraumaShears
     - id: BoxBodyBag
     - !type:GroupSelector
       children:

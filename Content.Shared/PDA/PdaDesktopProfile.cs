@@ -5,19 +5,22 @@ namespace Content.Shared.PDA;
 /// <summary>Account cosmetics use the existing Eclipse Merits / Shards wallet.</summary>
 public static class PdaCosmetics
 {
+    public const string MediaPlayerId = "media-player";
+
     public static readonly PdaCosmetic[] Catalog =
     [
         new("orbit", 0, 0),
         new("aurora", 120, 3),
         new("sunset", 160, 4),
         new("blueprint", 80, 2),
-        new("studio", 250, 6),
+        new("studio", 250, 6, IsWallpaper: false),
+        new(MediaPlayerId, 200, 5, IsWallpaper: false),
     ];
 
     public static PdaCosmetic? Find(string id) => Array.Find(Catalog, item => item.Id == id);
 }
 
-public sealed record PdaCosmetic(string Id, int Merits, int Shards);
+public sealed record PdaCosmetic(string Id, int Merits, int Shards, bool IsWallpaper = true);
 
 [Serializable, NetSerializable]
 public sealed class PdaDesktopProfile

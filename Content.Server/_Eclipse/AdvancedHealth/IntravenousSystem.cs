@@ -10,9 +10,11 @@ using Content.Shared.DragDrop;
 using Content.Shared.Examine;
 using Content.Shared.FixedPoint;
 using Content.Shared.Interaction;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Containers;
+using Robust.Shared.Map;
 
 namespace Content.Server._Eclipse.AdvancedHealth;
 
@@ -27,8 +29,13 @@ public sealed class IntravenousSystem : EntitySystem
     [Dependency] private readonly ItemSlotsSystem _slots = default!;
     [Dependency] private readonly ReactiveSystem _reactive = default!;
     [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
+    [Dependency] private readonly SharedContainerSystem _containers = default!;
+    [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     private const string BagSlot = "iv_bag";
+    private const float LineRange = 1.5f;
+    private const float FollowDistance = 0.8f;
+    private const float FollowThreshold = 1.05f;
     private float _elapsed;
 
     public override void Initialize()
@@ -63,14 +70,16 @@ public sealed class IntravenousSystem : EntitySystem
     private bool CanConnect(EntityUid user, EntityUid stand, EntityUid patient)
         => _actions.CanConsciouslyPerformAction(user) && _actions.CanInteract(user, patient)
             && _interaction.InRangeUnobstructed(user, stand) && _interaction.InRangeUnobstructed(user, patient)
-            && CanReachPatient(stand, patient);
+            && CanReachPatient(stand, patient) && TryComp<AdvancedHealthComponent>(patient, out var health)
+            && _blood.HasVascularAccess((patient, health), user);
 
     private bool CanReachPatient(EntityUid stand, EntityUid patient)
         => TryComp<AdvancedHealthComponent>(patient, out var health) && health.HasBlood
             && health.BodyParts.Values.Any(part => part.Slot is BodyPartSlot.LeftForearm or BodyPartSlot.RightForearm
                 && !part.IsDestroyed && !part.HasTourniquet)
             && _solutions.TryGetInjectableSolution(patient, out _, out _)
-            && _interaction.InRangeUnobstructed(stand, patient, range: 1.5f);
+            && !_containers.IsEntityOrParentInContainer(stand) && !_containers.IsEntityOrParentInContainer(patient)
+            && _interaction.InRangeUnobstructed(_transform.GetMapCoordinates(stand), _transform.GetMapCoordinates(patient), LineRange);
 
     private void OnConnect(Entity<IntravenousStandComponent> stand, ref IvConnectDoAfterEvent args)
     {
@@ -87,6 +96,7 @@ public sealed class IntravenousSystem : EntitySystem
             return;
         }
 
+        _transform.Unanchor(stand.Owner);
         stand.Comp.Patient = patient;
         stand.Comp.Bag = bag;
         stand.Comp.FirstDose = true;
@@ -143,17 +153,51 @@ public sealed class IntravenousSystem : EntitySystem
         UpdateAppearance(stand);
     }
 
+    private bool TryFollowPatient(Entity<TransformComponent> stand, EntityUid patient)
+    {
+        if (!TryComp(patient, out TransformComponent? patientTransform)
+            || stand.Comp.MapID == MapId.Nullspace || stand.Comp.MapID != patientTransform.MapID
+            || _containers.IsEntityOrParentInContainer(stand) || _containers.IsEntityOrParentInContainer(patient))
+            return false;
+
+        var standPosition = _transform.GetMapCoordinates(stand);
+        var patientPosition = _transform.GetMapCoordinates(patientTransform);
+        var toPatient = patientPosition.Position - standPosition.Position;
+        var distance = toPatient.Length();
+        if (distance <= FollowThreshold)
+            return true;
+
+        // Check the line before moving so the stand stays on its side of a wall or a long jump.
+        if (!_interaction.InRangeUnobstructed(standPosition, patientPosition, LineRange))
+            return false;
+
+        if (!stand.Comp.Anchored && !(TryComp<PullableComponent>(stand, out var pullable) && pullable.BeingPulled))
+        {
+            var trailingPosition = patientPosition.Position - toPatient * (FollowDistance / distance);
+            _transform.SetMapCoordinates(stand, new MapCoordinates(trailingPosition, patientPosition.MapId));
+        }
+
+        return true;
+    }
+
     public override void Update(float frameTime)
     {
         _elapsed += frameTime;
-        if (_elapsed < 1f)
-            return;
-        _elapsed -= 1f;
+        var deliverDose = _elapsed >= 1f;
+        if (deliverDose)
+            _elapsed -= 1f;
 
-        var stands = EntityQueryEnumerator<IntravenousStandComponent>();
-        while (stands.MoveNext(out var uid, out var stand))
+        var stands = EntityQueryEnumerator<IntravenousStandComponent, TransformComponent>();
+        while (stands.MoveNext(out var uid, out var stand, out var transform))
         {
             if (stand.Patient is not { } patient)
+                continue;
+            if (!TryFollowPatient((uid, transform), patient))
+            {
+                Disconnect((uid, stand));
+                continue;
+            }
+            if (!deliverDose)
                 continue;
             if (!CanReachPatient(uid, patient) || !TryGetBag(uid, out var bag) || stand.Bag != bag)
             {
@@ -161,9 +205,18 @@ public sealed class IntravenousSystem : EntitySystem
                 continue;
             }
 
-            if (HasComp<BloodProductComponent>(bag))
+            if (TryComp<BloodProductComponent>(bag, out var product))
             {
-                if (!_blood.TransfusePortion(patient, bag, stand.Fast ? 50 : 20, stand.FirstDose))
+                var amount = stand.Fast ? 50f : 20f;
+                if (product.ProductType is BloodProductType.Saline or BloodProductType.Ringers)
+                {
+                    var health = Comp<AdvancedHealthComponent>(patient);
+                    amount = Math.Min(stand.Fast ? 100f : 50f, health.MaxBloodVolume - health.BloodVolume);
+                    if (amount <= 0f)
+                        continue;
+                }
+
+                if (!_blood.TransfusePortion(patient, bag, amount, stand.FirstDose))
                     Disconnect((uid, stand));
                 stand.FirstDose = false;
             }

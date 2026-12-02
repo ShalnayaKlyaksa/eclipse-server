@@ -1,0 +1,12 @@
+shuttle-console-mode-planets = Planets
+shuttle-console-mode-nav = Radar
+shuttle-console-mode-map = Space map
+shuttle-console-mode-dock = Docking
+shuttle-console-mode-beacons = Beacons
+shuttle-console-planet-chart = Planetary chart
+shuttle-console-planet-jump = Solumbrite jump
+shuttle-console-planet-unavailable = Landing is unavailable from this console.
+shuttle-console-beacon-jump = Jump to beacon
+shuttle-console-visited-legend = Visited
+shuttle-console-lava-legend = Lava lakes
+shuttle-console-visited-sector = Sector visited.

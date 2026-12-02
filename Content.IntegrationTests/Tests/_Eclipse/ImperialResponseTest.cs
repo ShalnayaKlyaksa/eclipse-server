@@ -1,20 +1,27 @@
 #nullable enable
 using System.Linq;
+using Content.Client._Goobstation.SetSelector;
+using Content.Goobstation.Shared.SetSelector;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.ImperialResponse;
 using Content.Server._Eclipse.ProtoCore.Components;
 using Content.Server.Ghost.Roles.Components;
+using Content.Server.Humanoid.Systems;
 using Content.Server.Station.Systems;
 using Content.Shared._Eclipse.ImperialResponse;
 using Content.Shared.Actions;
 using Content.Shared.Doors.Systems;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Movement.Components;
 using Content.Shared.Power.EntitySystems;
+using Content.Shared.Projectiles;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
 using Content.Shared.StationAi;
+using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -159,11 +166,13 @@ public sealed class ImperialResponseTest : GameTest
                 Is.EquivalentTo(new[] { "IKR", "IPK", "Helios", "Avalon", "Netos" }));
             Assert.That(detachments.Single(detachment => detachment.ID == "Netos").Announcement, Is.Null);
             var inventory = Server.System<InventorySystem>();
+            var hands = Server.System<SharedHandsSystem>();
             foreach (var detachment in detachments)
             {
                 Assert.That(dispatch.TryDeploy(detachment, station, out var shuttle), Is.True, detachment.ID);
                 var ghosts = SEntMan.EntityQueryEnumerator<GhostRoleComponent, TransformComponent>();
                 var count = 0;
+                var laserMiniguns = 0;
                 while (ghosts.MoveNext(out var ghost, out var role, out var transform))
                 {
                     if (transform.GridUid != shuttle)
@@ -174,9 +183,62 @@ public sealed class ImperialResponseTest : GameTest
                     Assert.That(inventory.TryGetSlotEntity(ghost, "ears", out var headset), Is.True, detachment.ID);
                     Assert.That(SEntMan.GetComponent<MetaDataComponent>(headset!.Value).EntityPrototype?.ID,
                         Is.EqualTo($"ClothingHeadsetImperial{detachment.ID}"));
+                    if (hands.GetActiveItem(ghost) is { } held &&
+                        SEntMan.GetComponent<MetaDataComponent>(held).EntityPrototype?.ID == "WeaponMinigunImperialLaser")
+                        laserMiniguns++;
                 }
                 Assert.That(count, Is.EqualTo(detachment.Members.Count), detachment.ID);
+                Assert.That(laserMiniguns, Is.EqualTo(detachment.ID == "Netos" ? 0 : 1), detachment.ID);
             }
+        });
+    }
+
+    [TestCase(0, "WeaponShotgunZeroPotential", "BoxShotgunZeroPotentialAP")]
+    [TestCase(1, "WeaponMinigunZeroPotential", "MagazineBoxMinigunZeroPotential")]
+    public async Task JuggernautClaimsOnlyTheSelectedPrimaryWeapon(int option, string weapon, string ammo)
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid selector = default;
+        NetEntity netSelector = default;
+        await Server.WaitAssertion(() =>
+        {
+            var juggernaut = Server.System<RandomHumanoidSystem>()
+                .SpawnRandomHumanoid("ZeroShiftJuggernaut", map.GridCoords, "Juggernaut");
+            Server.PlayerMan.SetAttachedEntity(ServerSession!, juggernaut);
+            var hands = Server.System<SharedHandsSystem>();
+            selector = hands.GetActiveItem(juggernaut)!.Value;
+            Assert.That(SEntMan.GetComponent<MetaDataComponent>(selector).EntityPrototype?.ID,
+                Is.EqualTo("ZeroShiftPrimarySelector"));
+            netSelector = SEntMan.GetNetEntity(selector);
+            var use = new UseInHandEvent(juggernaut);
+            SEntMan.EventBus.RaiseLocalEvent(selector, use);
+            Assert.That(use.Handled, Is.True);
+        });
+
+        await Pair.RunTicksSync(10);
+        await Client.WaitAssertion(() =>
+        {
+            var ui = CEntMan.System<SharedUserInterfaceSystem>();
+            Assert.That(ui.TryGetOpenUi<SetSelectorBoundUserInterface>(
+                CEntMan.GetEntity(netSelector), SetSelectorUIKey.Key, out var bui), Is.True);
+            bui!.SendMessage(new SetSelectorChangeSetMessage(option));
+            bui.SendMessage(new SetSelectorApproveMessage());
+        });
+
+        await Pair.RunTicksSync(10);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(selector), Is.False);
+            var gear = SEntMan.EntityQuery<BallisticAmmoProviderComponent, MetaDataComponent>()
+                .Where(pair => pair.Item2.EntityPrototype?.ID is
+                    "WeaponShotgunZeroPotential" or "WeaponMinigunZeroPotential" or
+                    "BoxShotgunZeroPotentialAP" or "MagazineBoxMinigunZeroPotential")
+                .ToArray();
+            Assert.That(gear.Select(pair => pair.Item2.EntityPrototype!.ID),
+                Is.EquivalentTo(new[] { weapon, ammo }));
+            Assert.That(gear.All(pair => pair.Item1.Count > 0), Is.True);
+            var slug = SEntMan.SpawnEntity("PelletShotgunZeroPotentialAP", MapCoordinates.Nullspace);
+            Assert.That(SEntMan.GetComponent<ProjectileComponent>(slug).IgnoreResistances, Is.False);
         });
     }
 }

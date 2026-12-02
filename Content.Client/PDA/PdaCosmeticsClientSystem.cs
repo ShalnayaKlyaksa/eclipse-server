@@ -22,6 +22,7 @@ public sealed class PdaCosmeticsClientSystem : EntitySystem
     {
         Ready = false;
         Pending = false;
+        Feedback = null;
         RaiseNetworkEvent(new PdaCosmeticsRequestEvent());
     }
     public void Buy(string id, bool shards)

@@ -447,6 +447,8 @@ namespace Content.Server.NodeContainer.EntitySystems
                 NodeGroupID.WireNet => Color.DarkMagenta,
                 NodeGroupID.Teg => Color.Red,
                 NodeGroupID.ExCable => Color.Pink,
+                NodeGroupID.ProtoCorePower => Color.Red,
+                NodeGroupID.SmesCharging => Color.Cyan,
                 _ => Color.White
             };
         }

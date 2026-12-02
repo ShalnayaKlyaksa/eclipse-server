@@ -27,7 +27,8 @@ public sealed class DamageToWoundTests : GameTest
             if (mixedDamage)
                 shot.DamageDict["Poison"] = 30;
 
-            damage.TryChangeDamage(target, shot, ignoreResistances: !mixedDamage);
+            var projectile = entities.SpawnEntity("BulletLightRifle", map.MapCoords);
+            damage.TryChangeDamage(target, shot, ignoreResistances: !mixedDamage, origin: projectile);
             var health = entities.GetComponent<AdvancedHealthComponent>(target);
             Assert.That(health.BodyParts.Values.SelectMany(part => part.Wounds)
                 .Any(wound => wound.Type == WoundType.Gunshot), Is.True,

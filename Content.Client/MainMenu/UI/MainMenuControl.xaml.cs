@@ -21,6 +21,7 @@ public sealed partial class MainMenuControl : Control
     public const string StyleIdentifierLobbyNav = "mainMenuLobbyNav";
     public const string StyleIdentifierFooter = "mainMenuFooter";
     public const string StyleIdentifierSecondary = "mainMenuSecondary";
+    public const string StyleIdentifierShopPrice = "mainMenuShopPrice";
     public const string StyleIdentifierText = "mainMenuText";
     public const string StyleIdentifierSubtle = "mainMenuSubtle";
     public const string StyleIdentifierTinySubtle = "mainMenuTinySubtle";

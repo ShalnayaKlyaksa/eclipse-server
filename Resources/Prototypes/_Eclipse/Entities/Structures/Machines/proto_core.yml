@@ -80,32 +80,13 @@
     interfaces:
       enum.ProtoCoreConsoleUiKey.Key:
         type: ProtoCoreConsoleBoundUserInterface
-  - type: Battery
-    netsync: false
-    maxCharge: 16000000
-    startingCharge: 16000000
-  - type: ExaminableBattery
   - type: NodeContainer
     examinable: true
     nodes:
       output:
         !type:ProtoCoreCableDeviceNode
-        nodeGroupID: HVPower
+        nodeGroupID: ProtoCorePower
         radius: 1
-  - type: BatteryDischarger
-    voltage: High
-    node: output
-  - type: PowerSupplier
-    voltage: High
-    node: output
-    supplyRate: 5000
-    supplyRampRate: 1000
-    supplyRampTolerance: 500
-  - type: PowerNetworkBattery
-    maxSupply: 250000
-    maxChargeRate: 0
-    supplyRampTolerance: 5000
-    supplyRampRate: 2000
   - type: PointLight
     radius: 3
     energy: 1.8
@@ -139,6 +120,15 @@
   components:
   - type: ProtoCoreSmes
   - type: Godmode
+  - type: NodeContainer
+    nodes:
+      output:
+        !type:CableDeviceNode
+        nodeGroupID: ProtoCorePower
+  - type: BatteryDischarger
+    voltage: ProtoCore
+  - type: PowerNetworkBattery
+    supplyRampTolerance: 150000
   - type: Battery
     maxCharge: 8000000
     startingCharge: 8000000

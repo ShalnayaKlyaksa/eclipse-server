@@ -9,6 +9,15 @@
     sprite: _Orion/Objects/Weapons/Guns/SMG/inteq_smg.rsi
   - type: Clothing
     sprite: _Orion/Objects/Weapons/Guns/SMG/inteq_smg.rsi
+  - type: Gun
+    fireRate: 7
+    burstFireRate: 7
+    shotsPerBurst: 3
+    minAngle: 11
+    maxAngle: 22
+  - type: GunWieldBonus
+    minAngle: -9
+    maxAngle: -8
   - type: MagazineVisuals
     magState: mag
     steps: 6

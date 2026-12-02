@@ -28,6 +28,7 @@ public sealed partial class AdvancedDiseaseSystem : EntitySystem
 
     /// <summary>Range (tiles) an airborne disease can spread to nearby hosts.</summary>
     private const float SpreadRange = 2.5f;
+    private const float RespiratoryExposureScale = 0.25f;
 
     public override void Initialize()
     {
@@ -130,13 +131,18 @@ public sealed partial class AdvancedDiseaseSystem : EntitySystem
     {
         if (!_proto.TryIndex<AdvancedDiseasePrototype>(diseaseId, out var disease)
             || disease.Cause is not (ClinicalCause.Viral or ClinicalCause.Bacterial or ClinicalCause.Fungal)
-            || airborne && !disease.Airborne || !airborne && disease.Bloodborne || !CanHaveCondition(uid, disease))
+            || airborne && !disease.Airborne || !airborne && disease.Bloodborne || !CanHaveCondition(uid, disease)
+            || TryComp<AdvancedDiseaseComponent>(uid, out var existing) && existing.Active.ContainsKey(diseaseId))
             return false;
         var immune = Comp<AdvancedHealthComponent>(uid).ImmuneDefense;
         var chance = Math.Clamp(disease.Infectivity * (1f - immune / 100f * 0.9f), 0f, 1f);
-        if (airborne && TryComp<Content.Shared._Eclipse.Industrial.RoomSanitationComponent>(uid, out var room))
-            chance *= room.Grade >= 2 ? 0.2f : room.Grade > 0 ? 0.35f : 1f;
-        if (airborne && HasFaceCover(uid)) chance *= 0.5f;
+        if (airborne)
+        {
+            chance *= RespiratoryExposureScale;
+            if (TryComp<Content.Shared._Eclipse.Industrial.RoomSanitationComponent>(uid, out var room))
+                chance *= room.Grade >= 2 ? 0.2f : room.Grade > 0 ? 0.35f : 1f;
+            if (HasFaceCover(uid)) chance *= 0.5f;
+        }
         return _random.Prob(chance) && ApplyCondition(uid, diseaseId);
     }
 

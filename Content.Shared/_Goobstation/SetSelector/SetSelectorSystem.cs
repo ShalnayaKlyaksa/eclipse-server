@@ -127,6 +127,9 @@ public sealed class SetSelectorSystem : EntitySystem
 
     private void OnChangeSet(Entity<SetSelectorComponent> selector, ref SetSelectorChangeSetMessage args)
     {
+        if (args.SetNumber < 0 || args.SetNumber >= selector.Comp.AvailableSets.Count)
+            return;
+
         // Switch selecting set
         if (!selector.Comp.SelectedSets.Remove(args.SetNumber))
              selector.Comp.SelectedSets.Add(args.SetNumber);

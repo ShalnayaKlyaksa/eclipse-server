@@ -33,7 +33,9 @@ public sealed class ClinicalOutbreakSystem : StationEventSystem<ClinicalOutbreak
         var candidates = new List<EntityUid>();
         var query = EntityQueryEnumerator<ActorComponent, AdvancedHealthComponent, TransformComponent>();
         while (query.MoveNext(out var patient, out _, out _, out var transform))
-            if (StationSystem.GetOwningStation(patient, transform) == station) candidates.Add(patient);
+            if (StationSystem.GetOwningStation(patient, transform) == station
+                && (!TryComp<AdvancedDiseaseComponent>(patient, out var state) || state.Active.Count == 0))
+                candidates.Add(patient);
         _random.Shuffle(candidates);
         foreach (var patient in candidates)
         foreach (var condition in conditions)

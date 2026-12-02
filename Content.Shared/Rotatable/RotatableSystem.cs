@@ -74,7 +74,7 @@ public sealed class RotatableSystem : EntitySystem
         Verb resetRotation = new()
         {
             DoContactInteraction = true,
-            Act = () => ResetRotation(uid),
+            Act = () => TrySetRotation((uid, component), args.User, Angle.Zero),
             Category = VerbCategory.Rotate,
             Icon = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/refresh.svg.192dpi.png")),
             Text = Loc.GetString("rotate-reset-verb-get-data-text"),
@@ -86,7 +86,7 @@ public sealed class RotatableSystem : EntitySystem
         // rotate clockwise
         Verb rotateCW = new()
         {
-            Act = () => Rotate(uid, -component.Increment),
+            Act = () => TrySetRotation((uid, component), args.User, Transform(uid).LocalRotation - component.Increment),
             Category = VerbCategory.Rotate,
             Icon = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/rotate_cw.svg.192dpi.png")),
             Text = Loc.GetString("rotate-verb-get-data-text"),
@@ -98,7 +98,7 @@ public sealed class RotatableSystem : EntitySystem
         // rotate counter-clockwise
         Verb rotateCCW = new()
         {
-            Act = () => Rotate(uid, component.Increment),
+            Act = () => TrySetRotation((uid, component), args.User, Transform(uid).LocalRotation + component.Increment),
             Category = VerbCategory.Rotate,
             Icon = new SpriteSpecifier.Texture(new("/Textures/Interface/VerbIcons/rotate_ccw.svg.192dpi.png")),
             Text = Loc.GetString("rotate-counter-verb-get-data-text"),
@@ -134,15 +134,7 @@ public sealed class RotatableSystem : EntitySystem
             || !_interaction.InRangeAndAccessible(player, entity))
             return false;
 
-        // Check if the object is anchored, and whether we are still allowed to rotate it.
-        if (!rotatableComp.RotateWhileAnchored && TryComp<PhysicsComponent>(entity, out var physics) &&
-            physics.BodyType == BodyType.Static)
-        {
-            _popup.PopupClient(Loc.GetString("rotatable-component-try-rotate-stuck"), entity, player);
-            return false;
-        }
-
-        Rotate(entity, -rotatableComp.Increment);
+        TrySetRotation((entity, rotatableComp), player, Transform(entity).LocalRotation - rotatableComp.Increment);
         return false;
     }
 
@@ -159,15 +151,7 @@ public sealed class RotatableSystem : EntitySystem
             || !_interaction.InRangeAndAccessible(player, entity))
             return false;
 
-        // Check if the object is anchored, and whether we are still allowed to rotate it.
-        if (!rotatableComp.RotateWhileAnchored && TryComp<PhysicsComponent>(entity, out var physics) &&
-            physics.BodyType == BodyType.Static)
-        {
-            _popup.PopupClient(Loc.GetString("rotatable-component-try-rotate-stuck"), entity, player);
-            return false;
-        }
-
-        Rotate(entity, rotatableComp.Increment);
+        TrySetRotation((entity, rotatableComp), player, Transform(entity).LocalRotation + rotatableComp.Increment);
         return false;
     }
 
@@ -195,19 +179,32 @@ public sealed class RotatableSystem : EntitySystem
         return false;
     }
 
-    private void Rotate(Entity<TransformComponent?> ent, Angle angle)
+    public bool TrySetRotation(Entity<RotatableComponent?> ent, EntityUid user, Angle rotation)
     {
-        if (!Resolve(ent, ref ent.Comp, false))
-            return;
+        if (!Resolve(ent, ref ent.Comp, false)
+            || !TryComp(ent.Owner, out TransformComponent? xform)
+            || xform.NoLocalRotation)
+            return false;
 
-        _transform.SetLocalRotation(ent.Owner, ent.Comp.LocalRotation + angle);
+        if (!ent.Comp.RotateWhileAnchored && TryComp<PhysicsComponent>(ent, out var physics) &&
+            physics.BodyType == BodyType.Static)
+        {
+            _popup.PopupClient(Loc.GetString("rotatable-component-try-rotate-stuck"), ent, user);
+            return false;
+        }
+
+        var attempt = new RotateAttemptEvent(user, rotation);
+        RaiseLocalEvent(ent, ref attempt);
+        if (attempt.Cancelled)
+            return false;
+
+        _transform.SetLocalRotation(ent, rotation, xform);
+        return true;
     }
+}
 
-    private void ResetRotation(Entity<TransformComponent?> ent)
-    {
-        if (!Resolve(ent, ref ent.Comp, false))
-            return;
-
-        _transform.SetLocalRotation(ent.Owner, Angle.Zero);
-    }
+[ByRefEvent]
+public record struct RotateAttemptEvent(EntityUid User, Angle Rotation)
+{
+    public bool Cancelled;
 }

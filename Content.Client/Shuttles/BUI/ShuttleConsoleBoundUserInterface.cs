@@ -24,6 +24,7 @@ public sealed class ShuttleConsoleBoundUserInterface : BoundUserInterface
 
         _window.RequestFTL += OnFTLRequest;
         _window.RequestBeaconFTL += OnFTLBeaconRequest;
+        _window.RequestPlanetFTL += OnPlanetFTLRequest;
         _window.DockRequest += OnDockRequest;
         _window.UndockRequest += OnUndockRequest;
     }
@@ -61,6 +62,11 @@ public sealed class ShuttleConsoleBoundUserInterface : BoundUserInterface
             Coordinates = obj,
             Angle = angle,
         });
+    }
+
+    private void OnPlanetFTLRequest(string planet, Vector2i sector)
+    {
+        SendMessage(new ShuttleConsoleFTLPlanetMessage(planet, sector));
     }
 
     protected override void Dispose(bool disposing)

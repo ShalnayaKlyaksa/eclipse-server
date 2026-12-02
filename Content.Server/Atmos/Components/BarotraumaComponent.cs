@@ -24,6 +24,12 @@ namespace Content.Server.Atmos.Components
         /// </summary>
         public bool TakingDamage = false;
 
+        /// <summary>Marks damage being applied by this system during the synchronous damage event.</summary>
+        public bool ApplyingPressureDamage;
+
+        /// <summary>Accepted pressure damage waiting to be recorded as an anatomical injury.</summary>
+        public float PendingMedicalDamage;
+
         /// <summary>
         ///     These are the inventory slots that are checked for pressure protection. If a slot is missing protection, no protection is applied.
         /// </summary>

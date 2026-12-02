@@ -17,6 +17,7 @@ using Content.Client.Launcher;
 using Content.Client.Lobby;
 using Content.Client.MainMenu;
 using Content.Client.Parallax.Managers;
+using Content.Client.PDA;
 using Content.Client.Players.PlayTimeTracking;
 using Content.Client.Playtime;
 using Content.Client.Radiation.Overlays;
@@ -31,6 +32,7 @@ using Content.Shared.Ame.Components;
 using Content.Shared.FeedbackSystem;
 using Content.Shared.Gravity;
 using Content.Shared.Localizations;
+using Content.Shared.PDA;
 using Robust.Client;
 using Robust.Client.Graphics;
 using Robust.Client.Input;
@@ -40,6 +42,7 @@ using Robust.Client.UserInterface;
 using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Replays;
 using Robust.Shared.Timing;
@@ -81,6 +84,7 @@ namespace Content.Client.Entry
         [Dependency] private readonly DebugMonitorManager _debugMonitorManager = default!;
         [Dependency] private readonly TitleWindowManager _titleWindowManager = default!;
         [Dependency] private readonly IEntitySystemManager _entitySystemManager = default!;
+        [Dependency] private readonly IClientNetManager _netManager = default!;
         [Dependency] private readonly ClientsidePlaytimeTrackingManager _clientsidePlaytimeManager = default!;
         [Dependency] private readonly ClientFeedbackManager _feedbackManager = null!;
 
@@ -99,6 +103,17 @@ namespace Content.Client.Entry
         {
             Dependencies.BuildGraph();
             Dependencies.InjectDependencies(this);
+
+            _netManager.RegisterNetMessage<MsgPdaSpeakerChunk>(msg =>
+            {
+                if (_entitySystemManager.TryGetEntitySystem<PdaSpeakerSystem>(out var speaker))
+                    speaker.ReceiveChunk(msg);
+            });
+            _netManager.RegisterNetMessage<MsgPdaSpeakerState>(msg =>
+            {
+                if (_entitySystemManager.TryGetEntitySystem<PdaSpeakerSystem>(out var speaker))
+                    speaker.ReceiveState(msg);
+            });
 
             _contentLoc.Initialize();
             _componentFactory.DoAutoRegistrations();

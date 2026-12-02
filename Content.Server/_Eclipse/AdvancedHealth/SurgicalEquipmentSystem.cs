@@ -1,4 +1,6 @@
+using System.Linq;
 using Content.Shared._Eclipse.AdvancedHealth;
+using Content.Shared._Eclipse.Industrial;
 using Content.Shared.ActionBlocker;
 using Content.Shared.DoAfter;
 using Content.Shared.Examine;
@@ -7,6 +9,7 @@ using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
 using Content.Shared.Weapons.Melee.Events;
+using Robust.Shared.Random;
 
 namespace Content.Server._Eclipse.AdvancedHealth;
 
@@ -17,6 +20,7 @@ public sealed class SurgicalEquipmentSystem : EntitySystem
     [Dependency] private readonly ActionBlockerSystem _actions = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
+    [Dependency] private readonly IRobustRandom _random = default!;
 
     public override void Initialize()
     {
@@ -44,12 +48,26 @@ public sealed class SurgicalEquipmentSystem : EntitySystem
         Dirty(tool, instrument);
     }
 
-    public bool CanOperate(EntityUid user, EntityUid tool, AdvancedTreatmentType treatment)
+    public void FinishProcedure(EntityUid tool, EntityUid patient, BodyPartState part, AdvancedTreatmentType treatment)
     {
-        if ((!AdvancedTreatmentRules.IsOperative(treatment) && treatment != AdvancedTreatmentType.Hemostatic)
-            || !TryComp<SurgicalInstrumentComponent>(tool, out var instrument) || instrument.Sterile) return true;
-        _popup.PopupEntity(Loc.GetString("surgery-sterilize-first"), tool, user);
-        return false;
+        if (!TryComp<SurgicalInstrumentComponent>(tool, out var instrument))
+            return;
+
+        if (!instrument.Sterile && (AdvancedTreatmentRules.IsOperative(treatment)
+            || treatment is AdvancedTreatmentType.Hemostatic or AdvancedTreatmentType.OrganExtraction))
+        {
+            var wound = part.Wounds.LastOrDefault(w => w.IsSurgicalIncision) ?? part.Wounds.LastOrDefault();
+            if (wound != null)
+            {
+                wound.InfectionRisk = Math.Max(0.25f, wound.InfectionRisk);
+                var grade = TryComp<RoomSanitationComponent>(patient, out var room) ? room.Grade : 0;
+                var chance = grade >= 2 ? 0.02f : grade == 1 ? 0.06f : 0.15f;
+                if (!wound.IsDirty && _random.Prob(chance))
+                    wound.IsDirty = true;
+            }
+        }
+
+        Contaminate(tool);
     }
 
     private bool CanUse(EntityUid user, EntityUid wrap, EntityUid tool)

@@ -1,0 +1,87 @@
+- type: entity
+  parent: BaseBow
+  id: WeaponCrossbowSalvage
+  name: Trawl crossbow
+  description: A mechanical crossbow issued to salvage specialists. Load one bolt at a time and wield it in both hands to fire.
+  components:
+  - type: Contraband
+    severity: Restricted
+    allowedJobs: [SalvageSpecialist]
+  - type: Sprite
+    sprite: _Eclipse/Objects/Weapons/Guns/salvage_crossbow.rsi
+    layers:
+    - state: base
+    - state: loaded
+      map: [bolt]
+      visible: false
+  - type: Item
+    sprite: _Eclipse/Objects/Weapons/Guns/salvage_crossbow.rsi
+    shape:
+    - 0,0,2,0
+  - type: Clothing
+    sprite: _Eclipse/Objects/Weapons/Guns/salvage_crossbow.rsi
+  - type: Gun
+    projectileSpeed: 22
+  - type: ItemSlots
+    slots:
+      projectiles:
+        name: Projectiles
+        startingItem: SalvageCrossbowBolt
+        insertSound: /Audio/Weapons/Guns/Misc/arrow_nock.ogg
+        whitelist:
+          tags:
+          - SalvageCrossbowBolt
+  - type: Appearance
+  - type: ItemMapper
+    spriteLayers: [bolt]
+    mapLayers:
+      bolt:
+        whitelist:
+          tags:
+          - SalvageCrossbowBolt
+
+- type: entity
+  parent: BaseArrow
+  id: SalvageCrossbowBolt
+  name: crossbow bolt
+  description: A short, orange-fletched steel bolt for a mechanical crossbow. It can be recovered after firing.
+  components:
+  - type: Item
+    size: Tiny
+  - type: Sprite
+    sprite: _Eclipse/Objects/Weapons/Guns/salvage_crossbow.rsi
+    layers:
+    - state: bolt
+    - state: solution1
+      map: ["enum.SolutionContainerLayers.Fill"]
+      visible: false
+  - type: Tag
+    tags: [SalvageCrossbowBolt]
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 30
+
+- type: Tag
+  id: SalvageCrossbowBolt
+
+- type: entity
+  parent: BoxCardboard
+  id: BoxSalvageCrossbowBolts
+  name: box of crossbow bolts
+  description: A cargo-issue box of spare bolts for the Trawl crossbow.
+  components:
+  - type: Item
+    size: Normal
+    shape:
+    - 0,0,1,0
+  - type: Sprite
+    layers:
+    - state: box
+    - sprite: _Eclipse/Objects/Weapons/Guns/salvage_crossbow.rsi
+      state: box-label
+  - type: EntityTableContainerFill
+    containers:
+      storagebase:
+        id: SalvageCrossbowBolt
+        amount: 5

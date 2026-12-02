@@ -16,7 +16,7 @@ public enum CulinaryProperty : byte
 [Serializable, NetSerializable]
 public enum CulinaryMethod : byte
 {
-    Chop, Grind, Soak, Marinate, Boil, Simmer, Reduce, Fry, Bake, Steam,
+    Chop, Grind, Soak, Marinate, Boil, Simmer, Reduce, Fry, Bake, Steam, Peel,
 }
 
 /// <summary>Properties per unit of the original food reagent. Data follows ordinary splitting, spoons and pouring.</summary>
@@ -26,21 +26,22 @@ public sealed partial class CulinaryData : ReagentData
     [DataField] public Dictionary<CulinaryProperty, float> Traits = new();
     [DataField] public uint Methods;
     [DataField] public bool Cooked;
+    [DataField] public bool Dumpling;
 
     public float Get(CulinaryProperty property) => Traits.GetValueOrDefault(property);
 
     public override ReagentData Clone() => new CulinaryData
     {
-        Traits = new(Traits), Methods = Methods, Cooked = Cooked,
+        Traits = new(Traits), Methods = Methods, Cooked = Cooked, Dumpling = Dumpling,
     };
 
     public override bool Equals(ReagentData? other) => other is CulinaryData data
-        && Methods == data.Methods && Cooked == data.Cooked && Traits.Count == data.Traits.Count
+        && Methods == data.Methods && Cooked == data.Cooked && Dumpling == data.Dumpling && Traits.Count == data.Traits.Count
         && Traits.All(pair => data.Traits.TryGetValue(pair.Key, out var value) && value.Equals(pair.Value));
 
     public override int GetHashCode()
     {
-        var hash = HashCode.Combine(Methods, Cooked);
+        var hash = HashCode.Combine(Methods, Cooked, Dumpling);
         foreach (var pair in Traits.OrderBy(pair => pair.Key))
             hash = HashCode.Combine(hash, pair.Key, pair.Value);
         return hash;
@@ -55,4 +56,6 @@ public sealed partial class CulinaryIngredientPrototype : IPrototype
     [DataField] public List<EntProtoId> Foods = new();
     [DataField] public List<ProtoId<ReagentPrototype>> Reagents = new();
     [DataField] public Dictionary<CulinaryProperty, float> Traits = new();
+    [DataField] public string? ChopSprite;
+    [DataField] public string? PeelSprite;
 }

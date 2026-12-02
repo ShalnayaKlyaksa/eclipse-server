@@ -3,11 +3,19 @@ using Content.Server.Power.EntitySystems;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared._Eclipse.Industrial;
 using Content.Shared.Atmos;
+using Content.Shared.Body;
+using Content.Shared.Body.Components;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Examine;
 using Content.Shared.Fluids.Components;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Power.EntitySystems;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._Eclipse.Industrial;
 
@@ -17,10 +25,15 @@ public sealed class RoomSanitationSystem : EntitySystem
     [Dependency] private readonly SharedMapSystem _map = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
     [Dependency] private readonly AtmosphereSystem _atmos = default!;
+    [Dependency] private readonly SharedContainerSystem _containers = default!;
+    [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private readonly IPrototypeManager _prototypes = default!;
     private float _elapsed;
     private readonly Dictionary<(EntityUid, Vector2i), (int Grade, float Cleanliness)> _rooms = new();
-    private readonly HashSet<(EntityUid, Vector2i)> _spills = new();
+    private readonly Dictionary<(EntityUid, Vector2i), float> _floorContamination = new();
     private const float CleanBaseline = 65f;
+    private const float DetachedOrganPenalty = 12f;
+    private const float ExposedCorpsePenalty = 18f;
 
     public override void Initialize()
     {
@@ -48,13 +61,7 @@ public sealed class RoomSanitationSystem : EntitySystem
         var step = MathF.Min(_elapsed, 4f);
         _elapsed = 0;
         _rooms.Clear();
-        _spills.Clear();
-        var puddles = EntityQueryEnumerator<PuddleComponent, TransformComponent>();
-        while (puddles.MoveNext(out var puddle, out _, out var puddleXform))
-        {
-            if (puddleXform.GridUid is { } gridUid && TryComp<MapGridComponent>(gridUid, out var grid))
-                _spills.Add((gridUid, _map.TileIndicesFor(gridUid, grid, _transform.GetMapCoordinates(puddle))));
-        }
+        ScanFloorContamination();
 
         var controllers = EntityQueryEnumerator<CleanroomControllerComponent, TransformComponent>();
         while (controllers.MoveNext(out var uid, out var controller, out var xform))
@@ -67,7 +74,7 @@ public sealed class RoomSanitationSystem : EntitySystem
             }
             var origin = _map.TileIndicesFor(gridUid, grid, _transform.GetMapCoordinates(uid));
             var enclosed = TryGetRoom(gridUid, grid, origin, controller.MaximumTiles, out var tiles);
-            var canPurify = enclosed && HasSafeAir(uid) && !HasSpills(gridUid, tiles);
+            var canPurify = enclosed && HasSafeAir(uid) && FloorPenalty(gridUid, tiles) <= 0f;
             controller.Cleanliness = Math.Clamp(controller.Cleanliness + step *
                 (canPurify ? controller.PurificationPerSecond : -8f), 0, 100);
             if (!canPurify)
@@ -106,7 +113,8 @@ public sealed class RoomSanitationSystem : EntitySystem
             return reading;
 
         var enclosed = TryGetRoom(gridUid, grid, origin, 256, out var tiles);
-        reading = (0, !enclosed ? 0f : !HasSafeAir(uid) ? 10f : HasSpills(gridUid, tiles) ? 25f : CleanBaseline);
+        var baseline = enclosed && HasSafeAir(uid) ? CleanBaseline : 10f;
+        reading = (0, enclosed ? Math.Max(0f, baseline - FloorPenalty(gridUid, tiles)) : 0f);
         foreach (var tile in tiles)
             _rooms.TryAdd((gridUid, tile), reading);
         _rooms.TryAdd((gridUid, origin), reading);
@@ -118,12 +126,58 @@ public sealed class RoomSanitationSystem : EntitySystem
             && air.Temperature >= 285 && air.Temperature <= 305
             && air.GetMoles(Gas.Plasma) < 0.01f && air.GetMoles(Gas.Tritium) < 0.01f;
 
-    private bool HasSpills(EntityUid grid, HashSet<Vector2i> tiles)
+    private void ScanFloorContamination()
     {
+        _floorContamination.Clear();
+        var puddles = EntityQueryEnumerator<PuddleComponent, TransformComponent>();
+        while (puddles.MoveNext(out var puddle, out var component, out var xform))
+        {
+            if (xform.GridUid == null || !_solutions.TryGetSolution(puddle, component.SolutionName, out _, out var contents)
+                || contents.Volume <= 0)
+                continue;
+
+            var biological = 0f;
+            foreach (var (reagent, quantity) in contents.Contents)
+            {
+                if (_prototypes.TryIndex<ReagentPrototype>(reagent.Prototype, out var prototype) && prototype.Group == "Biological")
+                    biological += quantity.Float();
+            }
+
+            var wetFloor = Math.Min(8f, contents.Volume.Float() * 0.20f);
+            var biohazard = biological > 0f ? Math.Min(23f, 2f + biological * 0.65f) : 0f;
+            AddFloorContamination(puddle, xform, wetFloor + biohazard);
+        }
+
+        var organs = EntityQueryEnumerator<OrganComponent, TransformComponent>();
+        while (organs.MoveNext(out var uid, out var organ, out var xform))
+        {
+            if (xform.GridUid != null && organ.Body == null && !_containers.IsEntityOrParentInContainer(uid, xform: xform))
+                AddFloorContamination(uid, xform, DetachedOrganPenalty);
+        }
+
+        var bodies = EntityQueryEnumerator<MobStateComponent, BloodstreamComponent, TransformComponent>();
+        while (bodies.MoveNext(out var uid, out var state, out _, out var xform))
+        {
+            if (xform.GridUid != null && state.CurrentState == MobState.Dead && !_containers.IsEntityOrParentInContainer(uid, xform: xform))
+                AddFloorContamination(uid, xform, ExposedCorpsePenalty);
+        }
+    }
+
+    private void AddFloorContamination(EntityUid uid, TransformComponent xform, float penalty)
+    {
+        if (xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
+            return;
+
+        var key = (gridUid, _map.TileIndicesFor(gridUid, grid, _transform.GetMapCoordinates(uid, xform)));
+        _floorContamination[key] = _floorContamination.GetValueOrDefault(key) + penalty;
+    }
+
+    private float FloorPenalty(EntityUid grid, HashSet<Vector2i> tiles)
+    {
+        var total = 0f;
         foreach (var tile in tiles)
-            if (_spills.Contains((grid, tile)))
-                return true;
-        return false;
+            total += _floorContamination.GetValueOrDefault((grid, tile));
+        return total;
     }
 
     public bool TryGetRoom(EntityUid uid, MapGridComponent grid, Vector2i origin, int maximum, out HashSet<Vector2i> tiles)

@@ -51,7 +51,7 @@
       coefficients: # Erida
         Blunt: 0.65
         Slash: 0.55
-        Piercing: 0.5
+        Piercing: 0.70
         Radiation: 0.8
         Caustic: 0.8
         Heat: 0.7
@@ -60,12 +60,23 @@
   parent: [ BaseMajorContraband, ClothingOuterArmorRaid, ClothingOuterBaseToggleable ]
   id: ClothingOuterArmorAshLegionIronTombstone
   name: Iron Tombstone armor suit
-  description: Ancient, but no less formidable suit of armor. It provides incredible protection from bullets and shrapnel, but it hinders movement. Or so it was before the technical department attached a passive exoskeleton to the base.
+  description: A reinforced assault suit with an integrated helmet. Its plating slows the wearer and the suit cannot seal against vacuum.
   components:
   - type: Sprite
     sprite: _Orion/Clothing/OuterClothing/Armor/inteq_tombstone.rsi
   - type: Clothing
     sprite: _Orion/Clothing/OuterClothing/Armor/inteq_tombstone.rsi
+  - type: Armor
+    modifiers:
+      coefficients:
+        Blunt: 0.45
+        Slash: 0.45
+        Piercing: 0.52
+        Heat: 0.5
+        Caustic: 0.5
+  - type: ClothingSpeedModifier
+    walkModifier: 0.85
+    sprintModifier: 0.85
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadHelmetAshLegionIronTombstone
   - type: PointLight

@@ -1,7 +1,8 @@
 - type: entity
-  id: CableTerminal
-  name: cable terminal
-  description: You see a small warning on the red cables in grungy black ink. "CONNECT RED TO BATTERY FOR CHARGE."
+  id: BaseSmesCharger
+  abstract: true
+  name: SMES charger
+  description: Converts normal HV power to the SMES charging layer. Charges storage units on neighboring tiles and through charging cables.
   placement:
     mode: SnapgridCenter
   components:
@@ -32,22 +33,67 @@
     - type: Visibility
       layer: 1
     - type: Appearance
-    - type: SubFloorHide
-      blockAmbience: false
-      blockInteractions: false
     - type: Construction
       graph: CableTerminal
       node: cable_terminal
-    - type: NodeContainer
-      nodes:
-        # Just define nodes for both MV and HV. One will end up unused in 99% of cases
-        # but it means one cable terminal type.
-        powerHV:
-          !type:CableTerminalNode
-          nodeGroupID: HVPower
-        powerMV:
-          !type:CableTerminalNode
-          nodeGroupID: MVPower
+    - type: Battery
+      netsync: false
+      maxCharge: 15000
+      startingCharge: 0
+    - type: PowerNetworkBattery
+      maxSupply: 150000
+      maxChargeRate: 5000
+      supplyRampTolerance: 150000
+    - type: BatteryCharger
+      voltage: High
+      node: powerHV
+    - type: BatteryDischarger
+      voltage: SmesCharging
+      node: output
+
+- type: entity
+  id: SmesCharger
+  parent: BaseSmesCharger
+  components:
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    sprite: _Eclipse/Structures/Power/smes_charger.rsi
+    state: charger
+    drawdepth: FloorObjects
+  - type: NodeContainer
+    examinable: true
+    nodes:
+      powerHV:
+        !type:CableDeviceNode
+        nodeGroupID: HVPower
+      output:
+        !type:SmesChargingNode
+        nodeGroupID: SmesCharging
+        charger: true
+
+# Preserve the directional break in the HV cable on existing maps.
+- type: entity
+  id: CableTerminal
+  parent: BaseSmesCharger
+  categories: [HideSpawnMenu]
+  components:
+  - type: SubFloorHide
+    blockAmbience: false
+    blockInteractions: false
+  - type: NodeContainer
+    nodes:
+      powerHV:
+        !type:CableTerminalNode
+        nodeGroupID: HVPower
+      powerMV:
+        !type:CableTerminalNode
+        nodeGroupID: MVPower
+      output:
+        !type:SmesChargingNode
+        nodeGroupID: SmesCharging
+        charger: true
+        legacyTerminal: true
 
 - type: entity
   id: CableTerminalUncuttable

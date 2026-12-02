@@ -1,4 +1,5 @@
 using Robust.Shared.Serialization;
+using Robust.Shared.Utility;
 
 namespace Content.Shared._Eclipse;
 
@@ -11,4 +12,5 @@ public sealed class WorkshopItemState(int index, string? prototype, string name,
     public string Name = name;
     public int Count = count;
     public string? Role;
+    public SpriteSpecifier? Icon;
 }

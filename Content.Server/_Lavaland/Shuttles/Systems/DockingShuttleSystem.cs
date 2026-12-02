@@ -22,6 +22,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 using Content.Server.Shuttles.Events;
+using Content.Server._Lavaland.Procedural.Components;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._Lavaland.Shuttles.Components;
@@ -63,7 +64,7 @@ public sealed class DockingShuttleSystem : SharedDockingShuttleSystem
         var query = EntityQueryEnumerator<FTLDestinationComponent, MapComponent>();
         while (query.MoveNext(out var mapUid, out var dest, out var map))
         {
-            if (!dest.Enabled || _whitelist.IsWhitelistFailOrNull(dest.Whitelist, ent))
+            if (!dest.Enabled || HasComp<LavalandMapComponent>(mapUid) || _whitelist.IsWhitelistFailOrNull(dest.Whitelist, ent))
                 continue;
 
             ent.Comp.Destinations.Add(new DockingDestination()

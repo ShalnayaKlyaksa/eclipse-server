@@ -4,6 +4,23 @@
   name: IV drip
   description: Hang an infusion bag or blood product, then drag the stand onto a patient within reach to connect the line.
   components:
+  - type: Transform
+    anchored: false
+    noRot: true
+  - type: Physics
+    bodyType: Dynamic
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.25
+        density: 110
+        mask:
+        - Impassable
+        - InteractImpassable
+        layer:
+        - BulletImpassable
   - type: Sprite
     sprite: _Eclipse/Objects/Medical/infusion_stand.rsi
     layers:

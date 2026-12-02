@@ -1,0 +1,12 @@
+shuttle-console-mode-planets = Планеты
+shuttle-console-mode-nav = Радар
+shuttle-console-mode-map = Карта космоса
+shuttle-console-mode-dock = Стыковка
+shuttle-console-mode-beacons = Маяки
+shuttle-console-planet-chart = Карта планет
+shuttle-console-planet-jump = Солумбритовый скачок
+shuttle-console-planet-unavailable = Посадка с этой консоли недоступна.
+shuttle-console-beacon-jump = Скачок к маяку
+shuttle-console-visited-legend = Посещённые
+shuttle-console-lava-legend = Лавовые озёра
+shuttle-console-visited-sector = Сектор посещён.

@@ -21,7 +21,7 @@
     damageCoefficient: 0.35
 
 - type: entity
-  parent: ClothingOuterHardsuitJuggernaut
+  parent: [ ClothingOuterHardsuitJuggernaut, BaseIntegratedMedipenSuit ]
   id: ClothingOuterImperialHelios
   name: Helios assault hardsuit
   components:
@@ -183,8 +183,38 @@
     prototypes: [ ImperialNetosGear ]
     roleLoadout: [ RoleSurvivalEVA ]
 
+- type: randomHumanoidSettings
+  id: ImperialIKRHeavyOperator
+  parent: ERTSecurity
+  components:
+  - type: Loadout
+    prototypes: [ ImperialIKRHeavyGear ]
+
+- type: randomHumanoidSettings
+  id: ImperialLimitHeavyOperator
+  parent: ImperialLimitOperator
+  components:
+  - type: Loadout
+    prototypes: [ ImperialLimitHeavyGear ]
+
+- type: randomHumanoidSettings
+  id: ImperialHeliosHeavyOperator
+  parent: ImperialHeliosOperator
+  components:
+  - type: Loadout
+    prototypes: [ ImperialHeliosHeavyGear ]
+
+- type: randomHumanoidSettings
+  id: ImperialAvalonHeavyOperator
+  parent: ImperialAvalonOperator
+  components:
+  - type: Loadout
+    prototypes: [ ImperialAvalonHeavyGear ]
+
+# Starting gear appends inherited in-hand items. Each heavy kit defines its own primary.
 - type: startingGear
-  id: ImperialLimitGear
+  id: ImperialLimitGearBase
+  abstract: true
   equipment:
     jumpsuit: ClothingUniformJumpsuitERTSecurity
     back: ClothingBackpackERTSecurity
@@ -198,38 +228,56 @@
     belt: ClothingBeltMilitaryWebbingERT
     pocket1: CrowbarRed
     pocket2: TelescopicShield
-  inhand: [ WeaponRifleLecter ]
-  storage:
-    back: [ MagazineRifle, MagazineRifle, GrenadeFlashBang, CombatMedipen, Handcuffs, Handcuffs ]
 
 - type: startingGear
-  id: ImperialHeliosGear
-  parent: ImperialLimitGear
+  id: ImperialLimitGear
+  parent: ImperialLimitGearBase
+  abstract: false
+  inhand: [ WeaponRifleLecter ]
+  storage:
+    back: [ MagazineRifle, MagazineRifle, GrenadeFlashBang, Handcuffs, Handcuffs ]
+
+- type: startingGear
+  id: ImperialHeliosGearBase
+  parent: ImperialLimitGearBase
+  abstract: true
   equipment:
     outerClothing: ClothingOuterImperialHelios
     id: ImperialHeliosIDCard
     ears: ClothingHeadsetImperialHelios
     pocket2: EnergyShieldImperialHelios
-  inhand: [ WeaponPulseCarbine ]
   storage:
-    back: [ StimpackMini, CombatMedipen, CombatMedipen, GrenadeFlashBang, GrenadeFlashBang ]
+    back: [ StimpackMini, CombatMedipen, GrenadeFlashBang, GrenadeFlashBang ]
 
 - type: startingGear
-  id: ImperialAvalonGear
-  parent: ImperialLimitGear
+  id: ImperialHeliosGear
+  parent: [ ImperialHeliosGearBase, ImperialLimitGear ]
+  abstract: false
+  inhand: [ WeaponPulseCarbine ]
+
+- type: startingGear
+  id: ImperialAvalonGearBase
+  parent: ImperialLimitGearBase
+  abstract: true
   equipment:
     outerClothing: ClothingOuterImperialAvalon
     id: ImperialAvalonIDCard
     ears: ClothingHeadsetImperialAvalon
     back: ClothingBackpackERTMedical
     pocket2: EnergyShieldImperialAvalon
-  inhand: [ WeaponLaserCarbine ]
   storage:
     back: [ MedkitCombatFilled, BodyBagFolded, DoubleEmergencyOxygenTankFilled, ClothingMaskBreath, SmokeGrenade ]
 
 - type: startingGear
+  id: ImperialAvalonGear
+  parent: [ ImperialAvalonGearBase, ImperialLimitGear ]
+  abstract: false
+  inhand: [ WeaponLaserCarbine ]
+
+- type: startingGear
   id: ImperialNetosGear
   parent: ImperialLimitGear
+  abstract: false
   equipment:
     jumpsuit: ClothingUniformJumpsuitCentcomOfficerBlack
     outerClothing: ClothingOuterImperialNetos
@@ -241,6 +289,31 @@
   storage:
     back: [ MagazinePistolCaselessRifle, MagazinePistolCaselessRifle, Emag, C4, SmokeGrenade ]
 
+- type: startingGear
+  id: ImperialIKRHeavyGear
+  parent: ERTSecurityGear
+  inhand: [ WeaponMinigunImperialLaser ]
+
+- type: startingGear
+  id: ImperialLimitHeavyGear
+  parent: ImperialLimitGearBase
+  abstract: false
+  inhand: [ WeaponMinigunImperialLaser ]
+  storage:
+    back: [ GrenadeFlashBang, Handcuffs, Handcuffs ]
+
+- type: startingGear
+  id: ImperialHeliosHeavyGear
+  parent: ImperialHeliosGearBase
+  abstract: false
+  inhand: [ WeaponMinigunImperialLaser ]
+
+- type: startingGear
+  id: ImperialAvalonHeavyGear
+  parent: ImperialAvalonGearBase
+  abstract: false
+  inhand: [ WeaponMinigunImperialLaser ]
+
 - type: imperialDetachment
   id: IKR
   name: imperial-response-unit-ikr
@@ -249,7 +322,7 @@
   announcement: imperial-response-ikr-announcement
   members:
   - { settings: ERTLeader, name: imperial-response-ikr-leader, position: "-2.5, 7.5" }
-  - { settings: ERTSecurity, name: imperial-response-ikr-security, position: "-2.5, 4.5" }
+  - { settings: ImperialIKRHeavyOperator, name: imperial-response-ikr-security, position: "-2.5, 4.5" }
   - { settings: ERTMedical, name: imperial-response-ikr-medic, position: "-3.5, 4.5" }
 
 - type: imperialDetachment
@@ -260,7 +333,7 @@
   announcement: imperial-response-limit-announcement
   members:
   - { settings: ImperialLimitOperator, name: imperial-response-limit-leader, position: "-2.5, 7.5" }
-  - { settings: ImperialLimitOperator, name: imperial-response-limit, position: "-2.5, 4.5" }
+  - { settings: ImperialLimitHeavyOperator, name: imperial-response-limit, position: "-2.5, 4.5" }
 
 - type: imperialDetachment
   id: Helios
@@ -270,7 +343,7 @@
   announcement: imperial-response-helios-announcement
   members:
   - { settings: ImperialHeliosOperator, name: imperial-response-helios-leader, position: "-2.5, 7.5" }
-  - { settings: ImperialHeliosOperator, name: imperial-response-helios, position: "-2.5, 4.5" }
+  - { settings: ImperialHeliosHeavyOperator, name: imperial-response-helios, position: "-2.5, 4.5" }
 
 - type: imperialDetachment
   id: Avalon
@@ -280,7 +353,7 @@
   announcement: imperial-response-avalon-announcement
   members:
   - { settings: ImperialAvalonOperator, name: imperial-response-avalon-leader, position: "-2.5, 7.5" }
-  - { settings: ImperialAvalonOperator, name: imperial-response-avalon, position: "-2.5, 4.5" }
+  - { settings: ImperialAvalonHeavyOperator, name: imperial-response-avalon, position: "-2.5, 4.5" }
 
 - type: imperialDetachment
   id: Netos

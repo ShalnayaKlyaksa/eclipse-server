@@ -43,7 +43,10 @@ public sealed partial class ResidualMicroBlackHoleComponent : Component
 public sealed partial class GravityStaticChargeProjectorComponent : Component;
 
 [RegisterComponent]
-public sealed partial class GravitySuppressionEmitterComponent : Component;
+public sealed partial class GravitySuppressionBoltComponent : Component
+{
+    [DataField] public float MassPerHit = .65f;
+}
 
 [RegisterComponent]
 public sealed partial class GravityRecoveryLockerComponent : Component;

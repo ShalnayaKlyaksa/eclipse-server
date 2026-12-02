@@ -155,6 +155,8 @@ public sealed partial class ShuttleConsoleSystem
 
         // Client sends the "adjusted" coordinates and we adjust it back to get the actual transform coordinates.
         var adjustedCoordinates = targetCoordinates.Offset(targetAngle.RotateVec(-shuttlePhysics.LocalCenter));
+        if (_shuttle.IsLavaLakeLanding(shuttleUid.Value, adjustedCoordinates, targetAngle))
+            return;
 
         var tagEv = new FTLTagEvent();
         RaiseLocalEvent(shuttleUid.Value, ref tagEv);

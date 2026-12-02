@@ -221,6 +221,7 @@
       - SurgeryTool
       - Dropper
       components:
+      - AdvancedTreatment
       - Injector
       - Pill
       - HandLabeler

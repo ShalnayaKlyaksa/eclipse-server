@@ -1,5 +1,5 @@
 - type: entity
-  parent: [ BaseCentcommContraband, ClothingOuterHardsuitBase ]
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitBase, BaseIntegratedMedipenSuit ]
   id: ClothingOuterZeroPotential
   name: zero potential exoskeleton
   description: A black assault exoskeleton issued to Zero Shift's Juggernaut.
@@ -65,7 +65,7 @@
         Caustic: 0.95
 
 - type: entity
-  parent: ClothingOuterHardsuitSecurityRed
+  parent: [ ClothingOuterHardsuitSecurityRed, BaseIntegratedMedipenSuit ]
   id: ClothingOuterZeroPotentialRaven
   name: zero potential flight exoskeleton
   description: An armored flight suit for Zero Shift's Raven.

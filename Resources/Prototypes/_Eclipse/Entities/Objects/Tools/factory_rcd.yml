@@ -1,0 +1,66 @@
+- type: entity
+  id: FactoryRCD
+  parent: RCD
+  name: factory RCD
+  description: Quickly lays gas pipes, item ducts, and liquid pipes, and installs atmospheric devices. Uses compressed matter.
+  components:
+  - type: RCD
+    isPipingDevice: true
+    protoId: FactoryRCDPipeStraight
+    availablePrototypes:
+    - FactoryRCDPipeFourway
+    - FactoryRCDPipeStraight
+    - FactoryRCDPipeHalf
+    - FactoryRCDPipeBend
+    - FactoryRCDPipeTJunction
+    - FactoryRCDPipeManifold
+    - FactoryRCDPressurePump
+    - FactoryRCDVolumetricPump
+    - FactoryRCDManualValve
+    - FactoryRCDSignalValve
+    - FactoryRCDPressureValve
+    - FactoryRCDPressureRegulator
+    - FactoryRCDPassiveGate
+    - FactoryRCDOutletInjector
+    - FactoryRCDVentScrubber
+    - FactoryRCDVentGas
+    - FactoryRCDDualPortVent
+    - FactoryRCDVentPassive
+    - FactoryRCDRadiator
+    - FactoryRCDMixerGas
+    - FactoryRCDFilterGas
+    - FactoryRCDCanisterPort
+    - FactoryRCDPipeSensor
+    - FactoryRCDAirSensor
+    - FactoryRCDAirAlarm
+    - FactoryRCDLpItemPipe
+    - FactoryRCDBasicLiquidPipe
+    - Deconstruct
+  - type: LimitedCharges
+    maxCharges: 90
+  - type: Sprite
+    sprite: _Eclipse/Objects/Tools/rpd.rsi
+    state: icon
+  - type: Item
+    sprite: _Eclipse/Objects/Tools/rpd.rsi
+  - type: Clothing
+    sprite: _Eclipse/Objects/Tools/rpd.rsi
+    quickEquip: false
+    slots:
+    - Belt
+
+- type: entity
+  id: FactoryRCDEmpty
+  parent: FactoryRCD
+  suffix: Empty
+  components:
+  - type: LimitedCharges
+    lastCharges: -1
+
+- type: industrialFabricationRecipe
+  id: FabricateFactoryRCD
+  result: FactoryRCDEmpty
+  duration: 4
+  ingredients:
+    SheetSteel: 10
+    SheetPlastic1: 3

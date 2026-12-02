@@ -1,20 +1,50 @@
 using System.Reflection;
 using System.Linq;
+using Content.Client._Eclipse.AdvancedHealth;
 using Content.Shared._Eclipse.Industrial;
 using Content.Shared.Verbs;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Eclipse.AdvancedHealth;
+using Content.Server.Atmos.EntitySystems;
 using Content.Shared._Eclipse.AdvancedHealth;
+using Content.Shared.Atmos;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Systems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
+using Content.Shared.Stacks;
+using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests.Medical;
 
 public sealed class AdvancedBandageAccountingTests : GameTest
 {
     public override PoolSettings PoolSettings => new() { Connected = true, Dirty = true };
+
+    [Test]
+    public async Task LegacyGauzeStackBecomesSeparateRollsWithTheSameRemainingMaterial()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid legacy = default;
+        await Server.WaitAssertion(() =>
+        {
+            legacy = SEntMan.SpawnEntity("LegacyGauzeStack", map.MapCoords);
+            SEntMan.System<SharedStackSystem>().SetCount(legacy, 3);
+            SComp<AdvancedBandageRollComponent>(legacy).Durability = 37f;
+        });
+
+        await Pair.RunTicksSync(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.HasComponent<StackComponent>(legacy), Is.False);
+            var rolls = SEntMan.EntityQuery<AdvancedBandageRollComponent>().ToArray();
+            Assert.That(rolls.Select(roll => roll.Durability), Is.EquivalentTo(new[] { 37f, 100f, 100f }));
+            Assert.That(rolls.Any(roll => SEntMan.HasComponent<StackComponent>(roll.Owner)), Is.False);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
 
     [Test]
     public async Task HemostaticPowderReducesExternalBleedingOnTheSelectedPart()
@@ -68,8 +98,9 @@ public sealed class AdvancedBandageAccountingTests : GameTest
             disease.Advance((patient, health), 90);
             Assert.That(part.IsBandageDirty, Is.False);
             room.Grade = 0;
-            part.BandageExposure = 89;
-            disease.Advance((patient, health), 1);
+            room.Cleanliness = 0f;
+            part.BandageExposure = 239f;
+            disease.Advance((patient, health), 1f);
             Assert.That(part.IsBandageDirty, Is.True);
             Assert.That(wound.IsDirty, Is.True);
             Assert.That(AdvancedTreatmentRules.IsNeeded(part, AdvancedTreatmentType.WoundCleaning), Is.False);
@@ -112,6 +143,7 @@ public sealed class AdvancedBandageAccountingTests : GameTest
         EntityUid medicine = default;
         var treated = new Wound { Type = indicated, Trauma = 5, Pain = 5 };
         var untouched = new Wound { Type = other, Trauma = 5, Pain = 5 };
+        var dressedCut = new Wound { Type = WoundType.Cut, IsBandaged = true };
         BodyPartState part = default!;
         await Server.WaitAssertion(() =>
         {
@@ -120,21 +152,136 @@ public sealed class AdvancedBandageAccountingTests : GameTest
             medicine = SEntMan.SpawnEntity(item, map.MapCoords);
             part = SEntMan.GetComponent<AdvancedHealthComponent>(patient).BodyParts[BodyPartSlot.LeftForearm];
             part.SkinIntegrity = 90f;
-            part.Wounds.AddRange([treated, untouched]);
+            part.Wounds.AddRange([treated, untouched, dressedCut]);
             Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(medic, medicine), Is.True);
             var use = new AfterInteractEvent(medic, medicine, patient, map.GridCoords, true);
             SEntMan.EventBus.RaiseLocalEvent(medicine, use);
             Assert.That(use.Handled, Is.True);
-            Assert.That(part.Wounds, Has.Count.EqualTo(2));
+            Assert.That(part.Wounds, Has.Count.EqualTo(3));
         });
 
         await Pair.RunTicksSync(210);
         await Server.WaitAssertion(() =>
         {
-            Assert.That(part.Wounds, Is.EqualTo(new[] { untouched }));
+            Assert.That(part.Wounds, Is.EqualTo(new[] { untouched, dressedCut }));
             Assert.That(untouched.Pain, Is.EqualTo(5f));
             Assert.That(part.SkinIntegrity, Is.GreaterThan(90f));
             Assert.That(SEntMan.Deleted(medicine), Is.True);
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task FieldSuturesExplainBlockersAndStopCleanExternalBleeding()
+    {
+        var map = await Pair.CreateTestMap();
+        var wound = new Wound { Type = WoundType.Gunshot, ExternalBleedingRate = 8f };
+        EntityUid thread = default;
+        var initialStack = 0;
+        await Server.WaitAssertion(() =>
+        {
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.SetMoles(Gas.Oxygen, Atmospherics.MolesCellStandard * 0.21f);
+            air.SetMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard * 0.79f);
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+            var location = new MapCoordinates(5f, 5f, map.MapId);
+            var medic = SEntMan.SpawnEntity("MobHuman", location);
+            var patient = SEntMan.SpawnEntity("MobHuman", location);
+            thread = SEntMan.SpawnEntity("MedicatedSuture", location);
+            initialStack = SComp<StackComponent>(thread).Count;
+            var part = SComp<AdvancedHealthComponent>(patient).BodyParts[BodyPartSlot.LeftForearm];
+            part.Wounds.Add(wound);
+            wound.ApplyBandage(5f);
+            part.RefreshBandageState();
+            Assert.That(AdvancedTreatmentRules.IsNeeded(part, AdvancedTreatmentType.Suture), Is.False);
+            Assert.That(AdvancedTreatmentRules.GetSutureBlocker(part), Is.EqualTo("advanced-health-suture-remove-dressing"));
+            wound.RemoveBandage();
+            part.RefreshBandageState();
+            wound.HasForeignBody = true;
+            Assert.That(AdvancedTreatmentRules.GetSutureBlocker(part), Is.EqualTo("advanced-health-suture-remove-fragment"));
+            wound.HasForeignBody = false;
+            wound.IsDirty = true;
+            Assert.That(AdvancedTreatmentRules.GetSutureBlocker(part), Is.EqualTo("advanced-health-suture-clean-first"));
+            wound.IsDirty = false;
+            wound.InternalBleedingRate = 1f;
+            Assert.That(AdvancedTreatmentRules.GetSutureBlocker(part), Is.EqualTo("advanced-health-suture-internal-bleeding"));
+            wound.InternalBleedingRate = 0f;
+            Assert.That(AdvancedTreatmentRules.GetSutureBlocker(part), Is.Null);
+
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(medic, thread), Is.True);
+            var use = new AfterInteractEvent(medic, thread, patient, map.GridCoords, true);
+            SEntMan.EventBus.RaiseLocalEvent(thread, use);
+            Assert.That(use.Handled, Is.True);
+        });
+
+        await Pair.RunSeconds(8);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(wound.IsSutured, Is.True);
+            Assert.That(wound.ExternalBleedingRate, Is.Zero);
+            Assert.That(SComp<StackComponent>(thread).Count, Is.EqualTo(initialStack - 1));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task ForcepsClearAnEntireMergedWoundAndKeepSeparateObjects()
+    {
+        var map = await Pair.CreateTestMap();
+        BodyPartState part = default!;
+        Wound gunshot = default!;
+        NetEntity patientNet = default;
+        NetEntity forcepsNet = default;
+        var needle = new Wound { Type = WoundType.Puncture, ForeignBody = ForeignBodyKind.Needle, HasForeignBody = true };
+        await Server.WaitAssertion(() =>
+        {
+            var air = new GasMixture(Atmospherics.CellVolume) { Temperature = Atmospherics.T20C };
+            air.SetMoles(Gas.Oxygen, Atmospherics.MolesCellStandard * 0.21f);
+            air.SetMoles(Gas.Nitrogen, Atmospherics.MolesCellStandard * 0.79f);
+            SEntMan.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, air);
+            var location = new MapCoordinates(5f, 5f, map.MapId);
+            var medic = SEntMan.SpawnEntity("MobHuman", location);
+            var patient = SEntMan.SpawnEntity("MobHuman", location);
+            Server.PlayerMan.SetAttachedEntity(Server.PlayerMan.Sessions.Single(), medic);
+            patientNet = SEntMan.GetNetEntity(patient);
+            var health = SComp<AdvancedHealthComponent>(patient);
+            health.BodyPartHitWeights.Clear();
+            health.BodyPartHitWeights[BodyPartSlot.LeftForearm] = 1f;
+            part = health.BodyParts[BodyPartSlot.LeftForearm];
+
+            var projectile = SEntMan.SpawnEntity("BulletPistol", location);
+            var damage = new DamageSpecifier();
+            damage.DamageDict["Piercing"] = 6;
+            var damageable = SEntMan.System<DamageableSystem>();
+            for (var hit = 0; hit < 5; hit++)
+                damageable.TryChangeDamage(patient, damage, origin: projectile);
+
+            gunshot = part.Wounds.Single();
+            Assert.That(gunshot.StackCount, Is.EqualTo(5));
+            Assert.That(gunshot.ForeignBody, Is.EqualTo(ForeignBodyKind.Bullet));
+            Assert.That(part.ForeignBodyCount, Is.EqualTo(1));
+            part.Wounds.Add(needle);
+            damageable.TryChangeDamage(patient, damage);
+            Assert.That(part.Wounds, Has.Count.EqualTo(3), "An ordinary puncture must remain separate from an embedded needle.");
+            Assert.That(part.ForeignBodyCount, Is.EqualTo(2));
+
+            // Older live wounds can still carry the previous tally until the next extraction.
+            part.ForeignBodyCount = 6;
+            var forceps = SEntMan.SpawnEntity("AdvancedForcepsPack", location);
+            forcepsNet = SEntMan.GetNetEntity(forceps);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(medic, forceps), Is.True);
+        });
+
+        await Pair.RunTicksSync(10);
+        await Client.WaitAssertion(() => CEntMan.System<AdvancedHealthClientSystem>().CompleteTreatment(
+            CEntMan.GetEntity(patientNet), BodyPartSlot.LeftForearm, AdvancedTreatmentType.ForeignBodyRemoval,
+            1f, CEntMan.GetEntity(forcepsNet)));
+        await Pair.RunTicksSync(10);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(gunshot.HasForeignBody, Is.False);
+            Assert.That(needle.HasForeignBody, Is.True);
+            Assert.That(part.ForeignBodyCount, Is.EqualTo(1));
             SEntMan.DeleteEntity(map.MapUid);
         });
     }
@@ -150,14 +297,23 @@ public sealed class AdvancedBandageAccountingTests : GameTest
             var part = health.BodyParts[BodyPartSlot.RightForearm];
             var wound = new Wound { ExternalBleedingRate = 2 };
             part.Wounds.Add(wound);
-            wound.ApplyBandage(2);
+            wound.ApplyBandage(0.5f);
             part.RefreshBandageState();
+            var room = SEntMan.GetComponent<RoomSanitationComponent>(patient);
+            room.Grade = 0;
+            room.Cleanliness = 65f;
             var disease = SEntMan.System<AdvancedDiseaseSystem>();
-            disease.Advance((patient, health), 90);
+            disease.Advance((patient, health), 180f);
+            Assert.That(part.IsBandageDirty, Is.False, "A partially soaked dressing should still buy time in an ordinary room.");
+            disease.Advance((patient, health), 90f);
             Assert.That(part.IsBandageDirty, Is.True);
             Assert.That(SEntMan.TryGetComponent<AdvancedDiseaseComponent>(patient, out var state)
                 && state.Active.ContainsKey("WoundFever"), Is.False);
             disease.Advance((patient, health), 170);
+            Assert.That(part.HasInfectionWarning, Is.True);
+            Assert.That(SEntMan.TryGetComponent<AdvancedDiseaseComponent>(patient, out state)
+                && state.Active.ContainsKey("WoundFever"), Is.False);
+            disease.Advance((patient, health), 160);
             state = SEntMan.GetComponent<AdvancedDiseaseComponent>(patient);
             Assert.That(state.Active.ContainsKey("WoundFever"), Is.True);
             Assert.That(state.Locations["WoundFever"], Is.EqualTo(part.Slot));
@@ -166,7 +322,7 @@ public sealed class AdvancedBandageAccountingTests : GameTest
     }
 
     [TestCase(AdvancedTreatmentType.Bandage, AdvancedBandageRollComponent.BleedPerPercent)]
-    [TestCase(AdvancedTreatmentType.PressureBandage, AdvancedBandageRollComponent.BleedPerPercent * 1.6f)]
+    [TestCase(AdvancedTreatmentType.PressureBandage, AdvancedBandageRollComponent.PressureBleedPerPercent)]
     public async Task PartialWrapSpendsOnlyAppliedPercentAndClampsToRollAndBleeding(
         AdvancedTreatmentType treatment, float litresPerPercent)
     {
@@ -206,7 +362,8 @@ public sealed class AdvancedBandageAccountingTests : GameTest
     }
 
     [TestCase("Gauze1", AdvancedTreatmentType.Bandage)]
-    [TestCase("MaterialCloth1", AdvancedTreatmentType.Bandage)]
+    [TestCase("AdvancedClothDressing", AdvancedTreatmentType.Bandage)]
+    [TestCase("AdvancedSilkDressing", AdvancedTreatmentType.Bandage)]
     [TestCase("AdvancedPressureBandage", AdvancedTreatmentType.PressureBandage)]
     public async Task DressingRelievesPainAndItsSlipsCannotInjureThePatient(string item, AdvancedTreatmentType treatment)
     {

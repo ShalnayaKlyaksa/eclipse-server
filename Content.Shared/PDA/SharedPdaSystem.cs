@@ -1,6 +1,10 @@
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Containers.ItemSlots;
+using Content.Shared.Examine;
+using Content.Shared.Inventory;
+using Content.Shared.Radio.Components;
+using Robust.Shared.Localization;
 using Robust.Shared.Containers;
 
 namespace Content.Shared.PDA
@@ -10,6 +14,34 @@ namespace Content.Shared.PDA
         [Dependency] protected readonly ItemSlotsSystem ItemSlotsSystem = default!;
         [Dependency] protected readonly SharedAppearanceSystem Appearance = default!;
         [Dependency] private readonly SharedJobStatusSystem _jobStatus = default!;
+        [Dependency] private readonly InventorySystem _inventory = default!;
+
+        public bool HasMediaHeadphones(EntityUid actor) =>
+            WearsMediaHeadphones(actor, "head") || WearsMediaHeadphones(actor, "ears") || WearsMediaHeadphones(actor, "neck");
+
+        private bool WearsMediaHeadphones(EntityUid actor, string slot) =>
+            _inventory.TryGetSlotEntity(actor, slot, out var item) &&
+            (HasComp<PdaHeadphonesComponent>(item) || HasComp<HeadsetComponent>(item) && HasInstalledMusicKey(item));
+
+        private bool HasInstalledMusicKey(EntityUid? headset)
+        {
+            if (!TryComp<EncryptionKeyHolderComponent>(headset, out var holder) || holder.KeyContainer is not { } keys)
+                return false;
+
+            foreach (var key in keys.ContainedEntities)
+            {
+                if (HasComp<PdaMusicKeyComponent>(key))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private void OnHeadsetExamined(EntityUid uid, HeadsetComponent component, ExaminedEvent args)
+        {
+            if (args.IsInDetailsRange && HasInstalledMusicKey(uid))
+                args.PushMarkup(Loc.GetString("pda-music-key-installed"));
+        }
 
         public override void Initialize()
         {
@@ -22,6 +54,7 @@ namespace Content.Shared.PDA
             SubscribeLocalEvent<PdaComponent, EntRemovedFromContainerMessage>(OnItemRemoved);
 
             SubscribeLocalEvent<PdaComponent, GetAdditionalAccessEvent>(OnGetAdditionalAccess);
+            SubscribeLocalEvent<HeadsetComponent, ExaminedEvent>(OnHeadsetExamined);
         }
         protected virtual void OnComponentInit(EntityUid uid, PdaComponent pda, ComponentInit args)
         {

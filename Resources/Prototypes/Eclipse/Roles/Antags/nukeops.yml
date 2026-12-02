@@ -13,6 +13,8 @@
   storage:
     back:
     - WeaponPistolAshLegionCommissar
+    - MagazinePistol
+    - AdvancedPressureBandage
     - AshLegionActivationKeyTrackerCartridge
     - DeathAcidifierImplanterAshLegion
 
@@ -61,6 +63,9 @@
     - Cautery
     - CombatKnife
     - WeaponPistolAshLegionCommissar
+    - MagazinePistol
+    - MedkitAshLegionFieldFilled
+    - EclipseRingersPack
     - AshLegionActivationKeyTrackerCartridge
     - HandheldHealthAnalyzer
     - CombatMedipen
@@ -86,6 +91,8 @@
   storage:
     back:
     - WeaponPistolAshLegionCommissar
+    - MagazinePistol
+    - AdvancedPressureBandage
     - AshLegionActivationKeyTrackerCartridge
     - DeathAcidifierImplanterAshLegion
     - AshHackingDevice

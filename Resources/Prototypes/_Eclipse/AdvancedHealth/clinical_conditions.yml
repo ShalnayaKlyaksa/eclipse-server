@@ -13,7 +13,7 @@
   requiredOrgan: "Lungs"
   treatment: "Antibiotic"
   lungImpairment: 0.7
-  fever: 3
+  fever: 2.6
   complication: "ClinicalSepsis"
 
 - type: advancedDisease
@@ -30,12 +30,12 @@
   diagnostic: "Microbiology"
   requiredOrgan: "Lungs"
   lungImpairment: 0.35
-  fever: 1.5
+  fever: 0.65
   airborne: true
 
 - type: advancedDisease
   id: ClinicalFungalPneumonia
-  signs: [ Cough ]
+  signs: [ Cough, Weakness ]
   name: clinical-fungal-pneumonia
   description: clinical-fungal-pneumonia-desc
   naturalRecovery: 0
@@ -49,10 +49,11 @@
   treatment: "Antifungal"
   lungImpairment: 0.6
   organImpairment: 0.3
-  fever: 2
+  fever: 1.15
 
 - type: advancedDisease
   id: ClinicalBronchospasm
+  signs: [ Cough ]
   name: clinical-bronchospasm
   description: clinical-bronchospasm-desc
   naturalRecovery: 0
@@ -98,14 +99,15 @@
   name: clinical-cellulitis
   description: clinical-cellulitis-desc
   naturalRecovery: 0
-  progression: 0.002
+  progression: 0.0014
   immuneDrain: 0.02
   clearTime: 90
   infectivity: 0.35
   cause: "Bacterial"
   treatment: "Antibiotic"
   region: "LeftForearm"
-  fever: 1.5
+  signs: [ Pain ]
+  fever: 0.55
   painPerSecond: 0.5
   complication: "ClinicalAbscess"
 
@@ -114,7 +116,7 @@
   name: clinical-abscess
   description: clinical-abscess-desc
   naturalRecovery: 0
-  progression: 0.002
+  progression: 0.0012
   immuneDrain: 0.02
   clearTime: 90
   infectivity: 0.35
@@ -123,7 +125,8 @@
   region: "LeftForearm"
   procedure: "SourceControl"
   requiresSourceControl: true
-  fever: 2
+  signs: [ Pain ]
+  fever: 0.85
   painPerSecond: 1
   complication: "ClinicalSepsis"
 
@@ -139,7 +142,8 @@
   cause: "Bacterial"
   diagnostic: "Blood"
   treatment: "Antibiotic"
-  fever: 3
+  signs: [ Weakness ]
+  fever: 2.8
   pressureLoss: 0.65
   lungImpairment: 0.2
   shockPerSecond: 0.5
@@ -157,7 +161,8 @@
   cause: "Bacterial"
   diagnostic: "Blood"
   treatment: "Antibiotic"
-  fever: 2
+  signs: [ Weakness ]
+  fever: 1.6
   pressureLoss: 0.95
   shockPerSecond: 1
 
@@ -178,7 +183,8 @@
   procedure: "SourceControl"
   requiresSourceControl: true
   painPerSecond: 1
-  fever: 2
+  nausea: 0.7
+  fever: 0.7
   complication: "ClinicalPeritonitis"
 
 - type: advancedDisease
@@ -198,7 +204,7 @@
   procedure: "SourceControl"
   requiresSourceControl: true
   painPerSecond: 1
-  fever: 3
+  fever: 2.4
   pressureLoss: 0.4
   complication: "ClinicalSepsis"
 
@@ -217,7 +223,7 @@
   region: "Abdomen"
   treatment: "Antibiotic"
   organImpairment: 0.7
-  fever: 3
+  fever: 1.8
   complication: "ClinicalSepsis"
 
 - type: advancedDisease
@@ -235,11 +241,12 @@
   requiredOrgan: "Liver"
   region: "Abdomen"
   organImpairment: 0.6
+  signs: [ Weakness ]
   painPerSecond: 0.2
 
 - type: advancedDisease
   id: ClinicalGastroenteritis
-  nausea: 2
+  nausea: 3
   name: clinical-gastroenteritis
   description: clinical-gastroenteritis-desc
   naturalRecovery: 0.002
@@ -251,7 +258,7 @@
   diagnostic: "Microbiology"
   requiredOrgan: "Stomach"
   region: "Abdomen"
-  fever: 1
+  fever: 0.65
   painPerSecond: 0.3
 
   organImpairment: 0.7

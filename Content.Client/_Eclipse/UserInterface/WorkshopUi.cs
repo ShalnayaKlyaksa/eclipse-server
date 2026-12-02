@@ -131,7 +131,7 @@ public static class WorkshopUi
         }
         return icon;
     }
-    public static ContainerButton Item(string? prototype, string tooltip, Action action, int count = 1)
+    public static ContainerButton Item(string? prototype, string tooltip, Action action, int count = 1, SpriteSpecifier? iconOverride = null)
     {
         var button = new ContainerButton
         {
@@ -139,7 +139,9 @@ public static class WorkshopUi
             ModulateSelfOverride = Color.White, StyleClasses = { "workshop-button", "workshop-slot" },
         };
         var content = new Control { Margin = new Thickness(3), MouseFilter = Control.MouseFilterMode.Ignore };
-        var icon = Icon(prototype);
+        var icon = Icon(iconOverride == null ? prototype : null);
+        if (iconOverride != null)
+            icon.Texture = IoCManager.Resolve<IEntityManager>().System<SpriteSystem>().Frame0(iconOverride);
         icon.HorizontalAlignment = Control.HAlignment.Center; icon.VerticalAlignment = Control.VAlignment.Center;
         icon.MouseFilter = Control.MouseFilterMode.Ignore;
         content.AddChild(icon);

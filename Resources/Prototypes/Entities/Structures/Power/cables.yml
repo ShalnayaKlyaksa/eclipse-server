@@ -129,8 +129,8 @@
 - type: entity
   id: ProtoCoreCable
   parent: CableHV
-  name: proto core conduit
-  description: A sealed high-voltage conduit tuned for proto core storage loops.
+  name: proto core HV cable
+  description: An isolated high-voltage cable for proto core SMES units and automatic transfer substations.
   components:
   - type: Sprite
     sprite: _Eclipse/Structures/Power/proto_core_cable.rsi
@@ -139,14 +139,33 @@
     state: hvcable_4
   - type: Cable
     cableDroppedOnCutPrototype: ProtoCoreCableStack1
-    cableType: HighVoltage
+    cableType: ProtoCore
     cuttingQuality: ProtoCoreCableManipulation
     cuttingDelay: 4
   - type: NodeContainer
     nodes:
       power:
-        !type:ProtoCoreCableNode
-        nodeGroupID: HVPower
+        !type:CableNode
+        nodeGroupID: ProtoCorePower
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+    - trigger:
+        !type:DamageTrigger
+        damage: 50
+      behaviors:
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          ProtoCoreCableStack1:
+            min: 1
+            max: 1
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
 
 - type: entity
   id: ProtoCoreCableUncuttable
@@ -155,6 +174,46 @@
   components:
   - type: Cable
     cuttingQuality: null
+
+- type: entity
+  id: CableSmesCharging
+  parent: CableHV
+  name: SMES charging cable
+  description: A separate cable layer that carries power from SMES chargers to storage units.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Structures/Power/smes_charging_cable.rsi
+    drawdepth: ThinWire
+    offset: 0.1875,-0.1875
+  - type: Icon
+    sprite: _Eclipse/Structures/Power/smes_charging_cable.rsi
+  - type: NodeContainer
+    nodes:
+      power:
+        !type:CableNode
+        nodeGroupID: SmesCharging
+  - type: Cable
+    cableDroppedOnCutPrototype: CableSmesChargingStack1
+    cableType: SmesCharging
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+    - trigger:
+        !type:DamageTrigger
+        damage: 50
+      behaviors:
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          CableSmesChargingStack1:
+            min: 1
+            max: 1
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
 
 - type: entity
   parent: CableBase

@@ -27,6 +27,7 @@ public sealed partial class PdaMenu
     private PdaMessengerControl? _messenger;
     private PdaMessengerStateMessage _messengerState = new();
     private PdaServicesStateMessage _services = new();
+    internal EntityUid? MediaDevice { get; init; }
     public event Action<BoundUserInterfaceMessage>? OnServicesMessage;
 
     public void ApplyServices(PdaServicesStateMessage state)
@@ -52,6 +53,7 @@ public sealed partial class PdaMenu
 
     public void ApplyDesktopProfile(PdaDesktopProfileMessage message)
     {
+        var hadPlayer = HasMediaPlayer;
         var appearanceChanged = !_profileReady || _profile.Wallpaper != message.Profile.Wallpaper || !_profile.Owned.SequenceEqual(message.Profile.Owned) ||
             _profile.Card != message.Profile.Card || _profile.CardText != message.Profile.CardText || _profile.Photo != message.Profile.Photo || _profile.Decor != message.Profile.Decor || _profile.CustomWallpaper != message.Profile.CustomWallpaper;
         _profile = message.Profile;
@@ -63,7 +65,14 @@ public sealed partial class PdaMenu
         Desktop.Decor = _profile.Decor;
         Desktop.Photo = _profile.Photo;
         Desktop.CustomWallpaper = _profile.CustomWallpaper;
-        RebuildDesktop();
+        if (hadPlayer != HasMediaPlayer)
+        {
+            if (!HasMediaPlayer)
+                CloseTask(PdaCosmetics.MediaPlayerId);
+            RebuildApps();
+        }
+        else
+            RebuildDesktop();
         LoadPersonalImage();
         if (appearanceChanged && !_appearanceDirty)
         {
@@ -80,6 +89,14 @@ public sealed partial class PdaMenu
     public void UpdateAvailablePrograms(List<(EntityUid, CartridgeComponent)> programs)
     {
         _cartridges = programs;
+        RebuildApps();
+        OnServicesMessage?.Invoke(new PdaServicesRequestMessage(_services.Peer));
+    }
+
+    private bool HasMediaPlayer => _profile.Owned.Contains(PdaCosmetics.MediaPlayerId);
+
+    private void RebuildApps()
+    {
         _apps.Clear();
         AddBuiltin("personal", "◎", "#8DBFDC", OpenPersonal);
         AddBuiltin("bank", "₡", "#E2C58A", OpenBank);
@@ -88,9 +105,11 @@ public sealed partial class PdaMenu
         AddBuiltin("blocks", "▦", "#BFA6E5", () => OpenBuiltin("blocks", new PocketBlockinatorControl()));
         AddBuiltin("calculator", "+", "#8DAFE0", OpenCalculator);
         AddBuiltin("appearance", "◈", "#E4AAC7", OpenAppearance);
+        if (HasMediaPlayer)
+            AddBuiltin(PdaCosmetics.MediaPlayerId, "", "#F2C878", OpenMediaPlayer);
         AddBuiltin("apps", "", "#91B7D3", () => ShowPage(ProgramListView, Loc.GetString("comp-pda-io-program-list-button")));
         AddBuiltin("settings", "", "#91B7D3", OpenSettings);
-        foreach (var (uid, component) in programs)
+        foreach (var (uid, component) in _cartridges)
         {
             var title = Loc.GetString(component.ProgramName);
             _apps.Add(new DesktopApp("cartridge:" + component.ProgramName, title, "□", Color.FromHex("#91B7D3"),
@@ -98,7 +117,6 @@ public sealed partial class PdaMenu
         }
         RebuildDesktop();
         BuildLauncher();
-        OnServicesMessage?.Invoke(new PdaServicesRequestMessage(_services.Peer));
     }
 
     private void AddBuiltin(string id, string glyph, string tint, Action open) =>
@@ -200,7 +218,7 @@ public sealed partial class PdaMenu
                 var content = new BoxContainer { SeparationOverride = 10 };
                 content.AddChild(new TextureRect
                 {
-                    TexturePath = "/Textures/_Eclipse/Interface/PDA/Icons/Field/" + (PdaDesktopIcon.IconName(app.Id) ?? "fallback") + ".png",
+                    TexturePath = PdaDesktopIcon.IconPath(PdaDesktopIcon.IconName(app.Id) ?? "fallback"),
                     SetSize = new Vector2(24), CanShrink = true, Stretch = TextureRect.StretchMode.KeepAspectCentered,
                 });
                 content.AddChild(new Label { Text = app.Title, ClipText = true, HorizontalExpand = true, VerticalAlignment = VAlignment.Center });
@@ -268,6 +286,13 @@ public sealed partial class PdaMenu
         OnServicesMessage?.Invoke(new PdaMessengerRequestMessage(_messenger.SelectedChat.Length == 0 ? null : _messenger.SelectedChat));
     }
     private void OpenCalculator() => OpenBuiltin("calculator", new PdaCalculatorControl());
+
+    private void OpenMediaPlayer()
+    {
+        if (HasMediaPlayer)
+            OpenBuiltin(PdaCosmetics.MediaPlayerId, _builtins.GetValueOrDefault(PdaCosmetics.MediaPlayerId) ?? new PdaMediaPlayerControl(MediaDevice));
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing) { _desktopPopup?.Dispose(); _personalImage?.Dispose(); }

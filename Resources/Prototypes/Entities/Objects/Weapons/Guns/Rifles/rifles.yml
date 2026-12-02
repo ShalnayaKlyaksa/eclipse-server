@@ -159,6 +159,7 @@
   - type: Clothing
     sprite: Objects/Weapons/Guns/Rifles/lecter.rsi
   - type: Gun
+    fireRate: 6
     soundGunshot:
       path: /Audio/Weapons/Guns/Gunshots/ltrifle.ogg
   - type: ItemSlots
@@ -209,6 +210,7 @@
   - type: StaticPrice
     price: 1500 #3x lecter
   - type: Gun
+    fireRate: 5
     shotsPerBurst: 3
     selectedMode: Burst
     availableModes:

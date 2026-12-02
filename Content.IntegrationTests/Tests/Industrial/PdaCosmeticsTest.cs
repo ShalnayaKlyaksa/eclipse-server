@@ -60,6 +60,13 @@ public sealed class PdaCosmeticsTest : GameTest
             Assert.That(wallet.GetDesktop(user).Positions["bank"], Is.EqualTo(19));
             forged.Positions["bank"] = 64;
             Assert.That(wallet.SaveDesktop(user, forged), Is.False);
+            Assert.That(wallet.TryBuyDesktopCosmetic(user, PdaCosmetics.MediaPlayerId, false), Is.True);
+            Assert.That(wallet.TryBuyDesktopCosmetic(user, PdaCosmetics.MediaPlayerId, false), Is.False);
+            Assert.That(wallet.GetBalance(user), Is.EqualTo((180, 4)));
+            Assert.That(wallet.GetDesktop(user).Owned, Does.Contain(PdaCosmetics.MediaPlayerId));
+            forged.Positions["bank"] = 19;
+            forged.Wallpaper = PdaCosmetics.MediaPlayerId;
+            Assert.That(wallet.SaveDesktop(user, forged), Is.False);
             var empty = new NetUserId(Guid.NewGuid());
             Assert.That(wallet.TryBuyDesktopCosmetic(empty, "sunset", false), Is.False);
         });

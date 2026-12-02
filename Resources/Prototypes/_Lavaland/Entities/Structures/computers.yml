@@ -54,7 +54,7 @@
   parent: BaseComputerDocking
   id: ComputerShuttleMiningLavaland
   name: mining shuttle console
-  description: Used to pilot the mining shuttle to and from the mining base.
+  description: Charts landing sectors and plots flights between the station and mining planets.
   components:
   - type: DockingConsole
     windowTitle: mining-console-window-title

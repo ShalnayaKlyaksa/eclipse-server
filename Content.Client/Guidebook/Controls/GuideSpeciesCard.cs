@@ -35,8 +35,11 @@ public sealed class GuideSpeciesCard : ContainerButton, IDocumentTag
             _profile = _profile.WithCharacterAppearance(_profile.Appearance.WithColorPreset(species.AppearancePresets[0]));
         _portrait = new ProfilePreviewSpriteView
         {
+            // Keep the same scale for front-facing portraits regardless of transparent padding.
             Scale = new(1.8f),
-            MinSize = new(56, 56),
+            SetSize = new(58, 58),
+            Stretch = SpriteView.StretchMode.None,
+            OverrideDirection = Direction.South,
             MouseFilter = MouseFilterMode.Ignore,
         };
 

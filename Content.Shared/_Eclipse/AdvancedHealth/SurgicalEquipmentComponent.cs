@@ -69,7 +69,7 @@ public sealed partial class MedicalDiagnosticReport
 }
 
 [Serializable, NetSerializable]
-public enum MedicalDiagnosticKind : byte { Blood, XRay, Ecg, Microbiology }
+public enum MedicalDiagnosticKind : byte { Blood, XRay, Ecg, Microbiology, RapidMicrobiology }
 
 [Serializable, NetSerializable]
 public sealed class MedicalDiagnosticResultEvent(MedicalDiagnosticReport report) : EntityEventArgs

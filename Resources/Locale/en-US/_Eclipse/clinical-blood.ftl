@@ -38,4 +38,4 @@ ent-AdvancedEmptyBloodBag = donor blood collection bag
 ent-EclipsePackedCellsONeg = packed red cells
     .desc = O-negative red-cell concentrate. Restores blood volume and oxygen capacity. Compatible with human ABO/Rh groups; check species fluids separately.
 ent-EclipseSalinePack = saline bag
-    .desc = Contains 550 ml of saline for restoring circulating volume. Fits an IV stand.
+    .desc = Contains 1 L of saline for restoring circulating volume. Fits an IV stand.

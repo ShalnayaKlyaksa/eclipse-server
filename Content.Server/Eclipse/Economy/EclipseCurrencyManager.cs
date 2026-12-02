@@ -191,7 +191,7 @@ public sealed class EclipseCurrencyManager : EntitySystem
     {
         if (profile == null || profile.Positions == null || profile.CardText == null ||
             !_balances.TryGetValue(user, out var balance) || profile.Positions.Count > 64 || profile.CardText.Length > 256 ||
-            PdaCosmetics.Find(profile.Wallpaper) == null ||
+            PdaCosmetics.Find(profile.Wallpaper) is not { IsWallpaper: true } ||
             Array.IndexOf(balance.Desktop.Owned, profile.Wallpaper) < 0)
             return false;
         foreach (var (key, cell) in profile.Positions)

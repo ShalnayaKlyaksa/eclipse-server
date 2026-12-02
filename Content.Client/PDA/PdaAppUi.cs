@@ -12,7 +12,7 @@ public static class PdaAppUi
         SeparationOverride = 6,
         Children =
         {
-            new TextureRect { TexturePath = "/Textures/_Eclipse/Interface/PDA/Icons/Field/" + icon + ".png", SetSize = new Vector2(24), CanShrink = true, Stretch = TextureRect.StretchMode.KeepAspectCentered },
+            new TextureRect { TexturePath = PdaDesktopIcon.IconPath(icon), SetSize = new Vector2(24), CanShrink = true, Stretch = TextureRect.StretchMode.KeepAspectCentered },
             new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, HorizontalExpand = true, SeparationOverride = 2, Children =
             {
                 new Label { Text = title, StyleClasses = { "pda-title" } },

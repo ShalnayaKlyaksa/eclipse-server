@@ -189,6 +189,7 @@
   name: chemical medipen
   description: A single-dose, non-refillable medipen.
   components:
+  - type: MedipenCartridge
   - type: Sprite
     sprite: Objects/Specific/Medical/medipen.rsi
     layers:
@@ -237,7 +238,7 @@
   parent: ChemicalMedipen
   id: EmergencyMedipen
   name: emergency medipen
-  description: A single-dose, non-refillable medipen containing epinephrine and tranexamic acid, used to temporarily stabilize patients in critical condition and buy time for them to recieve proper medical treatment. Beware of overdose.
+  description: A single-use dose of epinephrine to support circulation and tranexamic acid to slow external bleeding. Repeated doses can cause an overdose.
   components:
   - type: Sprite
     sprite: Objects/Specific/Medical/medipen.rsi
@@ -299,7 +300,7 @@
   parent: ChemicalMedipen
   id: BruteAutoInjector
   name: brute auto-injector
-  description: A single-dose, non-refillable medipen containing bicaridine and tranexamic acid, used to quickly and easily treat simple physical injuries. Commonly used as a combat medicine.
+  description: A single-use auto-injector. Bicaridine helps treated soft tissue heal, and tranexamic acid slows external bleeding.
   components:
   - type: Item
     inhandVisuals:
@@ -325,10 +326,10 @@
   - type: SolutionContainerManager
     solutions:
       pen:
-        maxVol: 20
+        maxVol: 17
         reagents:
         - ReagentId: Bicaridine
-          Quantity: 15
+          Quantity: 12
         - ReagentId: TranexamicAcid
           Quantity: 5
 
@@ -336,7 +337,7 @@
   parent: ChemicalMedipen
   id: BurnAutoInjector
   name: burn auto-injector
-  description: A single-dose, non-refillable medipen containing dermaline and leporazine, used to quickly and easily treat non-chemical burns. Commonly used as a combat medicine.
+  description: A single-use auto-injector. Dermaline helps soft tissue recover from thermal injury, and leporazine stabilizes body temperature.
   components:
   - type: Item
     inhandVisuals:
@@ -362,10 +363,10 @@
   - type: SolutionContainerManager
     solutions:
       pen:
-        maxVol: 20
+        maxVol: 18
         reagents:
         - ReagentId: Dermaline
-          Quantity: 10
+          Quantity: 8
         - ReagentId: Leporazine
           Quantity: 10
 
@@ -447,7 +448,7 @@
   parent: ChemicalMedipen
   id: PyraAutoInjector
   name: pyrazine auto-injector
-  description: A single-dose, non-refillable medipen containing pyrazine and dermaline, used to quickly and easily treat thermal burns. Commonly used as a combat medicine.
+  description: A single-use dose of pyrazine and dermaline to help soft tissue heal after heat injury.
   components:
   - type: Item
     inhandVisuals:
@@ -473,18 +474,18 @@
   - type: SolutionContainerManager
     solutions:
       pen:
-        maxVol: 20
+        maxVol: 18
         reagents:
         - ReagentId: Pyrazine
           Quantity: 10
         - ReagentId: Dermaline
-          Quantity: 10
+          Quantity: 8
 
 - type: entity
   parent: ChemicalMedipen
   id: AirlossAutoInjector
-  name: airloss auto-injector
-  description: A single-dose, non-refillable medipen containing saline and dexalin plus, used to quickly and easily treat blood loss and asphyxiation.
+  name: oxygen support auto-injector
+  description: A single-use dose of dexalin plus to temporarily support blood oxygenation. Contains 20 units of saline.
   components:
   - type: Item
     inhandVisuals:
@@ -636,7 +637,7 @@
   parent: [ChemicalMedipen, BaseLegionContraband]
   id: CombatMedipen
   name: combat medipen
-  description: A single-dose, non-refillable medipen containing a chemical cocktail that treats most forms of damage.
+  description: A single-use dose of omnizine and tranexamic acid. Rapidly restores viable soft tissue, relieves pain, and temporarily slows external bleeding.
   components:
   - type: Item
     inhandVisuals:

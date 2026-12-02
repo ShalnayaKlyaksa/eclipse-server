@@ -15,8 +15,10 @@ using Content.Shared.Nutrition;
 using Content.Shared.Construction;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Popups;
+using Content.Shared.Power;
 using Content.Shared.Stacks;
 using Content.Shared.Storage;
+using Content.Shared.Tag;
 using Content.Shared.UserInterface;
 using Content.Server.Nutrition.Components;
 using Content.Shared.DoAfter;
@@ -29,6 +31,7 @@ namespace Content.Server._Eclipse.Cooking;
 public sealed partial class CulinarySystem : EntitySystem
 {
     [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
+    [Dependency] private readonly SolutionTransferSystem _transfer = default!;
     [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly SharedHandsSystem _hands = default!;
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
@@ -36,6 +39,8 @@ public sealed partial class CulinarySystem : EntitySystem
     [Dependency] private readonly IngestionSystem _ingestion = default!;
     [Dependency] private readonly IPrototypeManager _prototypes = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfter = default!;
+    [Dependency] private readonly MetaDataSystem _metadata = default!;
+    [Dependency] private readonly TagSystem _tags = default!;
 
     private readonly Dictionary<string, CulinaryIngredientPrototype> _foods = new();
     private readonly Dictionary<string, CulinaryIngredientPrototype> _reagents = new();
@@ -44,6 +49,7 @@ public sealed partial class CulinarySystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<CulinaryStationComponent, ComponentInit>(OnInit);
+        SubscribeLocalEvent<CulinaryStationComponent, PowerChangedEvent>(OnPowerChanged);
         SubscribeLocalEvent<CulinaryStationComponent, BoundUIOpenedEvent>(OnUiOpened);
         SubscribeLocalEvent<CulinaryStationComponent, InteractUsingEvent>(OnInteract);
         SubscribeLocalEvent<CulinaryStationComponent, CulinaryMethodMessage>(OnMethod);
@@ -57,6 +63,7 @@ public sealed partial class CulinarySystem : EntitySystem
         SubscribeLocalEvent<CulinaryStationComponent, MachineDeconstructedEvent>(OnDeconstructed);
         SubscribeLocalEvent<CulinaryStationComponent, IngestibleEvent>(OnIngestible);
         SubscribeLocalEvent<EdibleComponent, ExaminedEvent>(OnFoodExamined);
+        SubscribeLocalEvent<EdibleComponent, MapInitEvent>(OnFoodMapInit);
         SubscribeLocalEvent<EdibleComponent, InteractUsingEvent>(OnPrepareFood);
         SubscribeLocalEvent<EdibleComponent, CulinaryPrepareDoAfterEvent>(OnPreparedFood);
         SubscribeLocalEvent<EdibleComponent, BeforeFoodSlicedEvent>(OnSlicedFood);
@@ -76,6 +83,8 @@ public sealed partial class CulinarySystem : EntitySystem
     private void OnInit(Entity<CulinaryStationComponent> ent, ref ComponentInit args)
     {
         ent.Comp.Ingredients = _containers.EnsureContainer<Container>(ent, "culinary-ingredients");
+        if (ent.Comp.AcceptsCookware.Length > 0)
+            ent.Comp.Burner = _containers.EnsureContainer<ContainerSlot>(ent, "culinary-burner");
         if (!ent.Comp.AllowedMethods.Contains(ent.Comp.Method) && ent.Comp.AllowedMethods.Length > 0)
             ent.Comp.Method = ent.Comp.AllowedMethods[0];
     }
@@ -97,20 +106,34 @@ public sealed partial class CulinarySystem : EntitySystem
         return true;
     }
 
-    private bool Powered(EntityUid uid) => TryComp<ApcPowerReceiverComponent>(uid, out var power) && power.Powered;
+    private bool Powered(EntityUid uid) => TryComp<ApcPowerReceiverComponent>(Cooktop(uid) ?? uid, out var power) && power.Powered;
+
+    private EntityUid? Cooktop(EntityUid uid)
+        => _containers.TryGetContainingContainer(uid, out var container) &&
+           TryComp<CulinaryStationComponent>(container.Owner, out var station) && station.Burner == container
+            ? container.Owner : null;
+
+    private Entity<CulinaryStationComponent> ActiveStation(Entity<CulinaryStationComponent> ent)
+        => ent.Comp.Burner?.ContainedEntity is {} uid && TryComp<CulinaryStationComponent>(uid, out var cookware)
+            ? (uid, cookware) : ent;
 
     /// <summary>Attach properties to existing food reagents without changing volume, nutrition or chemistry.</summary>
     public void Stamp(EntityUid uid, Entity<SolutionComponent> solution)
     {
         EnsureProfiles();
         var original = solution.Comp.Solution;
-        if (original.Volume <= 0 || ReadData(original) != null) return;
+        if (original.Volume <= 0) return;
         _foods.TryGetValue(MetaData(uid).EntityPrototype?.ID ?? string.Empty, out var profile);
+        if (ReadData(original) is {} prior)
+        {
+            ApplyPreparationSprite(uid, profile, prior.Methods);
+            return;
+        }
         var donorIds = new HashSet<string>
         {
             "Nutriment", "Vitamin", "Protein", "UncookedAnimalProteins", "UncookedVegetableProteins",
             "Sugar", "Milk", "Cream", "MilkSoy", "MilkOat", "OilOlive", "Fat", "Flour", "Cornmeal",
-            "Rice", "Oats", "TableSalt", "Blackpepper", "Honey", "EclipseHoney", "Egg",
+            "Rice", "Oats", "TableSalt", "Blackpepper", "Honey", "EclipseHoney", "Egg", "Aloe",
         };
         var changed = false;
         foreach (var reagent in original.Contents.ToArray())
@@ -118,7 +141,11 @@ public sealed partial class CulinarySystem : EntitySystem
             if (!donorIds.Contains(reagent.Reagent.Prototype)) continue;
             var ingredient = profile;
             if (ingredient == null && !_reagents.TryGetValue(reagent.Reagent.Prototype, out ingredient)) continue;
-            var data = new CulinaryData { Traits = ingredient.Traits.ToDictionary(p => p.Key, p => p.Value * CulinaryMath.PropertyScale) };
+            var data = new CulinaryData
+            {
+                Traits = ingredient.Traits.ToDictionary(p => p.Key, p => p.Value * CulinaryMath.PropertyScale),
+                Dumpling = MetaData(uid).EntityPrototype?.ID == "FoodDoughDumpling",
+            };
             var metadata = reagent.Reagent.Data?.Select(value => value.Clone()).ToList() ?? new();
             metadata.Add(data);
             original.RemoveReagent(reagent.Reagent, reagent.Quantity);
@@ -132,9 +159,25 @@ public sealed partial class CulinarySystem : EntitySystem
     {
         if (args.Handled) return;
         args.Handled = true;
+        UseIngredient(ent, args.Used, args.User);
+    }
+
+    private void UseIngredient(Entity<CulinaryStationComponent> ent, EntityUid source, EntityUid user)
+    {
+        if (TryComp<CulinaryStationComponent>(source, out var station) && station.Cookware is {} kind)
+        {
+            if (ent.Comp.Burner == null || !ent.Comp.AcceptsCookware.Contains(kind))
+                Notify(ent, user, "culinary-cookware-incompatible");
+            else if (ent.Comp.Burner.ContainedEntity != null || ent.Comp.Working || TotalVolume(ent) > 0)
+                Notify(ent, user, kind == CulinaryCookware.Tray ? "culinary-oven-full" : "culinary-cookware-burner-full");
+            else
+                _containers.Insert(source, ent.Comp.Burner);
+            return;
+        }
+        ent = ActiveStation(ent);
         if (ent.Comp.Working)
         {
-            Notify(ent, args.User, "culinary-finish-first");
+            Notify(ent, user, "culinary-finish-first");
             return;
         }
         if (!Batch(ent, out var batch)) return;
@@ -142,24 +185,23 @@ public sealed partial class CulinarySystem : EntitySystem
         {
             ent.Comp.Composition.Clear();
             ent.Comp.Flavors.Clear();
+            ent.Comp.FinishedMethod = null;
         }
-        var source = args.Used;
         if (TryComp<CulinaryVesselComponent>(source, out var vessel))
         {
-            TransferVessel(ent, source, vessel, args.User);
-            Publish(ent);
+            TransferVessel(ent, source, vessel, user);
             return;
         }
         if (ent.Comp.Ready && MetaData(source).EntityPrototype?.ID == "FoodBowlBig")
         {
-            Serve(ent, args.User);
+            Serve(ent, user);
             return;
         }
         if (TryComp<UtensilComponent>(source, out var utensil) && (utensil.Types & UtensilType.Spoon) != 0)
         {
-            if (ent.Comp.Ready) _ingestion.TryIngest(args.User, ent);
+            if (ent.Comp.Ready) _ingestion.TryIngest(user, ent);
             else if (ent.Comp.AllowedMethods.All(m => !CulinaryMath.IsHot(m)) && TotalVolume(ent) > 0)
-                _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, args.User, 3,
+                _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, 3,
                     new CulinaryStirDoAfterEvent(), ent, ent, source)
                 { NeedHand = true, BreakOnMove = true, BreakOnDamage = true, BreakOnHandChange = true });
             return;
@@ -171,44 +213,50 @@ public sealed partial class CulinarySystem : EntitySystem
             Stamp(source, liquid.Value);
             var amount = FixedPoint2.Min(FixedPoint2.New(10), FixedPoint2.Min(liquid.Value.Comp.Solution.Volume,
                 FixedPoint2.New(ent.Comp.Capacity) - TotalVolume(ent)));
-            if (amount <= 0) { Notify(ent, args.User, "culinary-full"); return; }
-            var split = _solutions.SplitSolution(liquid.Value, amount);
-            ent.Comp.Composition.Add(MetaData(source).EntityName);
-            ent.Comp.Ready = false;
-            ent.Comp.Progress = 0;
-            ent.Comp.Status = "culinary-status-idle";
-            _solutions.AddSolution(batch, split);
+            if (amount <= 0)
+            {
+                Notify(ent, user, liquid.Value.Comp.Solution.Volume <= 0 ? "culinary-source-empty" : "culinary-full");
+                return;
+            }
+            var sourceName = MetaData(source).EntityName;
+            if (_transfer.Transfer(new SolutionTransferData(user, source, liquid.Value, ent, batch, amount)) <= 0) return;
+            ent.Comp.Composition.Add(sourceName);
+            MarkUnfinished(ent.Comp);
             Publish(ent);
             return;
         }
-        if (!FoodSolution(source, out var foodSolution) || foodSolution.Comp.Solution.Volume <= 0
+        if (station != null || !FoodSolution(source, out var foodSolution) || foodSolution.Comp.Solution.Volume <= 0
             || HasComp<StorageComponent>(source) || HasComp<StackComponent>(source)
             || HasComp<ItemSlotsComponent>(source))
         {
-            Notify(ent, args.User, "culinary-unsupported");
+            Notify(ent, user, "culinary-unsupported");
             return;
         }
         // Never delete items hidden inside edible toys or other nested containers.
         if (TryComp<ContainerManagerComponent>(source, out var manager)
             && manager.Containers.Values.Any(container => container.ID != "solution@food" && container.ContainedEntities.Count > 0))
         {
-            Notify(ent, args.User, "culinary-unsupported");
+            Notify(ent, user, "culinary-unsupported");
             return;
         }
         if (ent.Comp.Ingredients.ContainedEntities.Count >= ent.Comp.MaxIngredients
             || TotalVolume(ent) + foodSolution.Comp.Solution.Volume > FixedPoint2.New(ent.Comp.Capacity))
         {
-            Notify(ent, args.User, "culinary-full");
+            Notify(ent, user, "culinary-full");
             return;
         }
         Stamp(source, foodSolution);
         if (_containers.Insert(source, ent.Comp.Ingredients))
-        {
-            ent.Comp.Ready = false;
-            ent.Comp.Progress = 0;
-            ent.Comp.Status = "culinary-status-idle";
-        }
+            MarkUnfinished(ent.Comp);
         Publish(ent);
+    }
+
+    private static void MarkUnfinished(CulinaryStationComponent station)
+    {
+        station.Ready = false;
+        station.FinishedMethod = null;
+        station.Progress = 0;
+        station.Status = "culinary-status-idle";
     }
 
     private FixedPoint2 TotalVolume(Entity<CulinaryStationComponent> ent)
@@ -221,6 +269,7 @@ public sealed partial class CulinarySystem : EntitySystem
 
     private void OnMethod(Entity<CulinaryStationComponent> ent, ref CulinaryMethodMessage args)
     {
+        ent = ActiveStation(ent);
         if (ent.Comp.Working || !ent.Comp.AllowedMethods.Contains(args.Method)) return;
         ent.Comp.Method = args.Method;
         Publish(ent);
@@ -228,15 +277,23 @@ public sealed partial class CulinarySystem : EntitySystem
 
     private void OnAction(Entity<CulinaryStationComponent> ent, ref CulinaryActionMessage args)
     {
+        if (Cooktop(ent) is {} host) ent = (host, Comp<CulinaryStationComponent>(host));
+        var active = ActiveStation(ent);
+        if (args.Action == CulinaryAction.RemoveCookware)
+        {
+            if (ent.Comp.Burner?.ContainedEntity is {} cookware && !active.Comp.Working && _containers.Remove(cookware, ent.Comp.Burner))
+                _hands.TryPickupAnyHand(args.Actor, cookware);
+            return;
+        }
+        if (args.Action == CulinaryAction.InsertHeld)
+        {
+            if (_hands.GetActiveItem(args.Actor) is {} item)
+                UseIngredient(ent, item, args.Actor);
+            return;
+        }
+        ent = active;
         switch (args.Action)
         {
-            case CulinaryAction.InsertHeld:
-                if (_hands.GetActiveItem(args.Actor) is {} item)
-                {
-                    var use = new InteractUsingEvent(args.Actor, item, ent, Transform(ent).Coordinates);
-                    OnInteract(ent, ref use);
-                }
-                break;
             case CulinaryAction.Start: Start(ent, args.Actor); break;
             case CulinaryAction.Stop:
                 ent.Comp.Working = false;
@@ -263,6 +320,7 @@ public sealed partial class CulinarySystem : EntitySystem
 
     private void OnSlot(Entity<CulinaryStationComponent> ent, ref CulinarySlotMessage args)
     {
+        ent = ActiveStation(ent);
         if (ent.Comp.Working || args.Index < 0 || args.Index >= ent.Comp.Ingredients.ContainedEntities.Count) return;
         var item = ent.Comp.Ingredients.ContainedEntities[args.Index];
         _containers.Remove(item, ent.Comp.Ingredients);
@@ -273,22 +331,12 @@ public sealed partial class CulinarySystem : EntitySystem
     public bool Start(Entity<CulinaryStationComponent> ent, EntityUid? user = null)
     {
         if (ent.Comp.Working || !Batch(ent, out var batch)) return false;
-        if (!ent.Comp.AllowedMethods.Contains(ent.Comp.Method)) return Reject("culinary-wrong-appliance");
         var preview = Preview(ent);
-        var volume = preview.Volume;
-        if (volume <= 0) return Reject("culinary-empty");
-        if (CulinaryMath.IsHot(ent.Comp.Method) && !Powered(ent)) return Reject("culinary-no-power");
-        var data = ReadData(preview);
-        if (data == null) return Reject("culinary-no-properties");
-        if (preview.Contents.SelectMany(r => r.Reagent.Data?.OfType<CulinaryData>() ?? Enumerable.Empty<CulinaryData>())
-            .All(d => (d.Methods & (1u << (int) ent.Comp.Method)) != 0)) return Reject("culinary-already-processed");
-        if (ent.Comp.Method is CulinaryMethod.Boil or CulinaryMethod.Simmer or CulinaryMethod.Steam or CulinaryMethod.Soak
-            && preview.GetTotalPrototypeQuantity("Water") < FixedPoint2.New(volume.Float() * 0.15f))
-            return Reject("culinary-needs-water");
-        if (ent.Comp.Method == CulinaryMethod.Marinate && data.Get(CulinaryProperty.Acid) < 0.02f)
-            return Reject("culinary-needs-acid");
-        if (ent.Comp.Method == CulinaryMethod.Fry && data.Get(CulinaryProperty.Fat) < 0.02f)
-            return Reject("culinary-needs-fat");
+        if (StartBlockedReason(ent, preview, ReadData(preview)) is {} reason)
+        {
+            if (user != null) Notify(ent, user.Value, reason);
+            return false;
+        }
 
         CommitIngredients(ent, batch);
         ent.Comp.Progress = 0;
@@ -297,12 +345,27 @@ public sealed partial class CulinarySystem : EntitySystem
         ent.Comp.Status = "culinary-status-working";
         Publish(ent);
         return true;
+    }
 
-        bool Reject(string key)
-        {
-            if (user != null) Notify(ent, user.Value, key);
-            return false;
-        }
+    private string? StartBlockedReason(Entity<CulinaryStationComponent> ent, Solution preview, CulinaryData? data)
+    {
+        var method = ent.Comp.Method;
+        if (!ent.Comp.AllowedMethods.Contains(method)) return "culinary-wrong-appliance";
+        if (ent.Comp.Cookware is {} cookware && Cooktop(ent) == null)
+            return cookware == CulinaryCookware.Tray ? "culinary-needs-oven" : "culinary-needs-burner";
+        if (preview.Volume <= 0) return "culinary-empty";
+        if (CulinaryMath.IsHot(method) && !Powered(ent)) return "culinary-no-power";
+        if (data == null) return "culinary-no-properties";
+        if (preview.Contents.SelectMany(r => r.Reagent.Data?.OfType<CulinaryData>() ?? [])
+            .All(d => (d.Methods & (1u << (int) method)) != 0)) return "culinary-already-processed";
+        if (method is CulinaryMethod.Boil or CulinaryMethod.Simmer or CulinaryMethod.Steam or CulinaryMethod.Soak
+            && preview.GetTotalPrototypeQuantity("Water") < preview.Volume * 0.15f)
+            return "culinary-needs-water";
+        if (method == CulinaryMethod.Marinate && data.Get(CulinaryProperty.Acid) < 0.02f)
+            return "culinary-needs-acid";
+        if (method == CulinaryMethod.Fry && data.Get(CulinaryProperty.Fat) < 0.02f)
+            return "culinary-needs-fat";
+        return null;
     }
 
     private void CommitIngredients(Entity<CulinaryStationComponent> ent, Entity<SolutionComponent> batch)
@@ -338,7 +401,7 @@ public sealed partial class CulinarySystem : EntitySystem
             station.Status = "culinary-status-working";
             station.Progress += seconds / CulinaryMath.Seconds(station.Method);
             if (station.Progress >= 1) Complete((uid, station));
-            Publish((uid, station));
+            else Publish((uid, station));
         }
     }
 
@@ -374,13 +437,15 @@ public sealed partial class CulinarySystem : EntitySystem
         _solutions.UpdateChemicals(batch);
         ent.Comp.Working = false;
         ent.Comp.Ready = true;
+        ent.Comp.FinishedMethod = ent.Comp.Method;
         ent.Comp.Progress = 1;
         ent.Comp.Status = "culinary-status-ready";
+        Publish(ent);
     }
 
     public EntityUid? Serve(Entity<CulinaryStationComponent> ent, EntityUid? user = null)
     {
-        if (!Batch(ent, out var batch) || batch.Comp.Solution.Volume <= 0) return null;
+        if (ent.Comp.Working || !ent.Comp.Ready || !Batch(ent, out var batch) || batch.Comp.Solution.Volume <= 0) return null;
         if (user != null)
         {
             var bowl = _hands.GetActiveItem(user.Value);
@@ -393,6 +458,8 @@ public sealed partial class CulinarySystem : EntitySystem
             if (!_hands.TryDrop(user.Value, bowl.Value)) return null;
             QueueDel(bowl.Value);
         }
+        var method = ent.Comp.FinishedMethod;
+        var flavors = ent.Comp.Flavors.ToArray();
         var split = _solutions.SplitSolution(batch, FixedPoint2.Min(FixedPoint2.New(20), batch.Comp.Solution.Volume));
         var data = ReadData(split);
         if (data != null)
@@ -401,8 +468,9 @@ public sealed partial class CulinarySystem : EntitySystem
             data.Cooked = true;
             ReplaceData(split, data);
         }
-        var prototype = ent.Comp.Method switch
+        var prototype = method switch
         {
+            CulinaryMethod.Boil or CulinaryMethod.Simmer when data?.Dumpling == true => "EclipseCulinaryDumplingSoup",
             CulinaryMethod.Boil or CulinaryMethod.Reduce => "EclipseCulinarySoup",
             CulinaryMethod.Simmer => "EclipseCulinaryStew",
             CulinaryMethod.Fry => "EclipseCulinaryStirFry",
@@ -410,23 +478,15 @@ public sealed partial class CulinarySystem : EntitySystem
             CulinaryMethod.Steam => "EclipseCulinarySteamed",
             _ => "EclipseCulinaryPrepared",
         };
-        var output = SpawnNextToOrDrop(prototype, ent);
+        var output = SpawnNextToOrDrop(prototype, Cooktop(ent) ?? ent.Owner);
         if (FoodSolution(output, out var food))
         {
             // Bowl prototypes inherit a default meal. Replace it instead of silently losing the real batch.
             _solutions.RemoveAllSolution(food);
             _solutions.AddSolution(food, split);
         }
-        if (TryComp<FlavorProfileComponent>(output, out var flavor)) flavor.Flavors.UnionWith(ent.Comp.Flavors);
+        if (TryComp<FlavorProfileComponent>(output, out var flavor)) flavor.Flavors.UnionWith(flavors);
         if (user != null) _hands.TryPickupAnyHand(user.Value, output);
-        if (batch.Comp.Solution.Volume <= 0)
-        {
-            ent.Comp.Ready = false;
-            ent.Comp.Progress = 0;
-            ent.Comp.Status = "culinary-status-idle";
-            ent.Comp.Composition.Clear();
-            ent.Comp.Flavors.Clear();
-        }
         Publish(ent);
         return output;
     }
@@ -443,6 +503,7 @@ public sealed partial class CulinarySystem : EntitySystem
             volume += quantity;
             result.Methods |= data.Methods;
             result.Cooked |= data.Cooked;
+            result.Dumpling |= data.Dumpling;
             foreach (var (property, value) in data.Traits)
                 result.Traits[property] = result.Get(property) + value * quantity;
         }
@@ -498,13 +559,18 @@ public sealed partial class CulinarySystem : EntitySystem
     {
         if (!FoodSolution(ent, out var food)) return;
         var solution = food.Comp.Solution;
-        if (ReadData(solution) != null)
+        var data = ReadData(solution);
+        var methods = data?.Methods ?? 0;
+        EnsureProfiles();
+        _foods.TryGetValue(MetaData(ent).EntityPrototype?.ID ?? string.Empty, out var profile);
+        if ((methods & PeeledFlag) == 0 && CanPeel(ent, profile, methods))
+            args.PushText(Loc.GetString("culinary-examine-peel"));
+        if (data != null)
         {
             args.PushText(Describe(solution));
             return;
         }
-        EnsureProfiles();
-        if (_foods.TryGetValue(MetaData(ent).EntityPrototype?.ID ?? string.Empty, out var profile))
+        if (profile != null)
             args.PushText(Loc.GetString("culinary-raw-profile", ("effects", string.Join(", ", profile.Traits
                 .OrderByDescending(p => p.Value).Select(p => Loc.GetString($"culinary-property-{p.Key.ToString().ToLowerInvariant()}"))))));
     }
@@ -512,17 +578,41 @@ public sealed partial class CulinarySystem : EntitySystem
     private void Publish(Entity<CulinaryStationComponent> ent)
     {
         if (ent.Comp.Ingredients == null) return;
+        var host = Cooktop(ent) ?? ent.Owner;
+        var hostStation = Comp<CulinaryStationComponent>(host);
+        ent = ActiveStation(ent);
+        var powered = Powered(ent);
+        var oven = hostStation.AcceptsCookware.Contains(CulinaryCookware.Tray);
+        if (oven)
+        {
+            var sprite = ent.Comp.Working && powered ? "oven-heating" : host != ent.Owner ? "oven-loaded" : "oven-idle";
+            SetCulinarySprite(host, sprite);
+        }
+        else if (hostStation.Burner != null)
+        {
+            var sprite = ent.Comp.Cookware switch
+            {
+                CulinaryCookware.Pot => "pot-mounted",
+                CulinaryCookware.Pan => "pan-mounted",
+                _ => null,
+            };
+            SetCulinarySprite(host, sprite, overlay: true);
+        }
         var preview = Preview(ent);
         var data = ReadData(preview);
         var concentration = preview.Volume > 0 ? preview.Contents
             .Where(r => r.Reagent.Data?.OfType<CulinaryData>().Any() == true).Sum(r => r.Quantity.Float()) / preview.Volume.Float() : 0;
-        _ui.SetUiState(ent.Owner, CulinaryUiKey.Key, new CulinaryState(
+        var state = new CulinaryState(
             ent.Comp.Composition.Concat(ent.Comp.Ingredients.ContainedEntities.Select(uid => MetaData(uid).EntityName)).Distinct().ToArray(),
-            Describe(ent), TotalVolume(ent).Float(), ent.Comp.Method, ent.Comp.Progress, ent.Comp.Working,
-            ent.Comp.Ready, Powered(ent), ent.Comp.Status)
+            Describe(preview), preview.Volume.Float(), ent.Comp.Method, ent.Comp.Progress, ent.Comp.Working,
+            ent.Comp.Ready, powered, ent.Comp.Status)
         {
             InputSlots = ent.Comp.Ingredients.ContainedEntities.Select((uid, index) => new Content.Shared._Eclipse.WorkshopItemState(
-                index, MetaData(uid).EntityPrototype?.ID, MetaData(uid).EntityName)).ToArray(),
+                index, MetaData(uid).EntityPrototype?.ID, MetaData(uid).EntityName)
+            {
+                Icon = TryComp<CulinarySpriteComponent>(uid, out var sprite) && sprite.State is {} icon
+                    ? CulinarySpriteComponent.Sprite(icon) : null,
+            }).ToArray(),
             InputCount = ent.Comp.Ingredients.ContainedEntities.Count,
             Capacity = ent.Comp.Capacity,
             PropertyValues = data == null ? [] : CulinaryMath.Resolve(data).Traits.Where(p => p.Value > 0.005f)
@@ -531,27 +621,41 @@ public sealed partial class CulinarySystem : EntitySystem
             SecondsRemaining = Math.Max(0, 1 - ent.Comp.Progress) * CulinaryMath.Seconds(ent.Comp.Method),
             OnsetSeconds = data == null ? 0 : CulinaryMath.Onset(data),
             DurationPercent = data == null ? 0 : CulinaryMath.DurationScale(data) * 100,
-            StationName = MetaData(ent).EntityName,
+            StationName = MetaData(oven ? host : ent.Owner).EntityName,
             AllowedMethods = ent.Comp.AllowedMethods,
-            MethodDone = data != null && preview.Contents.SelectMany(r => r.Reagent.Data?.OfType<CulinaryData>() ?? Enumerable.Empty<CulinaryData>())
-                .All(d => (d.Methods & (1u << (int) ent.Comp.Method)) != 0),
-        });
+            StartBlockedReason = ent.Comp.Working ? null : StartBlockedReason(ent, preview, data),
+            CookwareMounted = host != ent.Owner,
+            SupportsCookware = hostStation.Burner != null,
+            PortableCookware = ent.Comp.Cookware != null,
+        };
+        _ui.SetUiState(host, CulinaryUiKey.Key, state);
+        if (host != ent.Owner)
+            _ui.SetUiState(ent.Owner, CulinaryUiKey.Key, state);
     }
 
-    private void OnContainerChanged(Entity<CulinaryStationComponent> ent, ref EntInsertedIntoContainerMessage args) => Publish(ent);
-    private void OnContainerChanged(Entity<CulinaryStationComponent> ent, ref EntRemovedFromContainerMessage args) => Publish(ent);
+    private void OnContainerChanged(Entity<CulinaryStationComponent> ent, ref EntInsertedIntoContainerMessage args)
+        => Publish(ent);
+
+    private void OnContainerChanged(Entity<CulinaryStationComponent> ent, ref EntRemovedFromContainerMessage args)
+    {
+        if (args.Container == ent.Comp.Burner && TryComp<CulinaryStationComponent>(args.Entity, out var cookware))
+            Publish((args.Entity, cookware));
+        Publish(ent);
+    }
+
     private void OnSolutionChanged(Entity<CulinaryStationComponent> ent, ref SolutionContainerChangedEvent args)
     {
         if (ent.Comp.Ready && !ent.Comp.Working && Batch(ent, out var batch) && batch.Comp.Solution.Volume <= 0)
         {
-            ent.Comp.Ready = false;
-            ent.Comp.Progress = 0;
-            ent.Comp.Status = "culinary-status-idle";
+            MarkUnfinished(ent.Comp);
+            ent.Comp.Composition.Clear();
+            ent.Comp.Flavors.Clear();
         }
         Publish(ent);
     }
     private void Notify(EntityUid uid, EntityUid user, string key) => _popup.PopupEntity(Loc.GetString(key), uid, user);
     private void OnUiOpened(Entity<CulinaryStationComponent> ent, ref BoundUIOpenedEvent args) => Publish(ent);
+    private void OnPowerChanged(Entity<CulinaryStationComponent> ent, ref PowerChangedEvent args) => Publish(ent);
     private void OnIngestible(Entity<CulinaryStationComponent> ent, ref IngestibleEvent args)
         => args.Cancelled |= ent.Comp.Working || !ent.Comp.Ready;
     private void OnDeconstructed(Entity<CulinaryStationComponent> ent, ref MachineDeconstructedEvent args) => Evacuate(ent);
@@ -561,6 +665,15 @@ public sealed partial class CulinarySystem : EntitySystem
     private void Evacuate(Entity<CulinaryStationComponent> ent)
     {
         ent.Comp.Working = false;
+        if (ent.Comp.Burner?.ContainedEntity is {} pot)
+        {
+            if (TryComp<CulinaryStationComponent>(pot, out var cookware))
+            {
+                cookware.Working = false;
+                if (!cookware.Ready) cookware.Status = "culinary-status-stopped";
+            }
+            _containers.Remove(pot, ent.Comp.Burner);
+        }
         foreach (var uid in ent.Comp.Ingredients.ContainedEntities.ToArray()) _containers.Remove(uid, ent.Comp.Ingredients);
         // Return the entire remaining batch without manufacturing or activating any properties.
         if (!Batch(ent, out var batch) || batch.Comp.Solution.Volume <= 0) return;

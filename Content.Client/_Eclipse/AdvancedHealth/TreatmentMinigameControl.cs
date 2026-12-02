@@ -51,6 +51,9 @@ internal sealed class TreatmentMinigameControl : Control
     public bool IsRunning => State.Running;
     public int CompletedSegments => State.CompletedSegments;
     public int RemainingBandagePercent => Math.Max(0, (int) MathF.Round(_durability - CompletedSegments));
+    public int IrrigationSpentPercent => Math.Min((int) _durability,
+        (int) MathF.Floor(State.Progress * AdvancedWoundIrrigationComponent.PercentPerTreatment + 0.0001f));
+    public int RemainingIrrigationPercent => Math.Max(0, (int) _durability - IrrigationSpentPercent);
 
     public TreatmentMinigameControl(AdvancedTreatmentType treatment, float pain, bool hasTool,
         int maxSegments, float durability, float bleed, float perSegment, ForeignBodyKind foreignBody = ForeignBodyKind.Unknown, float dose = 0,
@@ -208,6 +211,8 @@ internal sealed class TreatmentMinigameControl : Control
                 case AdvancedTreatmentType.PressureBandage: DrawWrap(handle); break;
                 case AdvancedTreatmentType.Tourniquet: DrawTourniquet(handle); break;
                 case AdvancedTreatmentType.WoundCleaning: DrawIrrigation(handle); break;
+                case AdvancedTreatmentType.LocalAnesthesia: DrawRegionalAnesthesia(handle); break;
+                case AdvancedTreatmentType.MicrobiologyTest: DrawSwab(handle); break;
                 default: DrawCompression(handle); break;
             }
         }
@@ -775,10 +780,51 @@ internal sealed class TreatmentMinigameControl : Control
         bottle[^1] = bottle[1];
         h.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, bottle, Color.FromHex("#344443"));
         Path(h, nozzle, IrrigationBottle, Steel);
-        Line(h, nozzle + new Vector2(16, -15), nozzle + new Vector2(58, -15), Accent.WithAlpha(0.65f), 2);
+        var fill = RemainingIrrigationPercent / (float) AdvancedWoundIrrigationComponent.FullReserve;
+        Line(h, nozzle + new Vector2(16, -15), nozzle + new Vector2(58, -15), Muted.WithAlpha(0.32f), 2);
+        if (fill > 0)
+            Line(h, nozzle + new Vector2(16, -15), nozzle + new Vector2(16 + 42 * fill, -15), Accent.WithAlpha(0.8f), 2);
         Line(h, nozzle + new Vector2(20, -22), nozzle + new Vector2(20, -33), Muted);
         Line(h, nozzle + new Vector2(28, -22), nozzle + new Vector2(28, -29), Muted);
         DrawHand(h, nozzle + new Vector2(60, -25), true, -1.15f);
+    }
+
+    private void DrawRegionalAnesthesia(DrawingHandleScreen h)
+    {
+        DrawTissue(h);
+        var target = State.HoldTarget;
+        var tip = _pointerInside || State.Held ? State.Cursor : target + new Vector2(76, -12);
+        const float scale = 0.48f;
+        var origin = tip - new Vector2(32, TreatmentMinigameState.SyringeTipY) * scale;
+        var size = new Vector2(64, TreatmentMinigameState.SyringeHeight) * scale;
+        h.DrawTextureRect(_syringePlunger, UIBox2.FromDimensions(origin + new Vector2(0, State.Progress * 10), size));
+        h.DrawTextureRect(_syringe, UIBox2.FromDimensions(origin, size));
+        DrawHand(h, tip + new Vector2(14, -48), true, -0.75f);
+        DrawHoldTarget(h);
+    }
+
+    private void DrawSwab(DrawingHandleScreen h)
+    {
+        DrawTissue(h);
+        var tip = _pointerInside || State.Held ? State.Cursor : State.HoldTarget + new Vector2(88, -22);
+        var grip = tip + new Vector2(62, 42);
+        DrawHand(h, grip + new Vector2(9, 8), true, -0.35f);
+        Line(h, tip, grip, Steel, 3);
+        Line(h, tip, tip + new Vector2(10, 7), Color.FromHex("#d6d3bc"), 8);
+        DrawHoldTarget(h);
+    }
+
+    private void DrawHoldTarget(DrawingHandleScreen h)
+    {
+        var target = State.HoldTarget;
+        var targetColor = State.IsOverHoldTarget ? Accent : Steel;
+        Ring(h, target, TreatmentMinigameState.HoldTargetRadius, targetColor, 2);
+        h.DrawCircle(target, 2, targetColor);
+
+        var start = target + new Vector2(-42, 44);
+        Line(h, start, start + new Vector2(84, 0), Muted.WithAlpha(0.65f), 3);
+        if (State.Progress > 0)
+            Line(h, start, start + new Vector2(84 * State.Progress, 0), Accent, 3);
     }
 
     private void DrawCompression(DrawingHandleScreen h)

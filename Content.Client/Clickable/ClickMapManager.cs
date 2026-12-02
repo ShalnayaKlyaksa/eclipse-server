@@ -95,6 +95,42 @@ namespace Content.Client.Clickable
             return SampleClickMap(rsiData.ClickMap, pos, rsi.Size, offset);
         }
 
+        public bool TryGetRsiBounds(RSI.State state, RsiDirection direction, out UIBox2i bounds)
+        {
+            var key = (state.StateId, direction);
+            bounds = default;
+            if (!_rsiMaps.TryGetValue(state.RSI, out var data) ||
+                !data.Offsets.TryGetValue(state.StateId, out var offsets) ||
+                (int)direction >= offsets.Length)
+                return false;
+
+            if (data.VisibleBounds.TryGetValue(key, out bounds))
+                return true;
+
+            var min = state.Size;
+            var max = Vector2i.Zero;
+            foreach (var offset in offsets[(int)direction])
+            {
+                for (var y = 0; y < state.Size.Y; y++)
+                {
+                    for (var x = 0; x < state.Size.X; x++)
+                    {
+                        if (!data.ClickMap.IsOccluded(x + offset.X, y + offset.Y))
+                            continue;
+
+                        min = Vector2i.ComponentMin(min, new Vector2i(x, y));
+                        max = Vector2i.ComponentMax(max, new Vector2i(x + 1, y + 1));
+                    }
+                }
+            }
+
+            if (max != Vector2i.Zero)
+                bounds = new UIBox2i(min, max);
+
+            data.VisibleBounds.Add(key, bounds);
+            return true;
+        }
+
         private static bool SampleClickMap(ClickMap map, Vector2i pos, Vector2i bounds, Vector2i offset)
         {
             var (width, height) = bounds;
@@ -131,6 +167,7 @@ namespace Content.Client.Clickable
         {
             public readonly ClickMap ClickMap;
             public readonly Dictionary<RSI.StateId, Vector2i[][]> Offsets;
+            public readonly Dictionary<(RSI.StateId, RsiDirection), UIBox2i> VisibleBounds = new();
 
             public RsiClickMapData(ClickMap clickMap, Dictionary<RSI.StateId, Vector2i[][]> offsets)
             {
@@ -213,6 +250,8 @@ namespace Content.Client.Clickable
         public bool IsOccluding(Texture texture, Vector2i pos);
 
         public bool IsOccluding(RSI rsi, RSI.StateId state, RsiDirection dir, int frame, Vector2i pos);
+
+        public bool TryGetRsiBounds(RSI.State state, RsiDirection direction, out UIBox2i bounds);
 
     }
 }

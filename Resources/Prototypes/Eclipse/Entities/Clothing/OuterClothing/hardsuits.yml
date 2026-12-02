@@ -33,7 +33,7 @@
 
 #NT Navy Engineering Hardsuit
 - type: entity
-  parent: ClothingOuterHardsuitERTEngineer
+  parent: [ BaseCentcommContraband, ClothingOuterHardsuitLegionElite ]
   id: ClothingOuterHardsuitNTNavyEngineering
   name: VISH navy engineer hardsuit
   description: A protective hardsuit worn by crew members of an VISH naval vessels.

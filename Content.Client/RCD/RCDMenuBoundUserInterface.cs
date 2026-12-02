@@ -24,6 +24,13 @@ public sealed class RCDMenuBoundUserInterface : BoundUserInterface
             ["Airlocks"] = ("rcd-component-airlocks", new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/Radial/RCD/airlocks.png"))),
             ["Electrical"] = ("rcd-component-electrical", new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/Radial/RCD/multicoil.png"))),
             ["Piping"] = ("industrial-rcd-piping", new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/Radial/RCD/cable_terminal.png"))),
+            ["FactoryGasPipes"] = ("factory-rcd-gas-pipes", new SpriteSpecifier.EntityPrototype("GasPipeFourway")),
+            ["PumpsValves"] = ("factory-rcd-pumps-valves", new SpriteSpecifier.EntityPrototype("GasVolumePump")),
+            ["Vents"] = ("factory-rcd-vents", new SpriteSpecifier.EntityPrototype("GasPassiveVent")),
+            ["AtmosphericUtility"] = ("factory-rcd-atmos-utility", new SpriteSpecifier.EntityPrototype("GasPort")),
+            ["SensorsMonitors"] = ("factory-rcd-sensors-monitors", new SpriteSpecifier.EntityPrototype("AirAlarm")),
+            ["FactoryItemPipes"] = ("factory-rcd-item-pipes", new SpriteSpecifier.EntityPrototype("LpItemPipe")),
+            ["FactoryLiquidPipes"] = ("factory-rcd-liquid-pipes", new SpriteSpecifier.EntityPrototype("BasicLiquidPipe")),
             ["Lighting"] = ("rcd-component-lighting", new SpriteSpecifier.Texture(new ResPath("/Textures/Interface/Radial/RCD/lighting.png"))),
         };
 

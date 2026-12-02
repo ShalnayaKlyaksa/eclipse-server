@@ -118,7 +118,9 @@ public sealed class MedicalChemistryTests : GameTest
             Entity<MedicalSynthesizerComponent> analyzerEnt = (analyzer, SEntMan.GetComponent<MedicalSynthesizerComponent>(analyzer));
             Entity<MedicalSynthesizerComponent> synthesizerEnt = (synthesizer, SEntMan.GetComponent<MedicalSynthesizerComponent>(synthesizer));
             Assert.That(system.GetState(basic)!.Analysis.Length, Is.EqualTo(3));
-            Assert.That(system.GetState(synthesizer)!.Analysis.Length, Is.EqualTo(15));
+            var advancedRecipes = system.GetState(synthesizer)!.Analysis.Select(recipe => recipe.Recipe).ToArray();
+            Assert.That(advancedRecipes, Has.Length.EqualTo(16));
+            Assert.That(advancedRecipes, Does.Contain("ClinicalAnesthetic"));
             Assert.That(system.TryStart((basic, SEntMan.GetComponent<MedicalSynthesizerComponent>(basic)), "ClinicalAntibiotic", MedicalSynthesisProtocol.Rapid, 5), Is.False);
             Assert.That(system.TryStart(analyzerEnt, "Bicaridine", MedicalSynthesisProtocol.Rapid, 5), Is.False);
 

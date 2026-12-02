@@ -127,6 +127,10 @@ public sealed class MainMenuSheetlet : Sheetlet<NanotrasenStylesheet>
         AddButtonRules(rules, MainMenuControl.StyleIdentifierLobbyNav, ButtonBox("#0C0C0C", "#262626", 0, 0, 0, 0), hover, pressed);
         AddButtonRules(rules, MainMenuControl.StyleIdentifierFooter, navigation, hover, pressed);
         AddButtonRules(rules, MainMenuControl.StyleIdentifierSecondary, surface, hover, pressed);
+        AddButtonRules<ContainerButton>(rules, MainMenuControl.StyleIdentifierShopPrice,
+            ButtonBox("#3D3B39", "#69615A", 1, 1, 1, 1),
+            ButtonBox("#5F5043", "#A78057", 1, 1, 1, 1),
+            ButtonBox("#514233", "#CA935B", 1, 1, 1, 1));
         AddButtonRules(rules, MainMenuControl.StyleIdentifierTabButton, tab, hover, pressed);
         AddButtonRules(rules, MainMenuControl.StyleIdentifierTabButtonActive, selectedTab, hover, pressed);
         AddButtonRules(rules, MainMenuControl.StyleIdentifierCompactButton, surface, hover, pressed);

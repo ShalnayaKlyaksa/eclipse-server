@@ -103,11 +103,11 @@ uplink-ashlegion-wearable-dark-templar-armor-desc = Тяжелая броня Л
 uplink-ashlegion-wearable-dark-templar-alt-armor-name = Броня бурого крестоносца Легиона пепла
 uplink-ashlegion-wearable-dark-templar-alt-armor-desc = Альтернативная версия брони темного крестоносца.
 
-uplink-ashlegion-wearable-infiltrator-armor-name = Броня лазутчика Легиона пепла
-uplink-ashlegion-wearable-infiltrator-armor-desc = Легкая бронированная накидка лазутчика Легиона пепла.
+uplink-ashlegion-wearable-infiltrator-armor-name = Комплект лазутчика Легиона пепла
+uplink-ashlegion-wearable-infiltrator-armor-desc = Лёгкая бронированная накидка, шлем с защитой от вспышек, перчатки и ботинки с тихой подошвой.
 
 uplink-ashlegion-wearable-iron-tombstone-armor-name = Бронекостюм «Железное Надгробие»
-uplink-ashlegion-wearable-iron-tombstone-armor-desc = Массивная броня Легиона пепла с высокой защитой от пуль и осколков.
+uplink-ashlegion-wearable-iron-tombstone-armor-desc = Тяжёлая броня со встроенным шлемом. Хорошо защищает от пуль и осколков, замедляет движение и пропускает воздух в вакууме.
 
 uplink-ashlegion-wearable-maid-gloves-name = Тактические перчатки горничной
 uplink-ashlegion-wearable-maid-gloves-desc = Боевые перчатки из комплекта тактической горничной.

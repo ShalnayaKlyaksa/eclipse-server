@@ -17,11 +17,13 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
     private readonly EntityUid _patient;
     private readonly EntityUid _medic;
     private readonly Label _summary;
+    private readonly RichTextLabel _symptoms;
     private readonly Label _selected;
     private readonly BoxContainer _injuries;
     private readonly Button _chip;
     private AdvancedHealthStatusWindow? _chipWindow;
     private BodyPartTarget _part;
+    private ClinicalSymptoms _observedSymptoms;
     private float _refresh;
 
     public AdvancedHealthFieldWindow(EntityUid patient, EntityUid medic)
@@ -40,12 +42,15 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
         root.AddChild(scroll);
         _summary = new Label();
         column.AddChild(_summary);
+        _symptoms = new RichTextLabel { Name = "MedicalObservedSymptoms", Visible = false, HorizontalExpand = true };
+        column.AddChild(_symptoms);
         column.AddChild(new Label { Text = Loc.GetString("advanced-health-field-select", ("key", IoCManager.Resolve<IInputManager>().GetKeyFunctionButtonString(ContentKeyFunctions.AdvancedHealthAimTarget))) });
         _injuries = new BoxContainer { Orientation = BoxContainer.LayoutOrientation.Vertical, SeparationOverride = 3 };
         column.AddChild(_injuries);
         _selected = new Label { Name = "MedicalSelectedPart" };
         column.AddChild(_selected);
-        _chip = new Button { Name = "MedicalChipReadings", Text = Loc.GetString("advanced-health-field-chip"), ToolTip = Loc.GetString("advanced-health-field-table") };
+        var hint = Loc.GetString(patient == medic ? "advanced-health-field-self-chip" : "advanced-health-field-table");
+        _chip = new Button { Name = "MedicalChipReadings", Text = Loc.GetString("advanced-health-field-chip"), ToolTip = hint };
         _chip.OnPressed += _ =>
         {
             if (!_entities.TryGetComponent<AdvancedHealthComponent>(_patient, out var health) || !CanOpenChip(health)) return;
@@ -55,7 +60,7 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
         };
         root.AddChild(_chip);
         var tableHint = new RichTextLabel();
-        tableHint.SetMessage(Loc.GetString("advanced-health-field-table"));
+        tableHint.SetMessage(hint);
         root.AddChild(tableHint);
         OnClose += () => _chipWindow?.Close();
         SelectPart(_entities.TryGetComponent<AimTargetComponent>(medic, out var aim) ? aim.CurrentTarget : BodyPartTarget.Auto);
@@ -84,7 +89,7 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
     }
 
     private bool CanOpenChip(AdvancedHealthComponent health)
-        => _entities.System<SharedSurgicalPositionSystem>().CanOperateOn((_patient, health));
+        => _entities.System<SharedSurgicalPositionSystem>().CanOperateOn((_patient, health), _medic);
 
     private string Bleed(BodyPartState part) => Loc.GetString("advanced-health-bleeding-" + BodyPartState.GetBleedingLevel(part.Wounds.Sum(w => w.ExternalBleedingRate)).ToString().ToLowerInvariant());
 
@@ -95,6 +100,7 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
         var level = BodyPartState.GetBleedingLevel(health.BodyParts.Values.Sum(p => p.Wounds.Sum(w => w.ExternalBleedingRate)));
         _summary.Text = Loc.GetString("advanced-health-field-summary", ("count", injured.Length),
             ("bleed", Loc.GetString("advanced-health-bleeding-" + level.ToString().ToLowerInvariant())));
+        RefreshSymptoms();
         _injuries.RemoveAllChildren();
         foreach (var part in injured)
             _injuries.AddChild(new Label { Text = Loc.GetString("advanced-health-field-part",
@@ -108,4 +114,28 @@ public sealed class AdvancedHealthFieldWindow : DefaultWindow
         if (_chip.Disabled) _chipWindow?.Close();
     }
 
+    private void RefreshSymptoms()
+    {
+        const ClinicalSymptoms observable = ClinicalSymptoms.Cough | ClinicalSymptoms.Rhinitis
+            | ClinicalSymptoms.Breathlessness | ClinicalSymptoms.Vomiting | ClinicalSymptoms.Hematemesis;
+        const ClinicalSymptoms felt = ClinicalSymptoms.Weakness | ClinicalSymptoms.Nausea
+            | ClinicalSymptoms.Pain | ClinicalSymptoms.CirculatoryFailure | ClinicalSymptoms.Fever;
+        var mask = _patient == _medic ? observable | felt : observable;
+        var symptoms = _entities.TryGetComponent<AdvancedDiseaseComponent>(_patient, out var disease)
+            ? disease.Symptoms & mask : ClinicalSymptoms.None;
+        if (symptoms.HasFlag(ClinicalSymptoms.Hematemesis))
+            symptoms &= ~ClinicalSymptoms.Vomiting;
+        if (symptoms == _observedSymptoms)
+            return;
+
+        _observedSymptoms = symptoms;
+        _symptoms.Visible = symptoms != ClinicalSymptoms.None;
+        if (!_symptoms.Visible)
+            return;
+
+        var signs = Enum.GetValues<ClinicalSymptoms>()
+            .Where(sign => (symptoms & sign) != 0)
+            .Select(sign => Loc.GetString($"clinical-{sign.ToString().ToLowerInvariant()}"));
+        _symptoms.SetMessage(string.Join(" · ", signs));
+    }
 }

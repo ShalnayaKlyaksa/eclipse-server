@@ -4,7 +4,12 @@
   id: BaseEclipseFuelPlant
   parent: PortableGeneratorLocalBase
   components:
+  - type: Transform
+    noRot: false
+  - type: Rotatable
+    rotateWhilePulling: false
   - type: Sprite
+    noRot: false
     layers:
     - state: portgen2
   - type: PortableGenerator

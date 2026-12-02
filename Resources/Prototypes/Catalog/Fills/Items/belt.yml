@@ -107,6 +107,7 @@
         - id: Brutepack
         - id: Ointment
         - id: Gauze
+        - id: AdvancedPressureBandage
         # Reagents reflect the bottles in CoreMedicineReagentBottleTable
         - id: ChemistryBottleSaline
         - id: ChemistryBottleBicaridine
@@ -128,13 +129,12 @@
         children:
         - id: EclipsePackedCellsONeg
         - id: EclipseRingersPack
-        - id: Gauze
-        # Reagents focused on emergency response rather than outright healing
+        - id: AdvancedPressureBandage
+        - id: AdvancedSplint
+        - id: Tourniquet
+        - id: Brutepack
+        - id: Ointment
         - id: ChemistryBottleInaprovaline
-          amount: 2
-        - id: ChemistryBottleHaloperidol
-        - id: ChemistryBottleEthylredoxrazine
-        - id: ChemistryBottleIpecac
         - id: ChemistryBottleCharcoal
 
 - type: entity

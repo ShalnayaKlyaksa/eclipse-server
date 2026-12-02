@@ -152,12 +152,12 @@
                                               SeparationOverride="5">
                                     <Label Name="StoreSectionTitle"
                                            Access="Public"
-                                           Text="&#x041C;&#x0410;&#x0413;&#x0410;&#x0417;&#x0418;&#x041D;"
+                                           Text="{Loc 'eclipse-lobby-store-title'}"
                                            StyleIdentifier="mainMenuNavTitle"
                                            ClipText="True" />
                                     <Label Name="StoreSectionSubtitle"
                                            Access="Public"
-                                           Text="&#x0412;&#x0438;&#x0442;&#x0440;&#x0438;&#x043D;&#x044B;"
+                                           Text="{Loc 'eclipse-lobby-store-nav-subtitle'}"
                                            StyleIdentifier="mainMenuNavSubtitle"
                                            ClipText="True" />
                                 </BoxContainer>
@@ -954,71 +954,6 @@
                                StyleIdentifier="mainMenuSubtle"
                                ClipText="True" />
                     </BoxContainer>
-                    <Control HorizontalExpand="True" />
-                    <BoxContainer Name="StoreHeaderBalances"
-                                  Access="Public"
-                                  Visible="False"
-                                  Orientation="Horizontal"
-                                  SeparationOverride="14">
-                        <PanelContainer MinSize="210 68">
-                            <PanelContainer.PanelOverride>
-                                <eclipse:EclipseStyleBoxRounded BackgroundColor="#1C1C1C"
-                                                                BorderColor="#383838"
-                                                                BorderThickness="1"
-                                                                Radius="8"
-                                                                ContentMarginTopOverride="8"
-                                                                ContentMarginBottomOverride="8"
-                                                                ContentMarginLeftOverride="12"
-                                                                ContentMarginRightOverride="12" />
-                            </PanelContainer.PanelOverride>
-                            <BoxContainer Orientation="Horizontal"
-                                          SeparationOverride="10">
-                                <TextureRect TexturePath="/Textures/Eclipse/MainMenu/merit.png"
-                                             SetSize="38 38"
-                                             Stretch="KeepAspectCentered"
-                                             VerticalAlignment="Center" />
-                                <BoxContainer Orientation="Vertical"
-                                              VerticalAlignment="Center"
-                                              SeparationOverride="2">
-                                    <Label Text="&#x041A;&#x0440;&#x0435;&#x0434;&#x0438;&#x0442;&#x044B;"
-                                           StyleIdentifier="mainMenuTinySubtle" />
-                                    <Label Name="StoreMeritBalance"
-                                           Access="Public"
-                                           Text="12 450"
-                                           StyleIdentifier="mainMenuScore" />
-                                </BoxContainer>
-                            </BoxContainer>
-                        </PanelContainer>
-                        <PanelContainer MinSize="190 68">
-                            <PanelContainer.PanelOverride>
-                                <eclipse:EclipseStyleBoxRounded BackgroundColor="#1C1C1C"
-                                                                BorderColor="#383838"
-                                                                BorderThickness="1"
-                                                                Radius="8"
-                                                                ContentMarginTopOverride="8"
-                                                                ContentMarginBottomOverride="8"
-                                                                ContentMarginLeftOverride="12"
-                                                                ContentMarginRightOverride="12" />
-                            </PanelContainer.PanelOverride>
-                            <BoxContainer Orientation="Horizontal"
-                                          SeparationOverride="10">
-                                <TextureRect TexturePath="/Textures/Eclipse/MainMenu/shard.png"
-                                             SetSize="42 42"
-                                             Stretch="KeepAspectCentered"
-                                             VerticalAlignment="Center" />
-                                <BoxContainer Orientation="Vertical"
-                                              VerticalAlignment="Center"
-                                              SeparationOverride="2">
-                                    <Label Text="&#x041E;&#x0441;&#x043A;&#x043E;&#x043B;&#x043A;&#x0438;"
-                                           StyleIdentifier="mainMenuTinySubtle" />
-                                    <Label Name="StoreShardBalance"
-                                           Access="Public"
-                                           Text="265"
-                                           StyleIdentifier="mainMenuScore" />
-                                </BoxContainer>
-                            </BoxContainer>
-                        </PanelContainer>
-                    </BoxContainer>
                 </BoxContainer>
 
                 <PanelContainer Name="SectionDivider"
@@ -1036,165 +971,9 @@
                        ClipText="True" />
 
                 <BoxContainer Name="StoreContent"
-                              Access="Public"
                               Visible="False"
                               Orientation="Vertical"
-                              VerticalExpand="True"
-                              HorizontalExpand="True"
-                              SeparationOverride="10">
-                    <BoxContainer Orientation="Horizontal"
-                                  HorizontalExpand="True"
-                                  SeparationOverride="12">
-                        <Button MinHeight="42"
-                                SetWidth="185"
-                                StyleIdentifier="mainMenuPrimary">
-                            <Label Text="&#x0420;&#x0435;&#x043A;&#x043E;&#x043C;&#x0435;&#x043D;&#x0434;&#x0443;&#x0435;&#x043C;&#x043E;&#x0435;"
-                                   StyleIdentifier="mainMenuGoldSmall"
-                                   Align="Center"
-                                   VAlign="Center" />
-                        </Button>
-                        <Button MinHeight="42"
-                                SetWidth="150"
-                                StyleIdentifier="mainMenuSecondary">
-                            <Label Text="&#x041A;&#x043E;&#x0441;&#x043C;&#x0435;&#x0442;&#x0438;&#x043A;&#x0430;"
-                                   StyleIdentifier="mainMenuSecondaryTitle"
-                                   Align="Center"
-                                   VAlign="Center" />
-                        </Button>
-                        <Button MinHeight="42"
-                                SetWidth="130"
-                                StyleIdentifier="mainMenuSecondary">
-                            <Label Text="&#x041D;&#x0430;&#x0431;&#x043E;&#x0440;&#x044B;"
-                                   StyleIdentifier="mainMenuSecondaryTitle"
-                                   Align="Center"
-                                   VAlign="Center" />
-                        </Button>
-                        <Button MinHeight="42"
-                                SetWidth="130"
-                                StyleIdentifier="mainMenuSecondary">
-                            <BoxContainer Orientation="Horizontal"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center"
-                                          SeparationOverride="6">
-                                <TextureRect TexturePath="/Textures/Eclipse/MainMenu/shard.png"
-                                             SetSize="20 20"
-                                             Stretch="KeepAspectCentered" />
-                                <Label Text="&#x0420;&#x0435;&#x0434;&#x043A;&#x043E;&#x0435;"
-                                       StyleIdentifier="mainMenuSecondaryTitle"
-                                       VAlign="Center" />
-                            </BoxContainer>
-                        </Button>
-                        <Control HorizontalExpand="True" />
-                        <Button MinHeight="42"
-                                SetWidth="210"
-                                StyleIdentifier="mainMenuSecondary">
-                            <BoxContainer Orientation="Horizontal"
-                                          HorizontalExpand="True"
-                                          VerticalAlignment="Center"
-                                          SeparationOverride="8">
-                                <Label Text="&#x041F;&#x043E; &#x0443;&#x043C;&#x043E;&#x043B;&#x0447;&#x0430;&#x043D;&#x0438;&#x044E;"
-                                       StyleIdentifier="mainMenuSecondaryTitle"
-                                       HorizontalExpand="True"
-                                       VAlign="Center" />
-                                <Label Text="&#x25BE;"
-                                       StyleIdentifier="mainMenuGoldSmall"
-                                       VAlign="Center" />
-                            </BoxContainer>
-                        </Button>
-                    </BoxContainer>
-
-                    <BoxContainer Orientation="Horizontal"
-                                  HorizontalExpand="True"
-                                  VerticalExpand="True"
-                                  SeparationOverride="16">
-                        <PanelContainer SetWidth="350"
-                                        VerticalExpand="True">
-                            <PanelContainer.PanelOverride>
-                                <eclipse:EclipseStyleBoxRounded BackgroundColor="#1C1C1C"
-                                                                BorderColor="#383838"
-                                                                BorderThickness="1"
-                                                                Radius="8"
-                                                                ContentMarginTopOverride="14"
-                                                                ContentMarginBottomOverride="14"
-                                                                ContentMarginLeftOverride="14"
-                                                                ContentMarginRightOverride="14" />
-                            </PanelContainer.PanelOverride>
-                            <BoxContainer Orientation="Vertical"
-                                          HorizontalExpand="True"
-                                          VerticalExpand="True"
-                                          SeparationOverride="8">
-                                <Label Text="&#x2605; &#x0420;&#x0415;&#x041A;&#x041E;&#x041C;&#x0415;&#x041D;&#x0414;&#x0423;&#x0415;&#x041C;&#x041E;&#x0415;"
-                                       StyleIdentifier="mainMenuHeaderGold"
-                                       Align="Center" />
-                                <TextureRect Name="StoreFeaturedImage"
-                                             Access="Public"
-                                             TexturePath="/Textures/_Eclipse/Clothing/OuterClothing/Hardsuits/zero_potential.rsi/icon.png"
-                                             Stretch="KeepAspectCentered"
-                                             HorizontalExpand="True"
-                                             VerticalExpand="True"
-                                             MinSize="0 330" />
-                                <Label Name="StoreFeaturedName"
-                                       Access="Public"
-                                       Text="&#x041A;&#x041E;&#x0421;&#x0422;&#x042E;&#x041C; ECLIPSE"
-                                       StyleIdentifier="mainMenuHeaderGold"
-                                       Align="Center"
-                                       ClipText="True" />
-                                <Label Name="StoreFeaturedDescription"
-                                       Access="Public"
-                                       Text="&#x0423;&#x043D;&#x0438;&#x043A;&#x0430;&#x043B;&#x044C;&#x043D;&#x044B;&#x0439; &#x043A;&#x043E;&#x0441;&#x0442;&#x044E;&#x043C;"
-                                       StyleIdentifier="mainMenuSubtle"
-                                       Align="Center"
-                                       ClipText="True" />
-                                <BoxContainer Orientation="Horizontal"
-                                              HorizontalAlignment="Center"
-                                              SeparationOverride="8">
-                                    <TextureRect Name="StoreFeaturedCurrencyIcon"
-                                                 Access="Public"
-                                                 TexturePath="/Textures/Eclipse/MainMenu/shard.png"
-                                                 SetSize="28 28"
-                                                 Stretch="KeepAspectCentered"
-                                                 VerticalAlignment="Center" />
-                                    <Label Name="StoreFeaturedPrice"
-                                           Access="Public"
-                                           Text="600"
-                                           StyleIdentifier="mainMenuScore"
-                                           VAlign="Center" />
-                                </BoxContainer>
-                            </BoxContainer>
-                        </PanelContainer>
-
-                        <ScrollContainer HorizontalExpand="True"
-                                         VerticalExpand="True">
-                            <GridContainer Name="StoreCatalogGrid"
-                                           Access="Public"
-                                           Columns="4"
-                                           HSeparationOverride="12"
-                                           VSeparationOverride="12" />
-                        </ScrollContainer>
-                    </BoxContainer>
-
-                    <Label Text="&#x24D8; &#x041F;&#x0440;&#x0435;&#x0434;&#x043C;&#x0435;&#x0442;&#x044B; &#x043D;&#x043E;&#x0441;&#x044F;&#x0442; &#x0438;&#x0441;&#x043A;&#x043B;&#x044E;&#x0447;&#x0438;&#x0442;&#x0435;&#x043B;&#x044C;&#x043D;&#x043E; &#x043A;&#x043E;&#x0441;&#x043C;&#x0435;&#x0442;&#x0438;&#x0447;&#x0435;&#x0441;&#x043A;&#x0438;&#x0439; &#x0445;&#x0430;&#x0440;&#x0430;&#x043A;&#x0442;&#x0435;&#x0440; &#x0438; &#x043D;&#x0435; &#x0434;&#x0430;&#x044E;&#x0442; &#x0438;&#x0433;&#x0440;&#x043E;&#x0432;&#x043E;&#x0433;&#x043E; &#x043F;&#x0440;&#x0435;&#x0438;&#x043C;&#x0443;&#x0449;&#x0435;&#x0441;&#x0442;&#x0432;&#x0430;."
-                           StyleIdentifier="mainMenuSubtle"
-                           ClipText="True" />
-                </BoxContainer>
-
-                <BoxContainer Name="StoreEmptyContent"
-                              Access="Public"
-                              Visible="False"
-                              Orientation="Vertical"
-                              HorizontalExpand="True"
-                              VerticalExpand="True"
-                              VerticalAlignment="Center"
-                              SeparationOverride="18">
-                    <Label Text="К сожалению тут пусто пока что..."
-                           StyleIdentifier="mainMenuHeaderGold"
-                           Align="Center"
-                           ClipText="True" />
-                    <Label Text=":("
-                           StyleIdentifier="mainMenuScore"
-                           Align="Center"
-                           ClipText="True" />
-                </BoxContainer>
+                              VerticalExpand="True" />
 
                 <BoxContainer Name="RoadmapContent"
                               Visible="False"
@@ -1323,6 +1102,7 @@
                                         <profile:ProfilePreviewSpriteView Name="AccountPreviewSprite"
                                                                           Access="Public"
                                                                           OverrideDirection="South"
+                                                                          Framing="Front"
                                                                           Scale="3.5 3.5"
                                                                           MaxSize="92 116"
                                                                           HorizontalAlignment="Center"

@@ -1,0 +1,104 @@
+- type: entity
+  id: WeaponShotgunZeroPotential
+  parent: [BaseWeaponShotgun, BaseGunWieldable, BaseCentcommContraband]
+  name: ZP-12 Limit
+  description: The Zero Shift's heavy close-quarters shotgun. Issued with armor-piercing slugs.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/zp12-icon.rsi
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/zp12.rsi
+  - type: Clothing
+    sprite: _Eclipse/Objects/ImperialResponse/zp12.rsi
+  - type: GunRequiresWield
+  - type: Gun
+    fireRate: 1.25
+    soundGunshot:
+      path: /Audio/Corvax/Weapons/Guns/Gunshots/shotgun_metal.ogg
+  - type: BallisticAmmoProvider
+    capacity: 6
+    proto: ShellShotgunZeroPotentialAP
+    soundRack:
+      path: /Audio/Corvax/Weapons/Guns/Cock/shotgun_cock.ogg
+
+- type: entity
+  id: ShellShotgunZeroPotentialAP
+  parent: [BaseShellShotgun, BaseCentcommContraband]
+  name: shell (.50 armor-piercing slug)
+  description: A .50 shotgun shell loaded with a single armor-piercing slug.
+  components:
+  - type: Sprite
+    layers:
+    - state: slug
+      color: "#b1afc5"
+      map: [ "enum.AmmoVisualLayers.Base" ]
+  - type: CartridgeAmmo
+    proto: PelletShotgunZeroPotentialAP
+  - type: SpentAmmoVisuals
+    state: slug
+
+- type: entity
+  id: PelletShotgunZeroPotentialAP
+  parent: BaseBulletAP
+  categories: [HideSpawnMenu]
+  name: armor-piercing shotgun slug
+  components:
+  - type: Projectile
+    ignoreResistances: false
+    damage:
+      types:
+        Piercing: 38
+
+- type: entity
+  id: BoxShotgunZeroPotentialAP
+  parent: [BoxShotgunSlug, BaseCentcommContraband]
+  name: ammunition box (.50 armor-piercing slug)
+  description: Holds twelve armor-piercing slugs for the ZP-12 Limit.
+  components:
+  - type: BallisticAmmoProvider
+    capacity: 12
+    proto: ShellShotgunZeroPotentialAP
+  - type: Sprite
+    layers:
+    - state: base
+      map: [ "enum.GunVisualLayers.Base" ]
+    - state: mag-slug-1
+      map: [ "enum.GunVisualLayers.Mag" ]
+    - state: slug
+      color: "#b1afc5"
+
+- type: entity
+  id: ZeroShiftPrimarySelector
+  parent: [BaseItem, BaseSetSelector, BaseCentcommContraband]
+  name: Zero Shift armament selector
+  description: Claim one primary weapon and its ammunition. The device is consumed on confirmation.
+  components:
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_cyphers.rsi
+    state: icon
+  - type: ActivatableUI
+    key: enum.SetSelectorUIKey.Key
+    inHandsOnly: true
+  - type: SetSelector
+    possibleSets:
+    - ZeroShiftShotgunSet
+    - ZeroShiftMinigunSet
+    maxSelectedSets: 1
+
+- type: selectableSet
+  id: ZeroShiftShotgunSet
+  name: imperial-response-juggernaut-shotgun
+  description: imperial-response-juggernaut-shotgun-desc
+  sprite:
+    sprite: _Eclipse/Objects/ImperialResponse/zp12-icon.rsi
+    state: icon
+  content: [WeaponShotgunZeroPotential, BoxShotgunZeroPotentialAP]
+
+- type: selectableSet
+  id: ZeroShiftMinigunSet
+  name: imperial-response-juggernaut-minigun
+  description: imperial-response-juggernaut-minigun-desc
+  sprite:
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_minigun.rsi
+    state: icon
+  content: [WeaponMinigunZeroPotential, MagazineBoxMinigunZeroPotential]

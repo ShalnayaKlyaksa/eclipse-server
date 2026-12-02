@@ -51,6 +51,7 @@
     children:
     - id: ClothingMaskBreath
     - id: ClothingOuterSuitEmergency
+    - id: Gauze
     - !type:GroupSelector
       children:
       - id: EmergencyOxygenTankFilled
@@ -92,6 +93,7 @@
     children:
     - id: ClothingMaskBreath
     - id: ClothingOuterSuitEmergency
+    - id: Gauze
     - id: BoxMRE
       prob: 0.1
     - id: ToolboxEmergencyFilled
@@ -131,6 +133,7 @@
     - id: ClothingOuterSuitFire
     - id: ClothingHeadHelmetFire
     - id: ClothingMaskGas
+    - id: Ointment1
     - !type:GroupSelector
       children:
       - id: EmergencyOxygenTankFilled

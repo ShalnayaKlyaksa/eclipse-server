@@ -1,5 +1,6 @@
 # RotatableComponent
 rotatable-component-try-rotate-stuck = Оно застряло.
+rotatable-component-no-room = Для поворота не хватает места.
 
 # RotateVerb
 rotate-verb-get-data-text = Вращать по часовой

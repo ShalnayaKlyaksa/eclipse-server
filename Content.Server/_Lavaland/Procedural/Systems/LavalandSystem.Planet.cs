@@ -6,6 +6,7 @@
 using System.Numerics;
 using Content.Server._Lavaland.Procedural.Components;
 using Content.Server.Atmos.Components;
+using Content.Shared._Lavaland.Procedural;
 using Content.Shared._Lavaland.Procedural.Prototypes;
 using Content.Shared.Atmos.Components;
 using Content.Shared.Gravity;
@@ -19,19 +20,33 @@ namespace Content.Server._Lavaland.Procedural.Systems;
 
 public sealed partial class LavalandSystem
 {
+    public bool TryGetOrCreateMiningPlanetForLanding(string planetId, Vector2i sector, out EntityUid map)
+    {
+        map = EntityUid.Invalid;
+        return PlanetSectors.IsSelectable(sector) && !PlanetSectors.IsLavaLake(planetId, PlanetSectors.Radius, sector) &&
+            TryGetOrCreateMiningPlanet(planetId, out map);
+    }
+
     public bool SetupLavalandPlanet(
         ProtoId<LavalandMapPrototype> mapProto,
         out Entity<LavalandMapComponent>? lavaland,
         int? seed = null,
-        Entity<LavalandPreloaderComponent>? preloader = null)
+        Entity<LavalandPreloaderComponent>? preloader = null,
+        bool withStructures = true)
     {
         lavaland = null;
 
         if (!LavalandEnabled)
             return false;
 
-        if (preloader == null)
+        var proto = _proto.Index(mapProto);
+        var prototype = _proto.Index(proto.Planet);
+        var layout = withStructures ? _proto.Index(proto.Layout) : null;
+        var pool = withStructures ? _proto.Index(proto.Ruins) : null;
+
+        if (pool != null && preloader == null)
         {
+            EnsurePreloaderMap();
             preloader = GetPreloaderEntity();
             if (preloader == null)
             {
@@ -39,11 +54,6 @@ public sealed partial class LavalandSystem
                 return false;
             }
         }
-
-        var proto = _proto.Index(mapProto);
-        var prototype = _proto.Index(proto.Planet);
-        var layout = _proto.Index(proto.Layout);
-        var pool = _proto.Index(proto.Ruins);
 
         // Basic setup.
         var lavalandMap = _map.CreateMap(out var lavalandMapId, runMapInit: false);
@@ -53,9 +63,15 @@ public sealed partial class LavalandSystem
         // If not specified already, create new seed
         seed ??= _random.Next();
 
-        var lavalandPrototypeId = prototype.ID;
-
-        PlanetBasicSetup(lavalandMap, prototype, seed.Value);
+        mapComp.HasOrbitalLavaLakes = !withStructures && mapProto.Id == PlanetSectors.LavaPlanetId;
+        PlanetBasicSetup(lavalandMap, prototype, seed.Value, withStructures, mapComp.HasOrbitalLavaLakes);
+        if (!withStructures)
+        {
+            // The radial boundary must include the corners of the outer sectors.
+            var chartRange = (PlanetSectors.Radius + 1) * PlanetSectors.SectorSize * MathF.Sqrt(2f);
+            Comp<RestrictedRangeComponent>(lavalandMap).Range = Math.Max(prototype.RestrictedRange, chartRange);
+            _biome.EnableSurfaceStreaming(lavalandMap);
+        }
 
         // Ensure that it's paused
         _map.SetPaused(lavalandMapId, true);
@@ -65,10 +81,11 @@ public sealed partial class LavalandSystem
         var loadBox = Box2.CentredAroundZero(new Vector2(prototype.RestrictedRange * 2, prototype.RestrictedRange * 2));
 
         mapComp.Seed = seed.Value;
-        mapComp.PrototypeId = lavalandPrototypeId;
+        mapComp.PrototypeId = mapProto;
         mapComp.LoadArea = loadBox;
 
-        SetupRuins(pool, lavaland.Value, preloader.Value);
+        if (pool != null && preloader is { } ruinLoader)
+            SetupRuins(pool, lavaland.Value, ruinLoader);
 
         // Hide all grids from the mass scanner.
         foreach (var grid in _mapManager.GetAllGrids(lavalandMapId))
@@ -91,18 +108,27 @@ public sealed partial class LavalandSystem
         return true;
     }
 
-    private void PlanetBasicSetup(EntityUid lavalandMap, LavalandPlanetPrototype prototype, int seed)
+    private void PlanetBasicSetup(
+        EntityUid lavalandMap, LavalandPlanetPrototype prototype, int seed, bool withStructures, bool hasOrbitalLavaLakes)
     {
         // Name
         _metaData.SetEntityName(lavalandMap, Loc.GetString(prototype.Name));
 
         // Biomes
-        _biome.EnsurePlanet(lavalandMap, _proto.Index(prototype.BiomePrototype), seed, mapLight: prototype.MapLight);
+        ProtoId<BiomeTemplatePrototype> template = hasOrbitalLavaLakes
+            ? "LavaLandExpedition"
+            : prototype.BiomePrototype;
+        _biome.EnsurePlanet(lavalandMap, _proto.Index(template), seed, mapLight: prototype.MapLight);
 
         // Marker Layers
         var biome = EnsureComp<BiomeComponent>(lavalandMap);
         foreach (var marker in prototype.OreLayers)
         {
+            // Mining expeditions bring activity to the surface. The legacy encounter spawners
+            // are still useful on admin-loaded maps but can spawn mobs during a landing preload.
+            if (!withStructures && (marker.Id is "RandomTendrilLavaland" or "RandomMobLavaland"))
+                continue;
+
             _biome.AddMarkerLayer(lavalandMap, biome, marker);
         }
         Dirty(lavalandMap, biome);

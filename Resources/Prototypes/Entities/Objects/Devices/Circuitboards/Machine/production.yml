@@ -739,6 +739,15 @@
       price: 58
 
 - type: entity
+  id: AutomaticTransferSubstationCircuitboard
+  parent: SubstationMachineCircuitboard
+  name: automatic transfer substation machine board
+  description: A circuit board for a substation with a proto core reserve input.
+  components:
+  - type: MachineBoard
+    prototype: AutomaticTransferSubstation
+
+- type: entity
   parent: BaseMachineCircuitboard
   id: DawInstrumentMachineCircuitboard
   name: digital audio workstation machine board

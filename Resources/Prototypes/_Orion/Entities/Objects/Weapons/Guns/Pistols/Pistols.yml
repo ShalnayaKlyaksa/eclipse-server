@@ -1,5 +1,5 @@
 - type: entity
-  parent: [ BaseMajorContraband, WeaponPistolViper ]
+  parent: [ BaseMajorContraband, BaseWeaponPistol ]
   id: WeaponPistolAshLegionCommissar
   name: Commissar
   suffix: Pistol
@@ -8,7 +8,8 @@
   - type: Sprite
     sprite: _Orion/Objects/Weapons/Guns/Pistols/inteq_commissar.rsi
   - type: Gun
-    selectedMode: FullAuto
-    availableModes:
-      - SemiAuto
-      - FullAuto
+    fireRate: 4.5
+    maxAngle: 5
+    angleIncrease: 1.2
+  - type: StaticPrice
+    price: 1000

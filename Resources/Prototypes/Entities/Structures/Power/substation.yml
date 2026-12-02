@@ -243,7 +243,7 @@
   parent: SubstationBasic
   id: AutomaticTransferSubstation
   name: automatic transfer substation
-  description: A substation with a priority input and an emergency reserve input.
+  description: Converts HV power to MV and switches to proto core SMES reserves when the main feed falls short.
   suffix: Automatic Transfer, 2.5MJ
   components:
   - type: Sprite
@@ -256,19 +256,19 @@
     - state: full
       shader: unshaded
   - type: AutomaticTransferPower
-    switchCooldown: 0
+  - type: Machine
+    board: AutomaticTransferSubstationCircuitboard
+  - type: Battery
+    startingCharge: 0
   - type: NodeContainer
     examinable: true
     nodes:
       main:
-        !type:FilteredCableDeviceNode
-        allowedCablePrototypes:
-        - CableHV
-        - CableHVUncuttable
+        !type:CableDeviceNode
         nodeGroupID: HVPower
       emergency:
-        !type:ProtoCoreCableDeviceNode
-        nodeGroupID: HVPower
+        !type:CableDeviceNode
+        nodeGroupID: ProtoCorePower
       output:
         !type:CableDeviceNode
         nodeGroupID: MVPower

@@ -2,12 +2,14 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Shared._EinsteinEngines.Contests;
 using Content.Shared.DoAfter;
+using Content.Shared.Examine;
 using Content.Shared.Ghost;
 using Content.Shared.IdentityManagement;
 using Content.Shared.InteractionVerbs.Events;
 using Content.Shared.Popups;
 using Content.Shared.Verbs;
 using Robust.Shared.Audio.Systems;
+using Robust.Shared.Containers;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -27,6 +29,8 @@ public abstract class SharedInteractionVerbsSystem : EntitySystem
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedDoAfterSystem _doAfters = default!;
     [Dependency] private readonly ContestsSystem _contests = default!;
+    [Dependency] private readonly ExamineSystemShared _examine = default!;
+    [Dependency] private readonly SharedContainerSystem _containers = default!;
     [Dependency] private readonly INetManager _net = default!;
     [Dependency] private readonly SharedPopupSystem _popups = default!;
     [Dependency] private readonly IPrototypeManager _protoMan = default!;
@@ -172,7 +176,8 @@ public abstract class SharedInteractionVerbsSystem : EntitySystem
         if (_net.IsClient)
             return; // this leads to issues
 
-        if (!PerformChecks(proto, ref args, out _, out _) && !force
+        bool? canSee = null;
+        if (!PerformChecks(proto, ref args, ref canSee, out _, out _) && !force
             || !proto.Action!.CanPerform(args, proto, false, _verbDependencies) && !force
             || !proto.Action.Perform(args, proto, _verbDependencies))
         {
@@ -198,6 +203,7 @@ public abstract class SharedInteractionVerbsSystem : EntitySystem
             return;
 
         var ownInteractions = EnsureComp<OwnInteractionVerbsComponent>(args.User);
+        bool? canSee = null;
         foreach (var proto in verbs)
         {
             DebugTools.AssertNotEqual(proto.Abstract, true, "Attempted to add a verb with an abstract prototype.");
@@ -207,7 +213,7 @@ public abstract class SharedInteractionVerbsSystem : EntitySystem
                 continue;
 
             var verbArgs = InteractionArgs.From(args);
-            var isEnabled = PerformChecks(proto, ref verbArgs, out var skipAdding, out var errorLocale);
+            var isEnabled = PerformChecks(proto, ref verbArgs, ref canSee, out var skipAdding, out var errorLocale);
 
             if (skipAdding)
                 continue;
@@ -234,10 +240,12 @@ public abstract class SharedInteractionVerbsSystem : EntitySystem
     ///     Performs all requirement/action checks on the verb. Returns true if the verb can be executed right now.
     ///     The skipAdding output param indicates whether the caller should skip adding this verb to the verb list, if applicable.
     /// </summary>
-    private bool PerformChecks(InteractionVerbPrototype proto, ref InteractionArgs args, out bool skipAdding, [NotNullWhen(false)] out string? errorLocale)
+    private bool PerformChecks(InteractionVerbPrototype proto, ref InteractionArgs args, ref bool? canSee, out bool skipAdding, [NotNullWhen(false)] out string? errorLocale)
     {
         if (!proto.AllowSelfInteract && args.User == args.Target
-            || !Transform(args.User).Coordinates.TryDistance(EntityManager, Transform(args.Target).Coordinates, out var distance))
+            || !Transform(args.User).Coordinates.TryDistance(EntityManager, Transform(args.Target).Coordinates, out var distance)
+            || proto.RequiresLineOfSight && (canSee ??= _containers.IsInSameOrTransparentContainer(args.User, args.Target)
+                && _examine.CanExamine(args.User, args.Target)) == false)
         {
             skipAdding = true;
             errorLocale = "interaction-verb-invalid-target";
@@ -320,6 +328,9 @@ public abstract class SharedInteractionVerbsSystem : EntitySystem
         verb.Priority = proto.Priority;
         verb.Icon = proto.Icon;
         verb.Category = VerbCategory.Interact;
+
+        if (verb is InnateVerb innate)
+            innate.ShowInEmoteMenu = proto.ShowInEmoteMenu;
     }
 
     /// <summary>

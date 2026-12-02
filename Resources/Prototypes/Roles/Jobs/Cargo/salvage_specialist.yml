@@ -22,9 +22,10 @@
     jumpsuit: ClothingUniformJumpsuitSalvageSpecialist
     id: SalvagePDA
     ears: ClothingHeadsetCargo
-  #storage:
-    #back:
-    #- Stuff
+  storage:
+    back:
+    - WeaponCrossbowSalvage
+    - BoxSalvageCrossbowBolts
 
 - type: chameleonOutfit
   id: SalvageSpecialistChameleonOutfit

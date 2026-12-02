@@ -1,0 +1,68 @@
+- type: Interaction
+  id: BaseSocialGesture
+  parent: BaseGlobal
+  abstract: true
+  requiresCanInteract: false
+  requiresLineOfSight: true
+  contactInteraction: false
+  range: {max: 5}
+  cooldown: 2
+  globalCooldown: true
+  hideByRequirement: true
+  requirement:
+    !type:ComplexRequirement
+    requirements:
+    - !type:EntityWhitelistRequirement
+      whitelist:
+        components: [HumanoidProfile]
+    - !type:MobStateRequirement
+      allowedStates: [Alive]
+  effectSuccess:
+    popup: Visible
+  action:
+    !type:FaceTargetAction
+
+- type: Interaction
+  id: NodTo
+  parent: BaseSocialGesture
+  icon: /Textures/_Eclipse/Interface/Emotes/nod_to.png
+  showInEmoteMenu: true
+
+- type: Interaction
+  id: BeckonTo
+  parent: BaseSocialGesture
+  icon: /Textures/_Eclipse/Interface/Emotes/beckon_to.png
+  requiresHands: true
+  showInEmoteMenu: true
+
+- type: Interaction
+  id: SaluteTo
+  parent: BaseSocialGesture
+  icon: /Textures/Interface/Emotes/salute.png
+  requiresHands: true
+  showInEmoteMenu: true
+
+- type: Interaction
+  id: BaseNearbySocialGesture
+  parent: BaseSocialGesture
+  abstract: true
+  requiresHands: true
+  requiresCanInteract: true
+  range: {max: 1.2}
+
+- type: Interaction
+  id: OfferHandshake
+  parent: BaseNearbySocialGesture
+  icon: /Textures/_Eclipse/Interface/Emotes/offer_handshake.png
+
+- type: Interaction
+  id: OfferHighFive
+  parent: BaseNearbySocialGesture
+  icon: /Textures/_Eclipse/Interface/Emotes/offer_high_five.png
+  showInEmoteMenu: true
+
+- type: Interaction
+  id: PatShoulder
+  parent: BaseNearbySocialGesture
+  icon: /Textures/_Eclipse/Interface/Emotes/pat_shoulder.png
+  contactInteraction: true

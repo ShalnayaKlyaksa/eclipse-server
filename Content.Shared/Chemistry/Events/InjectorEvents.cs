@@ -11,7 +11,8 @@ namespace Content.Shared.Chemistry.Events;
 [Serializable, NetSerializable]
 public sealed partial class InjectorDoAfterEvent : SimpleDoAfterEvent
 {
-    public BodyPartSlot? DrawPart;
+    public BodyPartSlot? Part;
+    public bool ClinicalDraw;
 }
 
 /// <summary>

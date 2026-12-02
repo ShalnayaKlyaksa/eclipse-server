@@ -19,4 +19,10 @@ public partial class MagazineAmmoProviderComponent : AmmoProviderComponent
     /// </summary>
     [DataField]
     public bool AutoEject = false;
+
+    /// <summary>
+    /// The magazine slot used while the item's feed selector is active.
+    /// </summary>
+    [DataField]
+    public string? AlternateMagazineSlot;
 }

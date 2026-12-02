@@ -4,6 +4,8 @@
   name: graphite reactor steam header
   description: The east header of a boiling graphite reactor. Fit the water inlet on the west side and connect an atmos steam pipe to this header's east side.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorSteamOutletFlatpack
   - type: NuclearReactorPart
     kind: Outlet
   - type: NuclearWaterCollector
@@ -33,8 +35,10 @@
   id: NuclearSteamTurbine
   parent: BaseNuclearTurbine
   name: steam turbogenerator
-  description: High-pressure steam enters from the west. Exhaust flows east to the condenser. Electricity leaves through the HV cable under the centre.
+  description: High-pressure steam enters at one end and exhaust goes to the condenser from the other. The inlet faces west by default. Connect an HV cable under its centre.
   components:
+  - type: RepackableStructure
+    pack: NuclearSteamTurbineFlatpack
   - type: NuclearSteamTurbine
   - type: NodeContainer
     examinable: true
@@ -60,6 +64,8 @@
   name: steam condenser
   description: Connect exhaust steam from the west, a cold gas loop from north to south, and a liquid return pipe to the east.
   components:
+  - type: RepackableStructure
+    pack: NuclearSteamCondenserFlatpack
   - type: NuclearSteamCondenser
   - type: Sprite
     state: condenser
@@ -96,30 +102,28 @@
 
 - type: entity
   id: NuclearReactorSteamOutletFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: steam header flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorSteamOutlet
-    qualityNeeded: Anchoring
 
 - type: entity
   id: NuclearSteamTurbineFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: steam turbogenerator flatpack
   components:
   - type: Flatpack
     entity: NuclearSteamTurbine
-    qualityNeeded: Anchoring
+    unpackHalfSize: 1,0
 
 - type: entity
   id: NuclearSteamCondenserFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: steam condenser flatpack
   components:
   - type: Flatpack
     entity: NuclearSteamCondenser
-    qualityNeeded: Anchoring
 
 - type: industrialRecipe
   id: AssembleNuclearReactorSteamOutlet

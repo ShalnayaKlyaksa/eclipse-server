@@ -7,7 +7,6 @@
   components:
   - type: Transform
     anchored: false
-  - type: Pullable
   - type: Appearance
   - type: Sprite
     sprite: _Eclipse/Structures/Power/nuclear_sections.rsi
@@ -53,6 +52,8 @@
   name: reactor instrumentation spine
   description: The instrumentation spine of a graphite reactor. Enclose it with shield tiles and charge its internal tank with heavy water.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorCoreFlatpack
   - type: NuclearReactor
   - type: SolutionContainerManager
     solutions:
@@ -131,6 +132,8 @@
   name: reactor biological shield section
   description: A bolted section of the reactor's outer shield.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorShieldFlatpack
   - type: NuclearReactorPart
     kind: Shield
   - type: RadiationBlocker
@@ -166,6 +169,8 @@
   name: reactor fuel hatch
   description: A flush hatch for a removable fuel cell. Service it after shutdown and cooldown.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorFuelChannelFlatpack
   - type: NuclearReactorPart
     kind: Fuel
   - type: ItemSlots
@@ -209,6 +214,8 @@
   name: reactor graphite moderator block
   description: Slows neutrons in the active zone. This is not a control rod.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorGraphiteFlatpack
   - type: NuclearReactorPart
     kind: Graphite
   - type: Sprite
@@ -222,6 +229,8 @@
   name: reactor control rod drive
   description: A neutron absorber with a powered positioning drive and a gravity-assisted emergency drop.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorControlChannelFlatpack
   - type: NuclearReactorPart
     kind: Control
   - type: Sprite
@@ -244,6 +253,8 @@
   name: reactor coolant inlet header
   description: The western coolant inlet. Connect a separate pumped primary loop outside the reactor.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorInletFlatpack
   - type: NuclearReactorPart
     kind: Inlet
   - type: RadiationBlocker
@@ -268,6 +279,8 @@
   name: reactor coolant outlet header
   description: The eastern hot coolant outlet. Heat must be removed before returning coolant to the inlet.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorOutletFlatpack
   - type: NuclearReactorPart
     kind: Outlet
   - type: RadiationBlocker
@@ -290,8 +303,16 @@
   name: reactor control station
   description: A three-tile remote reactor console. Mount the whole desk outside the reactor and link its centre to the instrumentation column with a network configurator.
   components:
+  - type: RepackableStructure
+    pack: NuclearReactorConsoleFlatpack
   - type: NuclearReactorPart
     kind: Console
+  - type: Transform
+    noRot: false
+  - type: Rotatable
+    rotateWhileAnchored: true
+    rotateWhilePulling: false
+    increment: 180
   - type: DeviceLinkSource
     ports: [NuclearReactorControl]
   - type: RadiationBlocker
@@ -349,89 +370,77 @@
   priority: 12
 
 - type: entity
-  id: NuclearReactorCoreFlatpack
+  id: BaseNuclearFlatpack
   parent: BaseFlatpack
+  abstract: true
+  components:
+  - type: Flatpack
+    qualityNeeded: Anchoring
+    deployAnchored: true
+  - type: GuideHelp
+    guides: [EclipseNuclearReactor]
+
+- type: entity
+  id: NuclearReactorCoreFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor core section flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorCore
-    qualityNeeded: Anchoring
-  - type: GuideHelp
-    guides: [EclipseNuclearReactor]
 
 - type: entity
   id: NuclearReactorShieldFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor shield section flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorShield
-    qualityNeeded: Anchoring
-  - type: GuideHelp
-    guides: [EclipseNuclearReactor]
 
 - type: entity
   id: NuclearReactorFuelChannelFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor fuelchannel section flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorFuelChannel
-    qualityNeeded: Anchoring
-  - type: GuideHelp
-    guides: [EclipseNuclearReactor]
 
 - type: entity
   id: NuclearReactorGraphiteFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor graphite section flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorGraphite
-    qualityNeeded: Anchoring
-  - type: GuideHelp
-    guides: [EclipseNuclearReactor]
 
 - type: entity
   id: NuclearReactorControlChannelFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor controlchannel section flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorControlChannel
-    qualityNeeded: Anchoring
-  - type: GuideHelp
-    guides: [EclipseNuclearReactor]
 
 - type: entity
   id: NuclearReactorInletFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor inlet section flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorInlet
-    qualityNeeded: Anchoring
-  - type: GuideHelp
-    guides: [EclipseNuclearReactor]
 
 - type: entity
   id: NuclearReactorOutletFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor outlet section flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorOutlet
-    qualityNeeded: Anchoring
-  - type: GuideHelp
-    guides: [EclipseNuclearReactor]
 
 - type: entity
   id: NuclearReactorConsoleFlatpack
-  parent: BaseFlatpack
+  parent: BaseNuclearFlatpack
   name: reactor console section flatpack
   components:
   - type: Flatpack
     entity: NuclearReactorConsole
-    qualityNeeded: Anchoring
-  - type: GuideHelp
-    guides: [EclipseNuclearReactor]
+    unpackHalfSize: 1,0

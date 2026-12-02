@@ -1,9 +1,10 @@
 <controls:PanelContainer HorizontalExpand="True"
-                         xmlns:controls="https://spacestation14.io"
+                         xmlns:controls="https://spacestation14.io" StyleClasses="ShuttleConsoleSection"
                          Margin="0 3">
     <controls:BoxContainer Name="Contents" Orientation="Vertical"
                            Margin="3">
         <controls:Label Name="DockedLabel"
+                        StyleClasses="ShuttleConsoleSubheading"
                         HorizontalAlignment="Center"
                         Margin="3 5"/>
         <controls:BoxContainer Orientation="Vertical" Name="DockContainer"/>

@@ -44,7 +44,7 @@
     heldPrefix: culture-test
   - type: AdvancedTreatment
     treatment: MicrobiologyTest
-    delay: 8
+    delay: 4
     reusable: false
 
 - type: entity

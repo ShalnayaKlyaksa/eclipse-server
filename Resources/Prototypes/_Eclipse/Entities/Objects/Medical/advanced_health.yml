@@ -1,5 +1,57 @@
 - type: entity
   parent: BaseItem
+  id: AdvancedClothDressing
+  name: cloth dressing
+  description: A strip of cloth ready for dressing a wound.
+  components:
+  - type: Sprite
+    sprite: Objects/Materials/materials.rsi
+    state: cloth
+  - type: Item
+    sprite: Objects/Materials/materials.rsi
+    heldPrefix: cloth
+  - type: Tag
+    tags: [ Gauze ]
+  - type: AdvancedTreatment
+    treatment: Bandage
+  - type: AdvancedBandageRoll
+    material: Cloth
+  - type: Healing
+    damageContainers:
+      - Biological
+    damage:
+      types:
+        Slash: -0.5
+        Piercing: -0.5
+    bloodlossModifier: -4
+    healingBeginSound:
+      path: "/Audio/Items/Medical/brutepack_begin.ogg"
+      params:
+        volume: 1.0
+        variation: 0.125
+    healingEndSound:
+      path: "/Audio/Items/Medical/brutepack_end.ogg"
+      params:
+        volume: 1.0
+        variation: 0.125
+
+- type: entity
+  parent: AdvancedClothDressing
+  id: AdvancedSilkDressing
+  name: silk dressing
+  description: A strip of web silk ready for dressing a wound.
+  components:
+  - type: Sprite
+    sprite: Objects/Materials/silk.rsi
+    state: icon
+  - type: Item
+    sprite: Objects/Materials/silk.rsi
+    heldPrefix: silk
+  - type: AdvancedBandageRoll
+    material: Silk
+
+- type: entity
+  parent: BaseItem
   id: AdvancedPressureBandage
   name: pressure bandage
   description: A sterile compression dressing for heavy external bleeding.

@@ -1,7 +1,7 @@
-using Content.Server.NodeContainer.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Server.Power.NodeGroups;
 using Content.Shared.NodeContainer;
+using Content.Shared.Power;
 using Robust.Shared.Timing;
 
 namespace Content.Server.Power.EntitySystems;
@@ -16,19 +16,6 @@ public sealed class AutomaticTransferPowerSystem : EntitySystem
         base.Initialize();
 
         UpdatesAfter.Add(typeof(PowerNetSystem));
-
-        SubscribeLocalEvent<AutomaticTransferPowerComponent, ComponentStartup>(OnStartup);
-        SubscribeLocalEvent<AutomaticTransferPowerComponent, NodeGroupsRebuilt>(OnNodeGroupsRebuilt);
-    }
-
-    private void OnStartup(EntityUid uid, AutomaticTransferPowerComponent component, ComponentStartup args)
-    {
-        UpdateTransfer(uid, component, force: true);
-    }
-
-    private void OnNodeGroupsRebuilt(EntityUid uid, AutomaticTransferPowerComponent component, ref NodeGroupsRebuilt args)
-    {
-        UpdateTransfer(uid, component, force: true);
     }
 
     public override void Update(float frameTime)
@@ -36,45 +23,35 @@ public sealed class AutomaticTransferPowerSystem : EntitySystem
         var query = EntityQueryEnumerator<AutomaticTransferPowerComponent>();
         while (query.MoveNext(out var uid, out var component))
         {
-            UpdateTransfer(uid, component, force: false);
+            UpdateTransfer(uid, component);
         }
     }
 
-    private void UpdateTransfer(EntityUid uid, AutomaticTransferPowerComponent component, bool force)
+    private void UpdateTransfer(EntityUid uid, AutomaticTransferPowerComponent component)
     {
-        if (!TryComp(uid, out BatteryChargerComponent? charger))
+        if (_timing.CurTime < component.NextSwitchTime ||
+            !TryComp(uid, out BatteryChargerComponent? charger) ||
+            !TryComp(uid, out PowerNetworkBatteryComponent? battery) ||
+            !TryComp(uid, out NodeContainerComponent? container) ||
+            !container.Nodes.TryGetValue(component.MainNode, out var main) ||
+            !container.Nodes.TryGetValue(component.EmergencyNode, out var emergency))
             return;
 
-        if (!force && _timing.CurTime < component.NextSwitchTime)
+        // Prefer the main input whenever it can sustain the output, even while the local buffer recharges.
+        var inputDemand = Math.Max(component.SupplyThreshold,
+            Math.Min(battery.LoadingNetworkDemand, battery.MaxSupply) / battery.Efficiency);
+        var mainCanCarryLoad = main.NodeGroup is IPowerNet primary &&
+            _powerNet.HasAvailableSupply(primary.NetworkNode, inputDemand, battery.NetworkBattery.Id);
+        var reserveAvailable = !mainCanCarryLoad && emergency.NodeGroup is IPowerNet reserve &&
+            _powerNet.HasAvailableSupply(reserve.NetworkNode, null, battery.NetworkBattery.Id);
+        var desired = reserveAvailable ? emergency : main;
+        component.ActiveNode = desired.Name;
+        if (charger.NodeId == desired.Name && charger.Voltage == (Voltage) desired.NodeGroupID)
             return;
 
-        var desiredNode = HasSupply(uid, component.MainNode, component.SupplyThreshold)
-            ? component.MainNode
-            : component.EmergencyNode;
+        charger.NodeId = desired.Name;
+        charger.Voltage = (Voltage) desired.NodeGroupID;
 
-        if (charger.NodeId == desiredNode)
-        {
-            component.ActiveNode = desiredNode;
-            return;
-        }
-
-        charger.ClearNet();
-        charger.NodeId = desiredNode;
-        charger.TryFindAndSetNet();
-
-        component.ActiveNode = desiredNode;
         component.NextSwitchTime = _timing.CurTime + component.SwitchCooldown;
-    }
-
-    private bool HasSupply(EntityUid uid, string nodeId, float threshold)
-    {
-        if (!TryComp(uid, out NodeContainerComponent? container))
-            return false;
-
-        if (!container.Nodes.TryGetValue(nodeId, out var node))
-            return false;
-
-        return node.NodeGroup is IPowerNet powerNet
-               && _powerNet.HasAvailableSupply(powerNet.NetworkNode, threshold);
     }
 }

@@ -9,7 +9,7 @@ job-description-zero-shift = Carry out the Zero Shift protocol.
 chat-radio-zero-shift = Zero Shift
 
 imperial-response-juggernaut = Zero Shift Juggernaut
-imperial-response-juggernaut-desc = Board the station, reach the proto core console and insert the Zero Shift key from your backpack. Raven provides reconnaissance and fire support.
+imperial-response-juggernaut-desc = Use the device in your hand to choose your primary weapon. Board the station, reach the proto core console and insert the Zero Shift key from your backpack. Raven provides reconnaissance and fire support.
 imperial-response-raven = Zero Shift Raven
 imperial-response-raven-desc = Stay aboard the shuttle. Pilot, enter the camera view at the Zero Potential console, and report what you see to Juggernaut. Use the camera actions to bolt doors and aim the shuttle battery.
 imperial-response-zero-rules = Destroy the station and eliminate everyone aboard. Your sole ally is the other Zero Shift operative. Use the default headset channel for private communications.

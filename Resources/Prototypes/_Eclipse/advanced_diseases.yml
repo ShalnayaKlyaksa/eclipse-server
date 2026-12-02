@@ -10,7 +10,7 @@
   signs: [ Cough, Rhinitis, Weakness ]
   progression: 0.0005
   naturalRecovery: 0.003
-  fever: 2
+  fever: 1.35
   name: advanced-disease-space-flu
   statusLabel: advanced-disease-status-weakness
   speedModifier: 0.8          # −20% movement
@@ -31,8 +31,9 @@
   treatment: Antibiotic
   region: LeftForearm
   naturalRecovery: 0
-  progression: 0.002
-  fever: 2
+  progression: 0.0014
+  fever: 1.1
+  signs: [ Pain, Weakness ]
   complication: ClinicalAbscess
   name: advanced-disease-wound-fever
   statusLabel: advanced-disease-status-fever
@@ -41,7 +42,7 @@
   rangedSpread: 4
   painPerSecond: 0.3
   shockPerSecond: 0.15
-  immuneDrain: 0.1
+  immuneDrain: 0.045
   clearTime: 180
   clearImmuneThreshold: 65
   infectivity: 0.35

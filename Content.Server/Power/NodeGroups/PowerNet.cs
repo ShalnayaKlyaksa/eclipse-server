@@ -21,7 +21,7 @@ namespace Content.Server.Power.NodeGroups
         void RemoveCharger(BatteryChargerComponent charger);
     }
 
-    [NodeGroup(NodeGroupID.HVPower, NodeGroupID.MVPower)]
+    [NodeGroup(NodeGroupID.HVPower, NodeGroupID.MVPower, NodeGroupID.ProtoCorePower, NodeGroupID.SmesCharging)]
     [UsedImplicitly]
     public sealed partial class PowerNet : BasePowerNet<IPowerNet>, IPowerNet
     {

@@ -18,9 +18,6 @@
   - type: StorageFill
     contents:
       - id: ClothingOuterArmorAshLegionIronTombstone
-  - type: ClothingSpeedModifier
-    walkModifier: 1
-    sprintModifier: 1
 
 - type: entity
   parent: CaseAshLegion
@@ -31,7 +28,7 @@
     contents:
       - id: WeaponRifleAshLegionAKM
       - id: MagazineLightRifle
-        amount: 3
+        amount: 2
       - id: MagazineBoxLightRifleAshLegion
 
 - type: entity
@@ -43,7 +40,7 @@
     contents:
       - id: WeaponShotgunAshLegionBulldog
       - id: MagazineShotgun
-        amount: 2
+      - id: MagazineShotgunSlug
       - id: MagazineBoxShotgunAshLegion
 
 - type: entity

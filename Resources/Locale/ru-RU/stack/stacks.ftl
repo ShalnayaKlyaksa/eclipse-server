@@ -108,11 +108,16 @@ stack-hv-cable = ВВ { $amount ->
     [few] кабеля
     *[other] кабелей
 }
-stack-proto-core-cable = контур Протоядра { $amount ->
+stack-proto-core-cable = ВВ-{ $amount ->
     [1] кабель
     [few] кабеля
     *[other] кабелей
-}
+} протоядра
+stack-smes-charging-cable = { $amount ->
+    [1] зарядный кабель
+    [few] зарядных кабеля
+    *[other] зарядных кабелей
+} СМЭС
 stack-explosive-cord = { $amount ->
     [1] детонационный шнур
     [few] детонационных шнура

@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Shared._Eclipse.AdvancedHealth;
 using Content.Shared.ActionBlocker;
+using Content.Shared.Armor;
 using Content.Shared.Body.Components;
 using Content.Shared.Chemistry;
 using Content.Shared.Chemistry.EntitySystems;
@@ -30,6 +31,7 @@ public sealed class AdvancedBloodSystem : EntitySystem
     [Dependency] private readonly SharedSolutionContainerSystem _solutions = default!;
     [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
     [Dependency] private readonly AdvancedOrganHealthSystem _organs = default!;
+    [Dependency] private readonly HardFullstackArmorSystem _needleArmor = default!;
 
     public override void Initialize()
     {
@@ -59,10 +61,33 @@ public sealed class AdvancedBloodSystem : EntitySystem
             && _blocker.CanConsciouslyPerformAction(user) && _blocker.CanInteract(user, target)
             && _interaction.InRangeUnobstructed(user, target);
 
+    internal bool HasVascularAccess(Entity<AdvancedHealthComponent> patient, EntityUid? user = null)
+    {
+        BodyPartSlot? protectedPart = null;
+        foreach (var part in patient.Comp.BodyParts.Values)
+        {
+            if (part.Slot is not (BodyPartSlot.LeftForearm or BodyPartSlot.RightForearm)
+                || part.IsDestroyed || part.HasTourniquet)
+                continue;
+
+            if (!_needleArmor.IsNeedleBlocked(patient, part.Slot))
+                return true;
+
+            protectedPart = part.Slot;
+        }
+
+        // The stand requires a usable forearm separately. Handheld kits can use another site.
+        var fallback = protectedPart ?? BodyPartSlot.Chest;
+        return user is { } operatorUid
+            ? !_needleArmor.TryBlockNeedle(operatorUid, patient, fallback)
+            : !_needleArmor.IsNeedleBlocked(patient, fallback);
+    }
+
     /// <summary>Used by both in-world interactions and the chip; client requests never apply a transfusion directly.</summary>
     public bool BeginTransfusion(EntityUid user, EntityUid pack, EntityUid target)
         => CanUse(user, pack, target) && TryComp<AdvancedHealthComponent>(target, out var health) && health.HasBlood
             && TryComp<BloodProductComponent>(pack, out var product) && product.Charges > 0
+            && HasVascularAccess((target, health), user)
             && _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, user, 6,
                 new ClinicalTransfusionDoAfterEvent(), target, target: target, used: pack)
             { NeedHand = true, BreakOnMove = true, BreakOnDamage = true });
@@ -77,11 +102,12 @@ public sealed class AdvancedBloodSystem : EntitySystem
     {
         if (args.Handled || args.Cancelled || args.Target != ent.Owner || args.Used is not { } pack
             || !CanUse(args.User, pack, ent)) return;
-        args.Handled = Transfuse(ent, pack);
+        args.Handled = Transfuse(ent, pack, args.User);
     }
 
-    public bool Transfuse(EntityUid patient, EntityUid pack)
-        => TransfusePortion(patient, pack, float.MaxValue, true);
+    public bool Transfuse(EntityUid patient, EntityUid pack, EntityUid? user = null)
+        => TryComp<AdvancedHealthComponent>(patient, out var health) && HasVascularAccess((patient, health), user)
+            && TransfusePortion(patient, pack, float.MaxValue, true);
 
     internal bool TransfusePortion(EntityUid patient, EntityUid pack, float limit, bool firstDose)
     {
@@ -178,10 +204,11 @@ public sealed class AdvancedBloodSystem : EntitySystem
         Dirty(ent);
     }
 
-    public bool CanSample(EntityUid patient)
+    public bool CanSample(EntityUid patient, EntityUid? user = null)
         => TryComp<AdvancedHealthComponent>(patient, out var health) && health.HasBlood
             && TryComp<BloodstreamComponent>(patient, out var stream) && stream.BloodReferenceSolution.Volume > 0
-            && health.BloodVolume >= 5f / (float) stream.BloodReferenceSolution.Volume * health.MaxBloodVolume;
+            && health.BloodVolume >= 5f / (float) stream.BloodReferenceSolution.Volume * health.MaxBloodVolume
+            && HasVascularAccess((patient, health), user);
 
     /// <summary>Blood collection draws a real sample volume into a dated, labeled tube.</summary>
     public EntityUid? Sample(EntityUid patient)
@@ -265,18 +292,19 @@ public sealed class AdvancedBloodSystem : EntitySystem
     private void OnCollect(Entity<EmptyBloodBagComponent> ent, ref AfterInteractEvent args)
     {
         if (args.Handled || !args.CanReach || args.Target is not { } target || !CanUse(args.User, ent, target)
-            || !CanDonate(target)) return;
+            || !CanDonate(target, args.User)) return;
         args.Handled = _doAfter.TryStartDoAfter(new DoAfterArgs(EntityManager, args.User, 8,
             new ClinicalBloodDoAfterEvent(), target, target: target, used: ent)
         { NeedHand = true, BreakOnMove = true, BreakOnDamage = true });
     }
 
-    private bool CanDonate(EntityUid patient) => TryComp<AdvancedHealthComponent>(patient, out var health)
-        && health.HasBlood && health.BloodVolume - 250 >= health.MaxBloodVolume * 0.7f;
+    private bool CanDonate(EntityUid patient, EntityUid? user) => TryComp<AdvancedHealthComponent>(patient, out var health)
+        && health.HasBlood && health.BloodVolume - 250 >= health.MaxBloodVolume * 0.7f
+        && HasVascularAccess((patient, health), user);
 
-    public bool Collect(EntityUid patient, EntityUid bag)
+    public bool Collect(EntityUid patient, EntityUid bag, EntityUid? user = null)
     {
-        if (!HasComp<EmptyBloodBagComponent>(bag) || !CanDonate(patient)) return false;
+        if (!HasComp<EmptyBloodBagComponent>(bag) || !CanDonate(patient, user)) return false;
         var health = Comp<AdvancedHealthComponent>(patient);
         RemComp<EmptyBloodBagComponent>(bag);
         var product = EnsureComp<BloodProductComponent>(bag);
@@ -297,7 +325,7 @@ public sealed class AdvancedBloodSystem : EntitySystem
     {
         if (args.Handled || args.Cancelled || args.Crossmatch || args.Target != ent.Owner || args.Used is not { } bag
             || !CanUse(args.User, bag, ent)) return;
-        args.Handled = Collect(ent, bag);
+        args.Handled = Collect(ent, bag, args.User);
     }
 
     private void OnCrossmatch(Entity<ClinicalBloodSampleComponent> ent, ref AfterInteractEvent args)

@@ -115,7 +115,13 @@ public sealed class AdvancedCprClientSystem : EntitySystem
                 _ => "advanced-cpr-find-tempo",
             });
             if (stopped)
-                _prompt.Text = Localization.GetString("advanced-cpr-stopped");
+                _prompt.Text = Localization.GetString(feedback switch
+                {
+                    AdvancedCprFeedback.Restarted => "advanced-cpr-restarted",
+                    AdvancedCprFeedback.NoPulse => "advanced-cpr-no-pulse",
+                    AdvancedCprFeedback.PulsePresent => "advanced-cpr-pulse-present",
+                    _ => "advanced-cpr-stopped",
+                });
         }
 
         protected override void FrameUpdate(FrameEventArgs args)

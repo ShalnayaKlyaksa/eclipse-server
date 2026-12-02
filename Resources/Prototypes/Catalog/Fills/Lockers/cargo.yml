@@ -13,9 +13,11 @@
     children:
     - id: ClothingBeltUtilityFilled
     - id: SurvivalKnife
+    - id: WeaponProtoKineticAccelerator
     - id: HandheldGPSBasic
     - id: RadioHandheld
     - id: AppraisalTool
+    - id: EclipsePlanetaryClaimFlatpack
     - id: FireExtinguisher
     - id: Flare
       prob: 0.3

@@ -210,14 +210,21 @@ public sealed class AdvancedHealthAimSelectorPopup : LayoutContainer
         _tooltip.Measure(Vector2Helpers.Infinity);
 
         var tipSize = _tooltip.DesiredSize;
+        var margin = new Vector2(8f);
+        var maxPosition = Size - tipSize - margin;
+        if (maxPosition.X < margin.X || maxPosition.Y < margin.Y)
+        {
+            _tooltip.Visible = false;
+            return;
+        }
+
         var anchor = _doll.Position + _doll.GetSlotCentroidLocal(slot);
         var pos = anchor + new Vector2(14f, -tipSize.Y * 0.5f);
 
-        if (pos.X + tipSize.X > Size.X - 8f)
+        if (pos.X > maxPosition.X)
             pos.X = anchor.X - tipSize.X - 14f;
-        pos.Y = Math.Clamp(pos.Y, 8f, Size.Y - tipSize.Y - 8f);
 
-        LayoutContainer.SetPosition(_tooltip, pos);
+        LayoutContainer.SetPosition(_tooltip, Vector2.Clamp(pos, margin, maxPosition));
         _tooltip.Visible = true;
     }
 }

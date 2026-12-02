@@ -281,6 +281,17 @@
     CableHVStack1: 10
 
 - type: industrialRecipe
+  id: IndustrialAssembleCableSmesChargingStack
+  processor: Assembler
+  time: 4
+  minimumTier: Basic
+  inputs:
+    SheetSteel: 1
+    SheetPlastic: 1
+  outputs:
+    CableSmesChargingStack1: 10
+
+- type: industrialRecipe
   id: IndustrialAssembleCableMVStack
   processor: Assembler
   requireSelection: true

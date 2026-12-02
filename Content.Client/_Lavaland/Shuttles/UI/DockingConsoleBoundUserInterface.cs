@@ -39,7 +39,8 @@ public sealed class DockingConsoleBoundUserInterface : BoundUserInterface
         _window = new DockingConsoleWindow(Owner);
         _window.OnFTL += index => SendMessage(new DockingConsoleFTLMessage(index));
         _window.OnBeaconFTL += index => SendMessage(new DockingConsoleBeaconFTLMessage(index));
-        _window.OnShuttleCall += args => SendMessage(new DockingConsoleShuttleCheckMessage());
+        _window.OnPlanetFTL += (planet, sector) => SendMessage(new DockingConsolePlanetFTLMessage(planet, sector));
+        _window.OnShuttleCall += () => SendMessage(new DockingConsoleShuttleCheckMessage());
         _window.OnClose += Close;
         _window.OpenCentered();
     }

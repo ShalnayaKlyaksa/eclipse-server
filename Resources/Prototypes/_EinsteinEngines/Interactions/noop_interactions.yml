@@ -4,10 +4,11 @@
   priority: 4
   requiresHands: false
   requiresCanInteract: false
+  requiresLineOfSight: true
   contactInteraction: false
   allowSelfInteract: true
   icon: /Textures/Interface/Actions/eyeopen.png
-  range: {max: 3}
+  range: {max: 7}
   effectSuccess:
     popup: Obvious
     sound: {path: /Audio/Effects/chime.ogg}
@@ -19,9 +20,14 @@
   id: WaveAt
   parent: [BaseHands, BaseGlobal]
   priority: 3
+  icon: /Textures/_Eclipse/Interface/Emotes/wave_at.png
+  showInEmoteMenu: true
   requiresCanInteract: false
+  requiresLineOfSight: true
   contactInteraction: false
-  range: {max: 3}
+  range: {max: 5}
+  cooldown: 2
+  globalCooldown: true
   effectSuccess:
     popup: Obvious
     sound: {path: /Audio/Effects/chime.ogg}
@@ -31,22 +37,7 @@
     !type:MobStateRequirement # Don't wave your hands at inanimate objects smh
     inverted: true
   action:
-    !type:NoOpAction
-
-- type: Interaction
-  id: Hug
-  parent: [BaseGlobal, BaseHands]
-  priority: 2
-  #icon: /Textures/Interface/Actions/hug.png
-  delay: 0.7
-  range: {max: 1}
-  hideByRequirement: true
-  requirement:
-    !type:MobStateRequirement
-    inverted: true
-  action:
-    # TODO: this should pull the target closer or sumth, but I need to code that action first
-    !type:NoOpAction
+    !type:FaceTargetAction
 
 # Knocking on the target - doors, etc.
 - type: Interaction

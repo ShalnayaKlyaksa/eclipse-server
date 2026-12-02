@@ -1,0 +1,226 @@
+- type: entity
+  id: EclipsePlanetaryClaimDrill
+  parent: IndustrialDrill
+  name: planetary claim drill
+  description: Bolt this drill onto a surface ore deposit and connect low-voltage power. A salvage specialist must remain nearby. The vibration attracts planetary wildlife.
+  components:
+  - type: PlanetaryMiningClaim
+  - type: Damageable
+    damageModifierSet: FlimsyMetallic
+
+- type: entity
+  id: EclipsePlanetaryClaimFlatpack
+  parent: IndustrialDrillFlatpack
+  name: planetary claim drill flatpack
+  description: Unpack with a wrench, then anchor the drill over a surface ore deposit.
+  components:
+  - type: Flatpack
+    entity: EclipsePlanetaryClaimDrill
+
+- type: entity
+  id: EclipseCratePlanetaryClaim
+  parent: CrateGenericSteel
+  name: planetary mining kit
+  description: Contains mining equipment, a generator, a wildlife defense turret, barricade supplies, and an ore box for shuttle pickup.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: EclipsePlanetaryClaimFlatpack
+        - id: PortableGeneratorJrPacman
+        - id: WeldingFuelTankFull
+        - id: CableApcStack
+        - id: Crowbar
+        - id: Wrench
+        - id: OreBox
+        - id: EclipsePlanetaryDefenseFlatpack
+        - id: SheetSteel
+        - id: Welder
+
+- type: cargoProduct
+  id: EclipsePlanetaryClaimKit
+  product: EclipseCratePlanetaryClaim
+  icon: { entity: EclipsePlanetaryClaimDrill }
+  cost: 4500
+  category: cargoproduct-category-name-cargo
+
+- type: entity
+  id: EclipseFieldSmelterFlatpack
+  parent: BaseFlatpack
+  name: field smelter flatpack
+  description: Unpack with a wrench and connect the 5 kW smelter to low-voltage power. Use its direct smelting recipes to turn raw ore into ingots and sheets.
+  components:
+  - type: Flatpack
+    entity: BasicIndustrialSmelter
+    qualityNeeded: Anchoring
+
+- type: cargoProduct
+  id: EclipseFieldSmelterKit
+  product: EclipseFieldSmelterFlatpack
+  icon: { entity: BasicIndustrialSmelter }
+  cost: 1800
+  category: cargoproduct-category-name-cargo
+
+- type: entity
+  id: EclipsePlanetaryDefenseTurret
+  parent: BaseWeaponEnergyTurret
+  name: planetary wildlife turret
+  description: Anchors to planetary ground and recharges its laser from a low-voltage cable. Its scanner targets wildlife attacking a mining claim.
+  components:
+  - type: PlanetaryMiningTurret
+  - type: Anchorable
+    delay: 2
+  - type: Transform
+    anchored: false
+  - type: HTN
+    enabled: false
+    rootTask:
+      task: EclipsePlanetaryDefenseCompound
+  - type: Battery
+    netsync: false
+    maxCharge: 600
+    startingCharge: 0
+  - type: ApcPowerReceiverBattery
+    idleLoad: 5
+    batteryRechargeRate: 150
+    batteryRechargeEfficiency: 1
+
+- type: entity
+  id: EclipsePlanetaryDefenseFlatpack
+  parent: BaseFlatpack
+  name: planetary wildlife turret flatpack
+  description: Unpack with a wrench, anchor to planetary ground, and connect a low-voltage power cable.
+  components:
+  - type: Flatpack
+    entity: EclipsePlanetaryDefenseTurret
+    qualityNeeded: Anchoring
+
+- type: utilityQuery
+  id: EclipsePlanetaryDefenseTargets
+  query:
+  - !type:ComponentQuery
+    components:
+    - type: PlanetaryMiningRaider
+  - !type:ComponentFilter
+    retainWithComp: false
+    components:
+    - type: Actor
+  considerations:
+  - !type:TargetIsAliveCon
+    curve: !type:BoolCurve
+  - !type:TargetDistanceCon
+    curve: !type:PresetCurve
+      preset: TargetDistance
+  - !type:TargetInLOSOrCurrentCon
+    curve: !type:BoolCurve
+
+- type: htnCompound
+  id: EclipsePlanetaryDefenseCompound
+  branches:
+  - tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:UtilityOperator
+        proto: EclipsePlanetaryDefenseTargets
+    - !type:HTNPrimitiveTask
+      preconditions:
+      - !type:TargetInRangePrecondition
+        targetKey: Target
+        rangeKey: RangedRange
+      operator: !type:GunOperator
+        targetKey: Target
+        requireLOS: true
+      services:
+      - !type:UtilityService
+        id: RangedService
+        proto: EclipsePlanetaryDefenseTargets
+        key: Target
+  - tasks:
+    - !type:HTNCompoundTask
+      task: IdleSpinCompound
+
+- type: htnCompound
+  id: EclipseClaimRaiderCompound
+  branches:
+  - preconditions:
+    - !type:TargetInLOSPrecondition
+      targetKey: ClaimTarget
+      rangeKey: MeleeRange
+      opaqueKey: false
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:PlanetaryRaidAttackOperator
+  - preconditions:
+    - !type:KeyExistsPrecondition
+      key: ClaimTarget
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MoveToOperator
+        targetKey: ClaimCoordinates
+        pathfindKey: TargetPathfind
+        rangeKey: MeleeRange
+        removeKeyOnFinish: false
+    - !type:HTNPrimitiveTask
+      preconditions:
+      - !type:TargetInRangePrecondition
+        targetKey: ClaimTarget
+        rangeKey: MeleeRange
+      operator: !type:PlanetaryRaidAttackOperator
+  - tasks:
+    - !type:HTNCompoundTask
+      task: SimpleRangedHostileCompound
+
+- type: entity
+  id: EclipseClaimRaiderGoliath
+  parent: MobLavalandGoliath
+  suffix: Claim raid
+  components:
+  - type: PlanetaryMiningRaider
+  - type: HTN
+    constantlyReplan: false
+    planCooldown: 1.15
+    rootTask:
+      task: EclipseClaimRaiderCompound
+    blackboard:
+      MeleeRange: !type:Single
+        1.425
+  - type: TimedDespawn
+    lifetime: 180
+
+- type: entity
+  id: EclipseClaimRaiderBasilisk
+  parent: MobBasilisk
+  suffix: Claim raid
+  components:
+  - type: PlanetaryMiningRaider
+  - type: HTN
+    constantlyReplan: false
+    planCooldown: 1.15
+    rootTask:
+      task: EclipseClaimRaiderCompound
+    blackboard:
+      MeleeRange: !type:Single
+        1.425
+  - type: TimedDespawn
+    lifetime: 180
+
+- type: entity
+  id: EclipseClaimRaiderHivelord
+  parent: MobHivelord
+  suffix: Claim raid
+  components:
+  - type: PlanetaryMiningRaider
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 12
+  - type: HTN
+    constantlyReplan: false
+    planCooldown: 1.15
+    rootTask:
+      task: EclipseClaimRaiderCompound
+    blackboard:
+      MeleeRange: !type:Single
+        1.425
+  - type: TimedDespawn
+    lifetime: 180

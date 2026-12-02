@@ -107,12 +107,11 @@
     back:
     - ProtoCoreZeroShiftActivationKey
     - CombatMedipen
-    - CombatMedipen
     - Stimpack
     - EnergySwordZeroPotential
     - JawsOfLife
     - JetpackMiniFilled
-  inhand: [ WeaponZeroPotential ]
+  inhand: [ ZeroShiftPrimarySelector ]
 
 - type: startingGear
   id: ZeroShiftRavenGear

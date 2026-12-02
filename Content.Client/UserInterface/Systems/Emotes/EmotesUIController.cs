@@ -1,9 +1,12 @@
 using Content.Client.Gameplay;
 using Content.Client.UserInterface.Controls;
+using Content.Client.Verbs;
 using Content.Shared.Chat;
 using Content.Shared.Chat.Prototypes;
+using Content.Shared.IdentityManagement;
 using Content.Shared.Input;
 using Content.Shared.Speech;
+using Content.Shared.Verbs;
 using Content.Shared.Whitelist;
 using JetBrains.Annotations;
 using Robust.Client.Player;
@@ -39,30 +42,34 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
     {
         CommandBinds.Builder
             .Bind(ContentKeyFunctions.OpenEmotesMenu,
-                InputCmdHandler.FromDelegate(_ => ToggleEmotesMenu(false)))
+                new PointerInputCmdHandler((_, _, target) =>
+                {
+                    ToggleEmotesMenu(false, target);
+                    return true;
+                }, outsidePrediction: true))
             .Register<EmotesUIController>();
     }
 
     public void OnStateExited(GameplayState state)
     {
         CommandBinds.Unregister<EmotesUIController>();
+        CloseMenu();
     }
 
-    private void ToggleEmotesMenu(bool centered)
+    private void ToggleEmotesMenu(bool centered, EntityUid target = default)
     {
         if (_menu == null)
         {
             // setup window
             var prototypes = _prototypeManager.EnumeratePrototypes<EmotePrototype>();
             var models = ConvertToButtons(prototypes);
+            if (target.IsValid() && _playerManager.LocalEntity is { } user && target != user)
+                AddTargetedGestures(models, user, target);
 
             _menu = new SimpleRadialMenu();
             _menu.SetButtons(models);
 
-            _menu.Open();
-
-            _menu.OnClose += OnWindowClosed;
-            _menu.OnOpen += OnWindowOpen;
+            _menu.OnClose += CloseMenu;
 
             if (EmotesButton != null)
                 EmotesButton.SetClickPressed(true);
@@ -78,9 +85,6 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
         }
         else
         {
-            _menu.OnClose -= OnWindowClosed;
-            _menu.OnOpen -= OnWindowOpen;
-
             if (EmotesButton != null)
                 EmotesButton.SetClickPressed(false);
 
@@ -109,30 +113,20 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
         ToggleEmotesMenu(true);
     }
 
-    private void OnWindowClosed()
-    {
-        if (EmotesButton != null)
-            EmotesButton.Pressed = false;
-
-        CloseMenu();
-    }
-
-    private void OnWindowOpen()
-    {
-        if (EmotesButton != null)
-            EmotesButton.Pressed = true;
-    }
-
     private void CloseMenu()
     {
         if (_menu == null)
             return;
 
+        if (EmotesButton != null)
+            EmotesButton.Pressed = false;
+
+        _menu.OnClose -= CloseMenu;
         _menu.Dispose();
         _menu = null;
     }
 
-    private IEnumerable<RadialMenuOptionBase> ConvertToButtons(IEnumerable<EmotePrototype> emotePrototypes)
+    private List<RadialMenuOptionBase> ConvertToButtons(IEnumerable<EmotePrototype> emotePrototypes)
     {
         var whitelistSystem = EntitySystemManager.GetEntitySystem<EntityWhitelistSystem>();
         var player = _playerManager.LocalSession?.AttachedEntity;
@@ -169,21 +163,55 @@ public sealed class EmotesUIController : UIController, IOnStateChanged<GameplayS
             list.Add(actionOption);
         }
 
-        var models = new RadialMenuOptionBase[emotesByCategory.Count];
-        var i = 0;
+        var models = new List<RadialMenuOptionBase>(emotesByCategory.Count);
         foreach (var (key, list) in emotesByCategory)
         {
             var tuple = EmoteGroupingInfo[key];
 
-            models[i] = new RadialMenuNestedLayerOption(list)
+            models.Add(new RadialMenuNestedLayerOption(list)
             {
                 IconSpecifier = RadialMenuIconSpecifier.With(tuple.Sprite),
                 ToolTip = Loc.GetString(tuple.Tooltip)
-            };
-            i++;
+            });
         }
 
         return models;
+    }
+
+    private void AddTargetedGestures(List<RadialMenuOptionBase> models, EntityUid user, EntityUid target)
+    {
+        var verbSystem = EntitySystemManager.GetEntitySystem<VerbSystem>();
+        var gestures = new List<RadialMenuOptionBase>();
+        foreach (var verb in verbSystem.GetLocalVerbs(target, user, typeof(InnateVerb)))
+        {
+            if (verb is not InnateVerb { ShowInEmoteMenu: true, Disabled: false })
+                continue;
+
+            gestures.Add(new RadialMenuActionOption<Verb>(selected => ExecuteGesture(user, target, selected), verb)
+            {
+                IconSpecifier = RadialMenuIconSpecifier.With(verb.Icon),
+                ToolTip = verb.Text
+            });
+        }
+
+        if (gestures.Count > 0)
+        {
+            models.Add(new RadialMenuNestedLayerOption(gestures)
+            {
+                IconSpecifier = RadialMenuIconSpecifier.With(target),
+                ToolTip = Loc.GetString("emote-menu-category-targeted", ("target", Identity.Name(target, EntityManager)))
+            });
+        }
+    }
+
+    private void ExecuteGesture(EntityUid user, EntityUid target, Verb verb)
+    {
+        if (_playerManager.LocalEntity != user || !EntityManager.TryGetNetEntity(target, out var netTarget))
+            return;
+
+        var verbSystem = EntitySystemManager.GetEntitySystem<VerbSystem>();
+        if (verbSystem.GetLocalVerbs(target, user, typeof(InnateVerb)).TryGetValue(verb, out var current))
+            verbSystem.ExecuteVerb(netTarget.Value, current);
     }
 
     private void HandleRadialButtonClick(EmotePrototype prototype)

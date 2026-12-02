@@ -36,6 +36,9 @@ public sealed partial class LavalandMapComponent : Component
     [ViewVariables]
     public ProtoId<LavalandMapPrototype>? PrototypeId;
 
+    [ViewVariables]
+    public bool HasOrbitalLavaLakes;
+
     /// <summary>
     /// Chunks in this area are always loaded
     /// </summary>

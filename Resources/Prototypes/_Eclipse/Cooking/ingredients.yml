@@ -1,5 +1,10 @@
 # Strength per unit of essence; see docs/experimental-cooking.ru.md.
 - type: culinaryIngredient
+  id: EclipseCulinaryDough
+  foods: [FoodDough, FoodDoughSlice, FoodDoughDumpling]
+  traits: { Starch: 2, Satiety: 1 }
+
+- type: culinaryIngredient
   id: EclipseCulinaryBread
   foods:
   - FoodBreadPlain
@@ -124,6 +129,8 @@
     Stability: 2
 - type: culinaryIngredient
   id: EclipseCulinaryPotato
+  peelSprite: potato-peeled
+  chopSprite: potato-chopped
   foods:
   - FoodPotato
   traits:
@@ -150,6 +157,8 @@
     Starch: 2
 - type: culinaryIngredient
   id: EclipseCulinaryCorn
+  peelSprite: corn-peeled
+  chopSprite: corn-chopped
   foods:
   - FoodCorn
   reagents:
@@ -160,6 +169,8 @@
     Satiety: 1
 - type: culinaryIngredient
   id: EclipseCulinarySoy
+  peelSprite: soy-peeled
+  chopSprite: soy-chopped
   foods:
   - FoodSoybeans
   reagents:
@@ -170,6 +181,8 @@
     Nausea: 1
 - type: culinaryIngredient
   id: EclipseCulinaryPea
+  peelSprite: pea-peeled
+  chopSprite: pea-chopped
   foods:
   - FoodPeaPod
   traits:
@@ -177,7 +190,27 @@
     Satiety: 2
     Starch: 1
 - type: culinaryIngredient
+  id: EclipseCulinaryLaughinPea
+  peelSprite: laughinpea-peeled
+  chopSprite: laughinpea-chopped
+  foods: [FoodLaughinPeaPod]
+  traits: { Rapid: 2, Starch: 1 }
+- type: culinaryIngredient
+  id: EclipseCulinaryWorldPea
+  peelSprite: worldpea-peeled
+  chopSprite: worldpea-chopped
+  foods: [FoodWorldPeas]
+  traits: { Satiety: 2, Starch: 1 }
+- type: culinaryIngredient
+  id: EclipseCulinaryKoibean
+  peelSprite: koibean-peeled
+  chopSprite: koibean-chopped
+  foods: [FoodKoibean]
+  traits: { Recovery: 2, Starch: 2 }
+- type: culinaryIngredient
   id: EclipseCulinaryCabbage
+  peelSprite: cabbage-peeled
+  chopSprite: cabbage-chopped
   foods:
   - FoodCabbage
   traits:
@@ -186,6 +219,8 @@
     Starch: 1
 - type: culinaryIngredient
   id: EclipseCulinaryCarrot
+  peelSprite: carrot-peeled
+  chopSprite: carrot-chopped
   foods:
   - FoodCarrot
   traits:
@@ -194,6 +229,8 @@
     Starch: 1
 - type: culinaryIngredient
   id: EclipseCulinaryPumpkin
+  peelSprite: pumpkin-peeled
+  chopSprite: pumpkin-chopped
   foods:
   - FoodPumpkin
   traits:
@@ -202,6 +239,8 @@
     Starch: 3
 - type: culinaryIngredient
   id: EclipseCulinaryEggplant
+  peelSprite: eggplant-peeled
+  chopSprite: eggplant-chopped
   foods:
   - FoodEggplant
   traits:
@@ -210,6 +249,8 @@
     Calm: 1
 - type: culinaryIngredient
   id: EclipseCulinaryTomato
+  peelSprite: tomato-peeled
+  chopSprite: tomato-chopped
   foods:
   - FoodTomato
   traits:
@@ -218,6 +259,7 @@
     Rapid: 1
 - type: culinaryIngredient
   id: EclipseCulinaryOnion
+  peelSprite: onion-peeled
   foods:
   - FoodOnion
   - FoodOnionSlice
@@ -227,6 +269,7 @@
     Thirst: 1
 - type: culinaryIngredient
   id: EclipseCulinaryRedOnion
+  peelSprite: redonion-peeled
   foods:
   - FoodOnionRed
   - FoodOnionRedSlice
@@ -236,6 +279,8 @@
     Thirst: 1
 - type: culinaryIngredient
   id: EclipseCulinaryGarlic
+  peelSprite: garlic-peeled
+  chopSprite: garlic-chopped
   foods:
   - FoodGarlic
   traits:
@@ -244,6 +289,8 @@
     Thirst: 1
 - type: culinaryIngredient
   id: EclipseCulinaryChili
+  peelSprite: chili-peeled
+  chopSprite: chili-chopped
   foods:
   - FoodChiliPepper
   traits:
@@ -252,12 +299,20 @@
     Stimulation: 1
 - type: culinaryIngredient
   id: EclipseCulinaryMushroom
+  peelSprite: mushroom-peeled
+  chopSprite: mushroom-chopped
   foods:
   - FoodMushroom
   traits:
     Recovery: 2
     Starch: 2
     Calm: 1
+- type: culinaryIngredient
+  id: EclipseCulinaryAloe
+  peelSprite: aloe-peeled
+  chopSprite: aloe-chopped
+  foods: [FoodAloe]
+  traits: { Hydration: 1, Stability: 1 }
 - type: culinaryIngredient
   id: EclipseCulinaryBanana
   foods:
@@ -398,6 +453,8 @@
     Recovery: 1
 - type: culinaryIngredient
   id: EclipseCulinaryChilly
+  peelSprite: chilly-peeled
+  chopSprite: chilly-chopped
   foods:
   - FoodChillyPepper
   traits:
@@ -405,6 +462,8 @@
     Thirst: 2
 - type: culinaryIngredient
   id: EclipseCulinaryBlueTomato
+  peelSprite: bluetomato-peeled
+  chopSprite: bluetomato-chopped
   foods:
   - FoodBlueTomato
   traits:
@@ -413,6 +472,8 @@
     Nausea: 1
 - type: culinaryIngredient
   id: EclipseCulinaryBloodTomato
+  peelSprite: bloodtomato-peeled
+  chopSprite: bloodtomato-chopped
   foods:
   - FoodBloodTomato
   traits:
@@ -421,6 +482,8 @@
     Nausea: 1
 - type: culinaryIngredient
   id: EclipseCulinaryBluePumpkin
+  peelSprite: bluepumpkin-peeled
+  chopSprite: bluepumpkin-chopped
   foods:
   - FoodBluePumpkin
   traits:
@@ -437,6 +500,8 @@
     Hydration: 1
 - type: culinaryIngredient
   id: EclipseCulinaryCucumber
+  peelSprite: cucumber-peeled
+  chopSprite: cucumber-chopped
   foods:
   - EclipseFoodCucumber
   traits:
@@ -461,6 +526,8 @@
     Thirst: 1
 - type: culinaryIngredient
   id: EclipseCulinaryGreenBean
+  peelSprite: greenbean-peeled
+  chopSprite: greenbean-chopped
   foods:
   - EclipseFoodGreenBean
   traits:
@@ -469,6 +536,8 @@
     Starch: 1
 - type: culinaryIngredient
   id: EclipseCulinaryBellPepper
+  peelSprite: bellpepper-peeled
+  chopSprite: bellpepper-chopped
   foods:
   - EclipseFoodBellPepper
   traits:
@@ -477,6 +546,8 @@
     Stability: 2
 - type: culinaryIngredient
   id: EclipseCulinaryParsnip
+  peelSprite: parsnip-peeled
+  chopSprite: parsnip-chopped
   foods:
   - EclipseFoodParsnip
   traits:
@@ -485,6 +556,8 @@
     Starch: 2
 - type: culinaryIngredient
   id: EclipseCulinarySweetPotato
+  peelSprite: sweetpotato-peeled
+  chopSprite: sweetpotato-chopped
   foods:
   - EclipseFoodSweetPotato
   traits:
@@ -493,6 +566,8 @@
     Starch: 2
 - type: culinaryIngredient
   id: EclipseCulinaryWhiteBeet
+  peelSprite: whitebeet-peeled
+  chopSprite: whitebeet-chopped
   foods:
   - EclipseFoodWhiteBeet
   traits:
@@ -501,6 +576,8 @@
     Starch: 1
 - type: culinaryIngredient
   id: EclipseCulinaryRedBeet
+  peelSprite: redbeet-peeled
+  chopSprite: redbeet-chopped
   foods:
   - EclipseFoodRedBeet
   traits:

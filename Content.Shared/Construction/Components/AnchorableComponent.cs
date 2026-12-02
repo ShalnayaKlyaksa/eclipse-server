@@ -99,6 +99,7 @@ namespace Content.Shared.Construction.Components
     public sealed class BeforeUnanchoredEvent : BaseAnchoredEvent
     {
         public BeforeUnanchoredEvent(EntityUid user, EntityUid tool) : base(user, tool) { }
+        public bool Cancelled { get; set; }
     }
 
     /// <summary>

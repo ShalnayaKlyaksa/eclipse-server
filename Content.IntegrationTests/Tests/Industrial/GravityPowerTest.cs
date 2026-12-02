@@ -4,17 +4,22 @@ using Content.Client._Eclipse.Power;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Server._Eclipse.Power;
+using Content.Server.DeviceLinking.Systems;
 using Content.Server.Materials;
 using Content.Server.NodeContainer.EntitySystems;
 using Content.Server.Power.Components;
 using Content.Server.Power.Generator;
+using Content.Server.Singularity.EntitySystems;
 using Content.Shared._Eclipse.Power;
 using Content.Shared.Clothing;
+using Content.Shared.Damage;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Power.Generator;
+using Content.Shared.Projectiles;
 using Content.Shared.Respawn;
 using Content.Shared.Storage.Components;
+using Content.Shared.Singularity.Components;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -25,6 +30,25 @@ namespace Content.IntegrationTests.Tests.Industrial;
 
 public sealed class GravityPowerTest : GameTest
 {
+    [TestPrototypes]
+    private const string SuppressionPower = """
+        - type: entity
+          id: GravitySuppressionTestSupply
+          components:
+          - type: Transform
+            anchored: true
+          - type: NodeContainer
+            nodes:
+              output:
+                !type:CableDeviceNode
+                nodeGroupID: MVPower
+          - type: PowerSupplier
+            voltage: Medium
+            node: output
+            supplyRate: 120000
+            supplyRampTolerance: 120000
+        """;
+
     [Test]
     [EnsureCVar(Side.Server, typeof(CVars), nameof(CVars.NetPVS), true)]
     public async Task LargeEscapedHoleIsReadyToDrawBeforeItsCenterEntersPvs()
@@ -61,6 +85,58 @@ public sealed class GravityPowerTest : GameTest
             Assert.That(CEntMan.TryGetEntity(marker, out _), Is.False);
             Assert.That(CEntMan.TryGetEntity(hole, out var entity), Is.True);
             Assert.That(CEntMan.System<MicroBlackHoleVisualSystem>().GetDisplay(entity!.Value).Radius, Is.GreaterThan(24f));
+        });
+    }
+
+    [Test]
+    public async Task AdvancedSignallerStartsContainedBlackHoleFrom45TilesAway()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityCoordinates At(int x, int y) => new(map.Grid.Owner, x + .5f, y + .5f);
+        EntityUid hole = default, signaller = default;
+        await Server.WaitAssertion(() =>
+        {
+            var maps = Server.System<SharedMapSystem>();
+            var transforms = Server.System<SharedTransformSystem>();
+            for (var x = -3; x <= 45; x++)
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+            for (var offset = -3; offset <= 3; offset++)
+            {
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(0, offset), map.Tile.Tile);
+                SEntMan.SpawnEntity("CableMV", At(offset, 0));
+                if (offset != 0)
+                    SEntMan.SpawnEntity("CableMV", At(0, offset));
+            }
+
+            SEntMan.SpawnEntity("GravitySuppressionTestSupply", At(0, 0));
+            foreach (var offset in new[] { new Vector2i(-3, 0), new Vector2i(3, 0), new Vector2i(0, -3), new Vector2i(0, 3) })
+            {
+                var stabilizer = SEntMan.SpawnEntity("PowerPlantFieldStabilizer", At(offset.X, offset.Y));
+                Assert.That(transforms.AnchorEntity(stabilizer), Is.True);
+            }
+
+            hole = SEntMan.SpawnEntity("IndustrialMicroBlackHoleGenerator", At(0, 0));
+            Assert.That(transforms.AnchorEntity(hole), Is.True);
+            Assert.That(Server.System<MaterialStorageSystem>().TryChangeMaterialAmount(hole, "Steel", 1000), Is.True);
+            signaller = SEntMan.SpawnEntity("RemoteSignallerAdvanced", At(1, 0));
+            Assert.That(Server.System<DeviceLinkSystem>().ToggleLink(null, signaller, hole, "Pressed", "On"), Is.True);
+            transforms.SetCoordinates(signaller, At(45, 0));
+        });
+
+        await RunSeconds(2);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<PowerPlantComponent>(hole).FieldCount, Is.EqualTo(4));
+            Assert.That(SEntMan.GetComponent<GravityPowerSourceComponent>(hole).Mass, Is.Zero);
+            Server.System<DeviceLinkSystem>().InvokePort(signaller, "Pressed");
+        });
+
+        await RunSeconds(6);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<FuelGeneratorComponent>(hole).On, Is.True);
+            Assert.That(SEntMan.GetComponent<GravityPowerSourceComponent>(hole).Mass, Is.Positive);
+            SEntMan.DeleteEntity(map.MapUid);
         });
     }
 
@@ -253,7 +329,7 @@ public sealed class GravityPowerTest : GameTest
     }
 
     [Test]
-    public async Task FourPoweredProjectorsStopDecayAndAnEmitterCanStillReduceTheHorizon()
+    public async Task FourPoweredProjectorsStopDecayAndAHitCanStillReduceTheHorizon()
     {
         var map = await Pair.CreateTestMap();
         await Server.WaitAssertion(() =>
@@ -306,9 +382,65 @@ public sealed class GravityPowerTest : GameTest
             fourth.NetworkLoad.ReceivingPower = fourth.DrawRate;
             Install("GravitySuppressionEmitter", 5, 0);
             plant.Update(.5f);
+            var before = source.Mass;
             gravity.Update(.2f);
             Assert.That(source.StaticProjectors, Is.EqualTo(4));
-            Assert.That(source.Mass, Is.LessThan(1.9f));
+            Assert.That(source.Mass, Is.EqualTo(before));
+
+            var shot = SEntMan.SpawnEntity("GravitySuppressionBolt", new EntityCoordinates(map.Grid.Owner, 1.5f, .5f));
+            var hit = new ProjectileHitEvent(new DamageSpecifier(), hole);
+            SEntMan.EventBus.RaiseLocalEvent(shot, ref hit);
+            Assert.That(source.Mass, Is.EqualTo(before - .65f).Within(.0001f));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task SuppressionShotsNeedToReachTheMovingHole()
+    {
+        var map = await Pair.CreateTestMap();
+        EntityUid hole = default, wall = default, emitter = default;
+        await Server.WaitAssertion(() =>
+        {
+            var maps = Server.System<SharedMapSystem>();
+            var transforms = Server.System<SharedTransformSystem>();
+            var turf = new List<(Vector2i, Tile)>();
+            for (var x = -2; x <= 2; x++)
+            for (var y = -2; y <= 6; y++)
+                turf.Add((new Vector2i(x, y), map.Tile.Tile));
+            maps.SetTiles(map.Grid.Owner, map.Grid.Comp, turf);
+            EntityCoordinates At(int x, int y) => new(map.Grid.Owner, x + .5f, y + .5f);
+
+            hole = SEntMan.SpawnEntity("ResidualMicroBlackHole", At(0, 0));
+            SEntMan.GetComponent<ResidualMicroBlackHoleComponent>(hole).Mass = .18f;
+            wall = SEntMan.SpawnEntity("WallSolid", At(0, 2));
+            emitter = SEntMan.SpawnEntity("GravitySuppressionEmitter", At(0, 5));
+            transforms.SetLocalRotation(emitter, Angle.FromDegrees(180));
+            Assert.That(transforms.AnchorEntity(emitter), Is.True);
+            SEntMan.SpawnEntity("CableMV", At(0, 5));
+            SEntMan.SpawnEntity("GravitySuppressionTestSupply", At(0, 5));
+            Server.System<EmitterSystem>().SwitchOn(emitter, SEntMan.GetComponent<EmitterComponent>(emitter));
+        });
+
+        await RunSeconds(2.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<EmitterComponent>(emitter).IsPowered, Is.True);
+            Assert.That(SEntMan.GetComponent<ResidualMicroBlackHoleComponent>(hole).Mass, Is.GreaterThanOrEqualTo(.18f));
+            Server.System<SharedTransformSystem>().SetLocalRotation(emitter, Angle.Zero);
+        });
+
+        await RunSeconds(2.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.GetComponent<ResidualMicroBlackHoleComponent>(hole).Mass, Is.GreaterThanOrEqualTo(.18f));
+            SEntMan.DeleteEntity(wall);
+        });
+
+        await RunSeconds(2.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SEntMan.EntityExists(hole), Is.False);
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

@@ -246,7 +246,8 @@ public sealed class ElectrocutionSystem : SharedElectrocutionSystem
 
         var (damageScalar, timeScalar) = node.NodeGroupID switch
         {
-            NodeGroupID.HVPower => (electrified.HighVoltageDamageMultiplier, electrified.HighVoltageTimeMultiplier),
+            NodeGroupID.HVPower or NodeGroupID.ProtoCorePower or NodeGroupID.SmesCharging =>
+                (electrified.HighVoltageDamageMultiplier, electrified.HighVoltageTimeMultiplier),
             NodeGroupID.MVPower => (electrified.MediumVoltageDamageMultiplier, electrified.MediumVoltageTimeMultiplier),
             _ => (1f, 1f)
         };
