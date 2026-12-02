@@ -111,7 +111,7 @@
     - EnergySwordZeroPotential
     - JawsOfLife
     - JetpackMiniFilled
-  inhand: [ WeaponZeroPotential ]
+  inhand: [ ZeroShiftPrimarySelector ]
 
 - type: startingGear
   id: ZeroShiftRavenGear

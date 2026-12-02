@@ -1,14 +1,16 @@
 using Content.Client.UserInterface.Fragments;
+using Robust.Client.Player;
 using System.Linq;
 using Content.Shared.GameTicking;
 using Content.Shared.PDA;
+using Robust.Shared.ContentPack;
 using Robust.Shared.Serialization.Manager;
 
 namespace Content.Client.PDA;
 
 public sealed class PdaClientSession(EntityUid owner)
 {
-    public readonly PdaMenu Menu = new();
+    public readonly PdaMenu Menu = new() { MediaDevice = owner };
     public readonly Dictionary<EntityUid, UIFragment> Programs = new();
     public readonly BoundUserInterface Context = new ProgramContext(owner);
     private sealed class ProgramContext(EntityUid device) : BoundUserInterface(device, PdaUiKey.Key);
@@ -23,6 +25,38 @@ public sealed class PdaClientSession(EntityUid owner)
 public sealed partial class PdaSystem : SharedPdaSystem
 {
     private readonly Dictionary<(EntityUid Device, EntityUid? Actor), PdaClientSession> _sessions = new();
+    private PdaMediaPlayerControl? _mediaPlayer;
+    private PdaMediaLibrary? _mediaLibrary;
+
+    internal PdaMediaLibrary GetMediaLibrary()
+    {
+        var account = IoCManager.Resolve<IPlayerManager>().LocalSession?.UserId.UserId ?? Guid.Empty;
+        if (_mediaLibrary?.Account != account)
+            _mediaLibrary = new PdaMediaLibrary(IoCManager.Resolve<IResourceManager>().UserData, account);
+        return _mediaLibrary;
+    }
+
+    public override void FrameUpdate(float frameTime)
+    {
+        base.FrameUpdate(frameTime);
+        _mediaPlayer?.UpdatePlayback(frameTime);
+    }
+
+    internal void UseMediaPlayer(PdaMediaPlayerControl player)
+    {
+        if (_mediaPlayer == player)
+            return;
+
+        _mediaPlayer?.UnloadTrack();
+        _mediaPlayer = player;
+    }
+
+    internal void ReleaseMediaPlayer(PdaMediaPlayerControl player)
+    {
+        if (_mediaPlayer == player)
+            _mediaPlayer = null;
+    }
+
     public override void Initialize()
     {
         base.Initialize();

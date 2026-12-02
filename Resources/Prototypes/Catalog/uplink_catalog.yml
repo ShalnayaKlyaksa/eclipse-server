@@ -29,7 +29,7 @@
   icon: { sprite: /Textures/_Orion/Objects/Weapons/Guns/SMG/inteq_smg.rsi, state: icon }
   productEntity: CaseAshLegionSMG
   cost:
-    Telecrystal: 10
+    Telecrystal: 9
   categories:
   - UplinkWeaponry
 
@@ -73,7 +73,7 @@
   icon: { sprite: /Textures/_Orion/Objects/Weapons/Melee/plasma_sword_double.rsi, state: icon }
   productEntity: PlasmaScythe
   cost:
-    Telecrystal: 20
+    Telecrystal: 16
   categories:
   - UplinkWeaponry
 
@@ -314,13 +314,23 @@
   categories:
   - UplinkAmmo
 
-# For the C20R
+# For the Ash Legion SMG and compatible weapons
 - type: listing
   id: UplinkMagazinePistolSubMachineGun
   name: uplink-pistol-magazine-c20r-name
   description: uplink-pistol-magazine-c20r-desc
   icon: { sprite: /Textures/Objects/Weapons/Guns/Ammunition/Magazine/Pistol/smg_mag.rsi, state: red-icon }
   productEntity: MagazinePistolSubMachineGun
+  cost:
+    Telecrystal: 2
+  categories:
+  - UplinkAmmo
+
+- type: listing
+  id: UplinkMagazineAshLegionAKM
+  name: uplink-magazine-ashlegion-akm-name
+  description: uplink-magazine-ashlegion-akm-desc
+  productEntity: MagazineLightRifle
   cost:
     Telecrystal: 2
   categories:
@@ -345,7 +355,7 @@
   icon: { sprite: /Textures/Objects/Weapons/Guns/Ammunition/Magazine/Shotgun/m12.rsi, state: slug }
   productEntity: MagazineShotgunSlug
   cost:
-    Telecrystal: 2
+    Telecrystal: 3
   categories:
   - UplinkAmmo
 
@@ -400,7 +410,7 @@
   description: uplink-ammo-bundle-desc
   productEntity: ClothingBackpackDuffelAshLegionAmmoFilled
   cost:
-    Telecrystal: 15
+    Telecrystal: 10
   categories:
   - UplinkAmmo
   conditions:
@@ -494,7 +504,7 @@
   id: UplinkCombatMedkit
   name: uplink-combat-medkit-name
   description: uplink-combat-medkit-desc
-  productEntity: MedkitCombatFilled
+  productEntity: MedkitAshLegionFieldFilled
   discountCategory: usualDiscounts
   discountDownTo:
     Telecrystal: 2
@@ -559,9 +569,9 @@
   productEntity: ClothingBackpackDuffelAshLegionMedicalBundleFilled
   discountCategory: rareDiscounts
   discountDownTo:
-    Telecrystal: 16
+    Telecrystal: 13
   cost:
-    Telecrystal: 24
+    Telecrystal: 17
   categories:
   - UplinkChemicals
   conditions:
@@ -959,11 +969,11 @@
   id: UplinkStarterKit
   name: uplink-starter-kit-name
   description: uplink-starter-kit-desc
-  productEntity: ClothingBackpackDuffelLegionFilledStarterKit
+  productEntity: ClothingBackpackDuffelAshLegionFilledStarterKit
   cost:
-    Telecrystal: 40
+    Telecrystal: 26
   categories:
-  - UplinkDisruption
+  - UplinkWeaponry
   conditions:
     - !type:StoreWhitelistCondition
       whitelist:
@@ -1661,9 +1671,9 @@
   id: UplinkAshLegionInfiltratorArmor
   name: uplink-ashlegion-wearable-infiltrator-armor-name
   description: uplink-ashlegion-wearable-infiltrator-armor-desc
-  productEntity: ClothingOuterArmorAshLegionInfiltrator
+  productEntity: CaseAshLegionInfiltrator
   cost:
-    Telecrystal: 6
+    Telecrystal: 8
   categories:
   - UplinkWearables
 

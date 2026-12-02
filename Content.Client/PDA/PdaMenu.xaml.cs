@@ -89,7 +89,7 @@ public sealed partial class PdaMenu : PdaWindow
     }
 
     private static SpriteSpecifier FieldIcon(string name) =>
-        new SpriteSpecifier.Texture(new("/Textures/_Eclipse/Interface/PDA/Icons/Field/" + name + ".png"));
+        new SpriteSpecifier.Texture(new(PdaDesktopIcon.IconPath(name)));
     public void UpdateState(PdaUpdateState state)
     {
         FlashLightToggleButton.IsActive = state.FlashlightEnabled;

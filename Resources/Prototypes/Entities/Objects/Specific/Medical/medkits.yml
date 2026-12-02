@@ -1,6 +1,6 @@
 - type: entity
   name: first aid kit
-  description: It's an emergency medical kit for those serious boo-boos.
+  description: A kit for emergency care of bleeding, bruises, and burns.
   parent: BaseStorageItem
   id: Medkit
   components:
@@ -10,7 +10,7 @@
   - type: Storage
     maxItemSize: Small
     grid:
-    - 0,0,3,1
+    - 0,0,3,2
   - type: Item
     size: Large
     sprite: Objects/Specific/Medical/firstaidkits.rsi
@@ -24,7 +24,7 @@
 
 - type: entity
   name: burn treatment kit
-  description: "A specialized medical kit for when the toxins lab spontaneously burns down."
+  description: Supplies to clean burns and treat damaged tissue.
   parent: Medkit
   id: MedkitBurn
   components:
@@ -46,7 +46,7 @@
 
 - type: entity
   name: oxygen deprivation treatment kit
-  description: "A box full of oxygen goodies."
+  description: Supplies for a patient with breathing difficulty, including emergency oxygen and a manual ventilation bag.
   parent: Medkit
   id: MedkitO2
   components:
@@ -57,7 +57,7 @@
 
 - type: entity
   name: brute trauma treatment kit
-  description: "A first aid kit for when you get toolboxed."
+  description: Supplies to stop bleeding, splint fractures, and treat bruises and punctures.
   parent: Medkit
   id: MedkitBrute
   components:
@@ -68,12 +68,15 @@
 
 - type: entity
   name: advanced first aid kit
-  description: "An advanced kit to help deal with advanced wounds."
+  description: Supplies for cleaning and closing wounds, treating fractures, and replacing lost blood volume.
   parent: Medkit
   id: MedkitAdvanced
   components:
   - type: Sprite
     state: advkit
+  - type: Storage
+    grid:
+    - 0,0,3,3
   - type: Item
     heldPrefix: advkit
 
@@ -90,12 +93,15 @@
 
 - type: entity
   name: combat medical kit
-  description: "For the big weapons among us."
+  description: Supplies for stabilizing serious wounds and treating burns in the field.
   parent: Medkit
   id: MedkitCombat
   components:
   - type: Sprite
     state: blackkit
+  - type: Storage
+    grid:
+    - 0,0,3,3
   - type: Item
     heldPrefix: blackkit
     size: Normal

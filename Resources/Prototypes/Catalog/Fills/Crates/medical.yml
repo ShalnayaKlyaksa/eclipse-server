@@ -4,6 +4,8 @@
   name: medical supplies crate
   description: Basic medical supplies.
   components:
+  - type: EntityStorage
+    capacity: 40
   - type: EntityTableContainerFill
     containers:
       entity_storage: !type:AllSelector
@@ -19,6 +21,9 @@
         - id: AdvancedEmergencySalineKit
         - id: AdvancedPressureBandage
           amount: 2
+        - id: Tourniquet
+          amount: 2
+        - id: AdvancedTraumaShears
         - id: AdvancedSplint
           amount: 2
         - id: AdvancedHemostaticPowder

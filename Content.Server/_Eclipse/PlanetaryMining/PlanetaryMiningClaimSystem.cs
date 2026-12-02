@@ -142,7 +142,7 @@ public sealed class PlanetaryMiningClaimSystem : EntitySystem
         var occupied = transform.MapUid is { } map && _occupiedPlanets.Contains(map);
         var mayResume = ai.Enabled || raid.PausedForVacantPlanet;
         var lostTarget = ai.Blackboard.TryGetValue<EntityUid>(ClaimTargetKey, out var target, EntityManager) &&
-            (!TryComp<TransformComponent>(target, out var drill) || !drill.Anchored || drill.MapUid != transform.MapUid ||
+            (!TryComp(target, out TransformComponent? drill) || !drill.Anchored || drill.MapUid != transform.MapUid ||
                 !HasComp<PlanetaryMiningClaimComponent>(target));
         if (lostTarget)
         {

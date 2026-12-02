@@ -28,6 +28,12 @@
     maxItemSize: Huge
     grid:
     - 0,0,8,4
+
+- type: entity
+  parent: ClothingBackpackDuffelAshLegionMedical
+  id: ClothingBackpackDuffelAshLegionChemistryFilled
+  suffix: Reagents
+  components:
   - type: EntityTableContainerFill
     containers:
       storagebase: !type:AllSelector

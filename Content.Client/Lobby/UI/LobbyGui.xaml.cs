@@ -4,6 +4,8 @@ using Content.Client.CrewManifest;
 using Content.Client.CrewManifest.UI;
 using Content.Client.GameTicking.Managers;
 using Content.Client.Info;
+using Content.Client.Eclipse.Economy;
+using Content.Client.PDA;
 using Content.Client.UserInterface.Systems.EscapeMenu;
 using Content.Client.UserInterface.Systems.Bwoink;
 using Content.Client.Voting;
@@ -44,7 +46,7 @@ namespace Content.Client.Lobby.UI
         [Dependency] private readonly IClientAdminManager _adminManager = default!;
 
         private TutorialWindow? _tutorialWindow;
-        private Content.Client.PDA.PdaCosmeticsStoreControl? _pdaCosmeticsStore;
+        private LobbyStoreView? _storeView;
 
         private static readonly Uri WebsiteUri = new("https://eclipse-station.online");
         private static readonly Color NavNormalColor = Color.FromHex("#A8A8A8");
@@ -151,7 +153,6 @@ namespace Content.Client.Lobby.UI
         // Leeway so that a column which fits exactly cannot round into showing the nav scrollbar.
         private const float SidebarFitSlack = 2f;
         private readonly EclipseNewsEntry[] _news;
-        private readonly StoreItem[] _storeItems;
         // News slideshow: one card that auto-advances and cross-fades between entries.
         private int _newsIndex;
         private float _newsHoldTimer;
@@ -240,26 +241,7 @@ namespace Content.Client.Lobby.UI
 
             _news = LoadNews(featuredOnly: true);
 
-            _storeItems =
-            [
-                new StoreItem("КОСТЮМ ECLIPSE", "Уникальный костюм", "Косметика • Одежда", 600, StoreCurrency.Shards, "/Textures/_Eclipse/Clothing/OuterClothing/Hardsuits/zero_potential.rsi/icon.png", "РЕКОМЕНДУЕМОЕ"),
-                new StoreItem("ФОРМА КАПИТАНА", "Парадный образ", "Косметика • Одежда", 1500, StoreCurrency.Merits, "/Textures/Clothing/Uniforms/Jumpsuit/captain.rsi/icon.png", "НОВОЕ"),
-                new StoreItem("РАМКА «ОРБИТА»", "Профильная рамка", "Косметика • Профиль", 750, StoreCurrency.Merits, "/Textures/Eclipse/MainMenu/news/news-update.png", "НОВОЕ"),
-                new StoreItem("ЧАСЫ ЗАТМЕНИЯ", "Лобби-украшение", "Косметика • Лобби", 250, StoreCurrency.Shards, "/Textures/Interface/VerbIcons/clock.svg.192dpi.png", "РЕДКОЕ"),
-                new StoreItem("ФОРМА СБ «ЗАТМЕНИЕ»", "Тёмный вариант", "Косметика • Одежда", 900, StoreCurrency.Shards, "/Textures/Clothing/OuterClothing/WinterCoats/coathosarmored.rsi/icon.png", "НОВОЕ"),
-                new StoreItem("ФОН ПРОФИЛЯ", "Туманность", "Косметика • Профиль", 350, StoreCurrency.Shards, "/Textures/Eclipse/MainMenu/news/news-event.png", null),
-                new StoreItem("ДЕКОР «ФИКУС»", "Уют для лобби", "Косметика • Лобби", 350, StoreCurrency.Merits, "/Textures/_Orion/Structures/Furniture/potted_plants.rsi/plasma_plant.png", "НОВОЕ"),
-                new StoreItem("НАБОР НОВИЧКА", "Базовый набор", "Набор", 1200, StoreCurrency.Merits, "/Textures/Objects/Devices/pda.rsi/pda.png", null),
-                new StoreItem("РЮКЗАК ИНЖЕНЕРА", "Косметический скин", "Косметика • Спина", 450, StoreCurrency.Merits, "/Textures/_Orion/Clothing/Back/Backpacks/inteq_backpack.rsi/icon.png", "НОВОЕ"),
-                new StoreItem("ID-КАРТА 3K", "Облик карты", "Косметика • Аксессуар", 300, StoreCurrency.Merits, "/Textures/_Backmen/Objects/Misc/id_cards.rsi/idstationengineer.png", "НОВОЕ"),
-                new StoreItem("ПОСТЕР «ЗАТМЕНИЕ»", "Декор для лобби", "Косметика • Лобби", 300, StoreCurrency.Merits, "/Textures/_Orion/Structures/Wallmounts/Posters/inteq_posters.rsi/inteq_poster1.png", "НОВОЕ"),
-                new StoreItem("ДРОН «СМОТРИТЕЛЬ»", "Спутник профиля", "Косметика • Спутник", 600, StoreCurrency.Merits, "/Textures/Eclipse/VA11_HallA/sparklestar.rsi/icon.png", "НОВОЕ"),
-            ];
-
             ApplyLobbyChatStyle();
-            BuildStoreCatalog();
-            StoreEmptyContent.RemoveAllChildren();
-            StoreEmptyContent.VerticalAlignment = VAlignment.Stretch;
             AccountPage.OnResized += ApplyAccountLayout;
             AccountPageXpBar.BackgroundStyleBoxOverride = AccountProgressTrack;
             AccountPageXpBar.ForegroundStyleBoxOverride = new StyleBoxFlat { BackgroundColor = NavActiveColor };
@@ -331,8 +313,6 @@ namespace Content.Client.Lobby.UI
                 : Math.Clamp((float) currentExperience / nextLevelExperience, 0f, 1f);
             MeritBalance.Text = FormatAmount(merits);
             ShardBalance.Text = FormatAmount(shards);
-            StoreMeritBalance.Text = FormatAmount(merits);
-            StoreShardBalance.Text = FormatAmount(shards);
         }
 
         private static string FormatAmount(int value)
@@ -418,8 +398,8 @@ namespace Content.Client.Lobby.UI
             AccountStats.RemoveAllChildren();
 
             AccountStats.AddChild(BuildStat("Время в игре", FormatPlaytime(data.TotalPlaytime), null));
-            AccountStats.AddChild(BuildStat("Кредиты", FormatAmount(data.Merits), GetStoreCurrencyIcon(StoreCurrency.Merits)));
-            AccountStats.AddChild(BuildStat("Осколки", FormatAmount(data.Shards), GetStoreCurrencyIcon(StoreCurrency.Shards)));
+            AccountStats.AddChild(BuildStat("Кредиты", FormatAmount(data.Merits), LobbyStoreView.MeritsIcon));
+            AccountStats.AddChild(BuildStat("Осколки", FormatAmount(data.Shards), LobbyStoreView.ShardsIcon));
         }
 
         private static Control BuildStat(string caption, string value, string? icon)
@@ -1180,146 +1160,6 @@ namespace Content.Client.Lobby.UI
             Chat.ChatInput.Input.StyleBoxOverride = ForgeStyle.Panel(Color.FromHex("#1C1C1C"), Color.FromHex("#303030"), 8, 4);
         }
 
-        private void BuildStoreCatalog()
-        {
-            StoreCatalogGrid.RemoveAllChildren();
-
-            for (var i = 1; i < _storeItems.Length; i++)
-            {
-                StoreCatalogGrid.AddChild(BuildStoreCard(_storeItems[i]));
-            }
-
-            if (_storeItems.Length > 0)
-                ApplyStoreFeatured(_storeItems[0]);
-        }
-
-        private void ApplyStoreFeatured(StoreItem item)
-        {
-            StoreFeaturedImage.TexturePath = item.TexturePath;
-            StoreFeaturedCurrencyIcon.TexturePath = GetStoreCurrencyIcon(item.Currency);
-            StoreFeaturedName.Text = item.Name;
-            StoreFeaturedDescription.Text = item.Description;
-            StoreFeaturedPrice.Text = FormatAmount(item.Price);
-        }
-
-        private Control BuildStoreCard(StoreItem item)
-        {
-            var card = new PanelContainer
-            {
-                MinSize = new Vector2(204f, 244f),
-                SetSize = new Vector2(204f, 244f),
-                PanelOverride = StorePanel("#161616F4", item.Currency == StoreCurrency.Shards ? "#7B2BB990" : "#50505090", 1, 9, 9),
-            };
-
-            var root = new BoxContainer
-            {
-                Orientation = BoxContainer.LayoutOrientation.Vertical,
-                SeparationOverride = 5,
-                HorizontalExpand = true,
-                VerticalExpand = true,
-            };
-            card.AddChild(root);
-
-            var imageWrap = new PanelContainer
-            {
-                MinSize = new Vector2(0f, 92f),
-                HorizontalExpand = true,
-                PanelOverride = StorePanel("#161616D8", "#50505038", 1, 4, 4),
-            };
-            imageWrap.AddChild(new TextureRect
-            {
-                TexturePath = item.TexturePath,
-                Stretch = TextureRect.StretchMode.KeepAspectCentered,
-                HorizontalExpand = true,
-                VerticalExpand = true,
-            });
-            root.AddChild(imageWrap);
-
-            if (!string.IsNullOrWhiteSpace(item.Badge))
-            {
-                root.AddChild(new Label
-                {
-                    Text = item.Badge,
-                    StyleIdentifier = MainMenuControl.StyleIdentifierGoldSmall,
-                    ClipText = true,
-                });
-            }
-
-            root.AddChild(new Label
-            {
-                Text = item.Name,
-                StyleIdentifier = MainMenuControl.StyleIdentifierText,
-                ClipText = true,
-            });
-            root.AddChild(new Label
-            {
-                Text = item.Kind,
-                StyleIdentifier = MainMenuControl.StyleIdentifierTinySubtle,
-                ClipText = true,
-            });
-
-            var priceRow = new BoxContainer
-            {
-                Orientation = BoxContainer.LayoutOrientation.Horizontal,
-                SeparationOverride = 5,
-                HorizontalExpand = true,
-            };
-            priceRow.AddChild(new TextureRect
-            {
-                TexturePath = GetStoreCurrencyIcon(item.Currency),
-                SetSize = item.Currency == StoreCurrency.Shards
-                    ? new Vector2(20f, 20f)
-                    : new Vector2(18f, 18f),
-                Stretch = TextureRect.StretchMode.KeepAspectCentered,
-            });
-            priceRow.AddChild(new Label
-            {
-                Text = FormatAmount(item.Price),
-                StyleIdentifier = MainMenuControl.StyleIdentifierGoldSmall,
-                ClipText = true,
-            });
-            root.AddChild(priceRow);
-
-            root.AddChild(new Control
-            {
-                VerticalExpand = true,
-            });
-
-            root.AddChild(new Button
-            {
-                Text = "Купить",
-                MinHeight = 30,
-                HorizontalExpand = true,
-                StyleIdentifier = item.Currency == StoreCurrency.Shards
-                    ? MainMenuControl.StyleIdentifierPrimary
-                    : MainMenuControl.StyleIdentifierSecondary,
-            });
-
-            return card;
-        }
-
-        private static string GetStoreCurrencyIcon(StoreCurrency currency)
-        {
-            return currency == StoreCurrency.Shards
-                ? "/Textures/Eclipse/MainMenu/shard.png"
-                : "/Textures/Eclipse/MainMenu/merit.png";
-        }
-
-        private static EclipseStyleBoxRounded StorePanel(string background, string border, int borderThickness, int horizontalMargin, int verticalMargin)
-        {
-            var style = new EclipseStyleBoxRounded
-            {
-                BackgroundColor = Color.FromHex(background),
-                BorderColor = Color.FromHex(border),
-                BorderThickness = new Thickness(borderThickness),
-                Radius = 8f,
-            };
-
-            style.SetContentMarginOverride(StyleBox.Margin.Horizontal, horizontalMargin);
-            style.SetContentMarginOverride(StyleBox.Margin.Vertical, verticalMargin);
-            return style;
-        }
-
         private static void RegisterNavHover(
             Button button,
             TextureRect icon,
@@ -1479,13 +1319,11 @@ namespace Content.Client.Lobby.UI
             BottomActions.Visible = true;
             VoteContainer.Visible = play;
             SectionPanel.Visible = !play;
-            var hasSectionHeader = section is not (LobbySection.Roadmap or LobbySection.Account or LobbySection.Site);
+            var hasSectionHeader = section is not (LobbySection.Store or LobbySection.Roadmap or LobbySection.Account or LobbySection.Site);
             SectionHeader.Visible = hasSectionHeader;
             SectionDivider.Visible = hasSectionHeader;
-            StoreContent.Visible = false;
-            StoreEmptyContent.Visible = section == LobbySection.Store;
+            StoreContent.Visible = section == LobbySection.Store;
             RoadmapContent.Visible = section == LobbySection.Roadmap;
-            StoreHeaderBalances.Visible = false;
 
             var settings = section == LobbySection.Settings;
             SettingsContent.Visible = settings;
@@ -1524,14 +1362,12 @@ namespace Content.Client.Lobby.UI
                 case LobbySection.Play:
                     break;
                 case LobbySection.Store:
-                    if (_pdaCosmeticsStore == null)
+                    if (_storeView == null)
                     {
-                        _pdaCosmeticsStore = new Content.Client.PDA.PdaCosmeticsStoreControl();
-                        StoreEmptyContent.AddChild(_pdaCosmeticsStore);
+                        _storeView = new LobbyStoreView(_entityManager.System<PdaCosmeticsClientSystem>(),
+                            _entityManager.System<EclipseCurrencyClientSystem>());
+                        StoreContent.AddChild(_storeView);
                     }
-                    SectionIconTexture.TexturePath = "/Textures/Eclipse/MainMenu/icons/nav-store.png";
-                    SectionTitle.Text = "МАГАЗИН";
-                    SectionSubtitle.Text = Loc.GetString("pda-os-lobby-store-title");
                     break;
                 case LobbySection.Account:
                     break;
@@ -1978,21 +1814,6 @@ namespace Content.Client.Lobby.UI
             Manifest,
             Admins,
         }
-
-        private enum StoreCurrency : byte
-        {
-            Merits,
-            Shards,
-        }
-
-        private sealed record StoreItem(
-            string Name,
-            string Description,
-            string Kind,
-            int Price,
-            StoreCurrency Currency,
-            string TexturePath,
-            string? Badge);
 
         private sealed record EclipseServerEntry(string Name, string Description);
 

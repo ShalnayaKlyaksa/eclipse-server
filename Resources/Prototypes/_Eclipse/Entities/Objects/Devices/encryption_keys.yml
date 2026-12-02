@@ -1,0 +1,9 @@
+- type: entity
+  parent: EncryptionKey
+  id: EncryptionKeyPdaMusic
+  name: music encryption key
+  description: Install it in a free slot in a radio headset to listen to PDA music privately while wearing the headset.
+  components:
+  - type: PdaMusicKey
+  - type: Sprite
+    state: crypt_orange

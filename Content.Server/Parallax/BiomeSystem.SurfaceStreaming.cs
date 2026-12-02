@@ -425,7 +425,7 @@ public sealed partial class BiomeSystem
 
     private bool CanStoreSurfaceEntity(EntityUid uid, TransformComponent transform)
     {
-        if (!TryComp<MetaDataComponent>(uid, out var metadata) ||
+        if (!TryComp(uid, out MetaDataComponent? metadata) ||
             metadata.EntityPrototype is not { MapSavable: true } prototype)
             return false;
 

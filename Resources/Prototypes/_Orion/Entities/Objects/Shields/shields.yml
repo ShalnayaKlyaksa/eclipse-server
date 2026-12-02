@@ -9,6 +9,8 @@
       sprite: _Orion/Objects/Weapons/Melee/inteq_e_shield.rsi
     - type: Item
       sprite: _Orion/Objects/Weapons/Melee/inteq_e_shield.rsi
+    - type: Reflect
+      reflectProb: 0.65
     - type: PointLight
       netsync: false
       enabled: false

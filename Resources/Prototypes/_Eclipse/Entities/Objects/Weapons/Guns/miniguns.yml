@@ -1,0 +1,210 @@
+- type: entity
+  parent: WeaponMinigun
+  id: WeaponMinigunArmory
+  name: armory minigun
+  description: A two-handed rotary machine gun with a 300-round internal feed. Uses .10 rifle cartridges.
+  components:
+  - type: Contraband
+    severity: Restricted
+    allowedDepartments: [ Security ]
+  - type: AmmoCounter
+  - type: BallisticAmmoProvider
+    capacity: 300
+    whitelist:
+      tags: [ CartridgeHeavyRifle ]
+
+- type: entity
+  parent: MagazineBoxRifleBig
+  id: MagazineBoxMinigun
+  name: minigun ammunition box (.10 rifle)
+  description: Carries 200 .10 rifle cartridges for the armory minigun.
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgeMinigun
+    fillDelay: 0.02
+    whitelist:
+      tags: [ CartridgeHeavyRifle ]
+
+- type: entity
+  parent: [ CrateWeaponSecure, BaseSecurityContraband ]
+  id: CrateArmoryMinigun
+  name: armory minigun crate
+  description: Contains one armory minigun and two boxes of ammunition. Requires Armory access to open.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: WeaponMinigunArmory
+        - id: MagazineBoxMinigun
+          amount: 2
+
+- type: cargoProduct
+  id: ArmoryMinigun
+  icon:
+    sprite: Objects/Weapons/Guns/HMGs/minigun.rsi
+    state: icon
+  product: CrateArmoryMinigun
+  cost: 16000
+  category: cargoproduct-category-name-armory
+  group: ArmoryEvents
+
+- type: industrialRecipe
+  id: IndustrialAssembleArmoryMinigun
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 55
+  inputs:
+    IndustrialWeaponComponents: 5
+    IndustrialAmmunitionComponents: 10
+    ModularReceiver: 2
+    SheetPlasteel: 10
+  outputs:
+    CrateArmoryMinigun: 1
+  minimumTier: Industrial
+  requiredTechnology: LethalAmmunition
+  requireDataDisk: true
+
+- type: industrialRecipe
+  id: IndustrialAssembleMagazineBoxMinigun
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 16
+  inputs:
+    IndustrialAmmunitionComponents: 5
+    SheetSteel: 6
+  outputs:
+    MagazineBoxMinigun: 1
+  minimumTier: Industrial
+  requiredTechnology: LethalAmmunition
+  requireDataDisk: true
+
+- type: entity
+  parent: [ BaseItem, BaseCentcommContraband ]
+  id: WeaponMinigunImperialLaser
+  name: Imperial laser minigun
+  description: A two-handed rotary laser with a capacitor that recharges after firing stops.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/HMGs/minigun.rsi
+    layers:
+    - state: icon
+      color: "#78d7ff"
+  - type: Item
+    size: Ginormous
+    sprite: Objects/Weapons/Guns/HMGs/minigun.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+        color: "#78d7ff"
+      right:
+      - state: inhand-right
+        color: "#78d7ff"
+  - type: Wieldable
+    unwieldOnUse: false
+  - type: GunRequiresWield
+  - type: HeldSpeedModifier
+    walkModifier: 0.8
+    sprintModifier: 0.8
+  - type: AmmoCounter
+  - type: Gun
+    fireRate: 10
+    minAngle: 3
+    maxAngle: 14
+    angleIncrease: 1.5
+    angleDecay: 18
+    selectedMode: FullAuto
+    availableModes: [ FullAuto ]
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
+    soundEmpty:
+      path: /Audio/Weapons/Guns/Empty/lmg_empty.ogg
+  - type: StaticPrice
+    price: 500
+  - type: BatteryAmmoProvider
+    proto: RedLightLaser
+    fireCost: 25
+  - type: Battery
+    maxCharge: 3000
+    startingCharge: 3000
+  - type: BatterySelfRecharger
+    autoRechargeRate: 85
+    autoRechargePauseTime: 8
+  - type: Tag
+    tags: [ LaserWeapon ]
+
+- type: entity
+  parent: WeaponMinigun
+  id: WeaponMinigunZeroPotential
+  name: Zero Potential minigun
+  description: A heavy rotary weapon that feeds reinforced .10 rifle cartridges from a 480-round internal box.
+  components:
+  - type: Contraband
+    severity: Restricted
+    allowedDepartments: [ CentralCommand ]
+  - type: Sprite
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_minigun.rsi
+    state: icon
+    layers:
+    - state: icon
+  - type: Item
+    sprite: _Eclipse/Objects/ImperialResponse/zero_potential_minigun.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      right:
+      - state: inhand-right
+  - type: AmmoCounter
+  - type: Gun
+    fireRate: 18
+    minAngle: 3
+    maxAngle: 12
+    angleIncrease: 1
+    angleDecay: 22
+  - type: BallisticAmmoProvider
+    proto: CartridgeMinigunZeroPotential
+    capacity: 480
+    whitelist:
+      tags: [ CartridgeMinigunZeroPotential ]
+
+- type: Tag
+  id: CartridgeMinigunZeroPotential
+
+- type: entity
+  parent: CartridgeMinigun
+  id: CartridgeMinigunZeroPotential
+  name: reinforced minigun cartridge (.10 rifle)
+  components:
+  - type: CartridgeAmmo
+    proto: BulletMinigunZeroPotential
+  - type: Tag
+    tags: [ CartridgeMinigunZeroPotential ]
+
+- type: entity
+  parent: BulletMinigun
+  id: BulletMinigunZeroPotential
+  name: reinforced minigun bullet (.10 rifle)
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 9
+
+- type: entity
+  parent: MagazineBoxMinigun
+  id: MagazineBoxMinigunZeroPotential
+  name: Zero Potential minigun ammunition box (.10 rifle)
+  description: Carries 200 reinforced .10 rifle cartridges for the Zero Potential minigun.
+  components:
+  - type: BallisticAmmoProvider
+    proto: CartridgeMinigunZeroPotential
+    whitelist:
+      tags: [ CartridgeMinigunZeroPotential ]
+  - type: Sprite
+    layers:
+    - state: base-big
+      map: [ "enum.GunVisualLayers.Base" ]
+      color: "#ff8188"
+    - state: mag-big-1
+      map: [ "enum.GunVisualLayers.Mag" ]

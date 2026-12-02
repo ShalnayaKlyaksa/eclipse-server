@@ -4,6 +4,7 @@ using Content.Shared.Hands.Components;
 using Content.Shared.Input;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
+using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Movement.Components;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
@@ -37,6 +38,7 @@ public abstract partial class SharedGunSystem
         SubscribeLocalEvent<MagazineAmmoProviderComponent, EntInsertedIntoContainerMessage>(OnMagazineSlotChange);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, EntRemovedFromContainerMessage>(OnMagazineSlotChange);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, UseInHandEvent>(OnMagazineUse);
+        SubscribeLocalEvent<MagazineAmmoProviderComponent, ItemToggledEvent>(OnMagazineToggled);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, ExaminedEvent>(OnMagazineExamine);
         SubscribeLocalEvent<MagazineAmmoProviderComponent, BeltMagazineReloadDoAfterEvent>(OnBeltMagazineReloadDoAfter);
         SubscribeLocalEvent<ChamberMagazineAmmoProviderComponent, BeltMagazineReloadDoAfterEvent>(OnBeltChamberMagazineReloadDoAfter);
@@ -67,7 +69,7 @@ public abstract partial class SharedGunSystem
 
         if (hasHeldMagazine && (!hasInventoryMagazine || heldAmmo >= inventoryAmmo))
         {
-            if (!_slots.TryGetSlot(gun, MagazineSlot, out var magazineSlot))
+            if (!_slots.TryGetSlot(gun, GetMagazineSlot(gun), out var magazineSlot))
             {
                 return;
             }
@@ -106,7 +108,7 @@ public abstract partial class SharedGunSystem
         var doAfterArgs = new DoAfterArgs(EntityManager,
             user,
             delay,
-            new BeltMagazineReloadDoAfterEvent(),
+            new BeltMagazineReloadDoAfterEvent(GetMagazineSlot(gun)),
             gun,
             target: storageEnt,
             used: gun)
@@ -181,7 +183,7 @@ public abstract partial class SharedGunSystem
         ammoCount = -1;
 
         if (!TryComp<HandsComponent>(user, out var hands) ||
-            !_slots.TryGetSlot(gun, MagazineSlot, out var magazineSlot))
+            !_slots.TryGetSlot(gun, GetMagazineSlot(gun), out var magazineSlot))
         {
             return false;
         }
@@ -280,7 +282,7 @@ public abstract partial class SharedGunSystem
         magazine = default;
         ammoCount = -1;
 
-        if (!_slots.TryGetSlot(gun, MagazineSlot, out var magazineSlot))
+        if (!_slots.TryGetSlot(gun, GetMagazineSlot(gun), out var magazineSlot))
             return false;
 
         for (var i = storage.Comp.Container.ContainedEntities.Count - 1; i >= 0; i--)
@@ -343,7 +345,8 @@ public abstract partial class SharedGunSystem
             gun.Owner != uid ||
             args.Target is not { Valid: true } storageEnt ||
             !TryComp<StorageComponent>(storageEnt, out var storage) ||
-            !_slots.TryGetSlot(uid, MagazineSlot, out var magazineSlot) ||
+            args.MagazineSlot != GetMagazineSlot(uid) ||
+            !_slots.TryGetSlot(uid, args.MagazineSlot, out var magazineSlot) ||
             !TryFindMagazineInStorage(uid, args.User, (storageEnt, storage), out var newMagazine, out _))
         {
             return;
@@ -387,6 +390,10 @@ public abstract partial class SharedGunSystem
 
     private void OnMagazineUse(EntityUid uid, MagazineAmmoProviderComponent component, UseInHandEvent args)
     {
+        // Dual-feed weapons unload shells from the removed drums.
+        if (component.AlternateMagazineSlot != null)
+            return;
+
         // not checking for args.Handled or marking as such because we only relay the event to the magazine entity
 
         var magEnt = GetMagazineEntity(uid);
@@ -397,6 +404,12 @@ public abstract partial class SharedGunSystem
         RaiseLocalEvent(magEnt.Value, args);
         UpdateAmmoCount(uid);
         UpdateMagazineAppearance(uid, component, magEnt.Value);
+    }
+
+    private void OnMagazineToggled(Entity<MagazineAmmoProviderComponent> ent, ref ItemToggledEvent args)
+    {
+        if (ent.Comp.AlternateMagazineSlot != null)
+            MagazineSlotChanged(ent);
     }
 
     private void OnMagazineVerb(EntityUid uid, MagazineAmmoProviderComponent component, GetVerbsEvent<AlternativeVerb> args)
@@ -415,7 +428,7 @@ public abstract partial class SharedGunSystem
 
     protected virtual void OnMagazineSlotChange(EntityUid uid, MagazineAmmoProviderComponent component, ContainerModifiedMessage args)
     {
-        if (MagazineSlot != args.Container.ID)
+        if (GetMagazineSlot(uid) != args.Container.ID)
             return;
 
         MagazineSlotChanged((uid, component));
@@ -453,9 +466,18 @@ public abstract partial class SharedGunSystem
         return (count, capacity);
     }
 
+    private string GetMagazineSlot(EntityUid uid)
+    {
+        return TryComp<MagazineAmmoProviderComponent>(uid, out var magazine) &&
+               magazine.AlternateMagazineSlot is { } alternate &&
+               TryComp<ItemToggleComponent>(uid, out var toggle) && toggle.Activated
+            ? alternate
+            : MagazineSlot;
+    }
+
     protected EntityUid? GetMagazineEntity(EntityUid uid)
     {
-        if (!Containers.TryGetContainer(uid, MagazineSlot, out var container) ||
+        if (!Containers.TryGetContainer(uid, GetMagazineSlot(uid), out var container) ||
             container is not ContainerSlot slot)
         {
             return null;
@@ -544,9 +566,19 @@ public abstract partial class SharedGunSystem
         if (ent == null)
             return;
 
-        _slots.TryEject(uid, MagazineSlot, null, out var a, excludeUserAudio: true);
+        _slots.TryEject(uid, GetMagazineSlot(uid), null, out _, excludeUserAudio: true);
     }
 
     [Serializable, NetSerializable]
-    private sealed partial class BeltMagazineReloadDoAfterEvent : SimpleDoAfterEvent;
+    private sealed partial class BeltMagazineReloadDoAfterEvent : DoAfterEvent
+    {
+        public readonly string MagazineSlot;
+
+        public BeltMagazineReloadDoAfterEvent(string magazineSlot)
+        {
+            MagazineSlot = magazineSlot;
+        }
+
+        public override DoAfterEvent Clone() => new BeltMagazineReloadDoAfterEvent(MagazineSlot);
+    }
 }

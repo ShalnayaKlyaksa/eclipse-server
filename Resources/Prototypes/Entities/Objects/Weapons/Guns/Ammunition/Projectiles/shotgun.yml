@@ -10,7 +10,7 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 40
+        Piercing: 30
         Structural: 15
 
 
@@ -40,8 +40,8 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 10
-        Structural: 15
+        Piercing: 8
+        Structural: 20
 
 - type: entity
   parent: PelletShotgun
@@ -50,7 +50,7 @@
   components:
   - type: ProjectileSpread
     proto: PelletShotgun
-    count: 6
+    count: 4
     spread: 15
 
 - type: entity
@@ -62,8 +62,8 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 7
-        Heat: 3
+        Piercing: 6
+        Heat: 2
   - type: IgnitionSource
     ignited: true
 
@@ -74,7 +74,7 @@
   components:
   - type: ProjectileSpread
     proto: PelletShotgunIncendiary
-    count: 6
+    count: 4
     spread: 15
 
 - type: entity
@@ -122,7 +122,7 @@
   components:
   - type: ProjectileSpread
     proto: PelletShotgunImprovised
-    count: 10
+    count: 5
     spread: 45
 
 - type: entity

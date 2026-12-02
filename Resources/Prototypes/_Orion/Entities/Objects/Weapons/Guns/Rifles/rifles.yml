@@ -9,3 +9,5 @@
     sprite: _Orion/Objects/Weapons/Guns/Rifles/inteq_akm.rsi
   - type: Clothing
     sprite: _Orion/Objects/Weapons/Guns/Rifles/inteq_akm.rsi
+  - type: Gun
+    fireRate: 5.5

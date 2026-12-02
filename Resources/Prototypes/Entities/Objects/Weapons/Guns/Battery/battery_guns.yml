@@ -266,6 +266,11 @@
   parent: [BaseLaserRifle, BaseGunWieldable, BaseSecurityContraband]
   id: WeaponLaserCarbine
   description: Favoured by VISH Security for being cheap and easy to use.
+  components:
+  - type: Gun
+    fireRate: 3
+  - type: BatteryAmmoProvider
+    proto: RedMediumLaser
 
 - type: entity
   name: practice laser carbine

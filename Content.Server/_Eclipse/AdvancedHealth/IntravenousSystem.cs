@@ -155,7 +155,7 @@ public sealed class IntravenousSystem : EntitySystem
 
     private bool TryFollowPatient(Entity<TransformComponent> stand, EntityUid patient)
     {
-        if (!TryComp<TransformComponent>(patient, out var patientTransform)
+        if (!TryComp(patient, out TransformComponent? patientTransform)
             || stand.Comp.MapID == MapId.Nullspace || stand.Comp.MapID != patientTransform.MapID
             || _containers.IsEntityOrParentInContainer(stand) || _containers.IsEntityOrParentInContainer(patient))
             return false;

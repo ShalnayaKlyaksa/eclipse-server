@@ -1,14 +1,92 @@
 using System.Text.Json;
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Content.Client.PDA;
 using Content.Shared.PDA;
 using NUnit.Framework;
+using Robust.Shared.ContentPack;
+using Robust.Shared.Utility;
 
 namespace Content.Tests.Client;
 
 [TestFixture]
 public sealed class PdaDesktopTest
 {
+    [TestCase("https://www.youtube.com/watch?v=M7lc1UVf-VE&list=PLdemo", "M7lc1UVf-VE")]
+    [TestCase("https://music.youtube.com/watch?v=M7lc1UVf-VE", "M7lc1UVf-VE")]
+    [TestCase("https://youtu.be/M7lc1UVf-VE?si=demo", "M7lc1UVf-VE")]
+    [TestCase("https://youtube.com/shorts/M7lc1UVf-VE", "M7lc1UVf-VE")]
+    [TestCase("https://www.youtube.com/playlist?list=M7lc1UVf-VE", null)]
+    [TestCase("https://youtube.com.example.org/watch?v=M7lc1UVf-VE", null)]
+    [TestCase("https://user@youtube.com/watch?v=M7lc1UVf-VE", null)]
+    [TestCase("https://youtube.com/watch?v=--baz=test", null)]
+    public void YouTubeImportAcceptsOnlySingleVideoLinks(string link, string id)
+    {
+        Assert.That(PdaYoutubeImport.VideoId(link), Is.EqualTo(id));
+    }
+
+    [Test]
+    public async Task YouTubeImportReadsTheHelperResponseAndRemovesTheJob()
+    {
+        var files = new VirtualWritableDirProvider();
+        var queue = new ResPath("/PdaYouTube");
+        files.CreateDir(queue);
+        using (var ready = files.OpenWriteText(queue / "ready"))
+            ready.Write(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+
+        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var imported = PdaYoutubeImport.Fetch(files, "M7lc1UVf-VE", (audio, title) =>
+        {
+            Assert.That(audio.ReadByte(), Is.EqualTo((int) 'O'));
+            Assert.That(title, Is.EqualTo("Track from YouTube"));
+        }, cancel.Token);
+
+        var request = queue / files.DirectoryEntries(queue).Single(name => name.EndsWith(".request", StringComparison.Ordinal));
+        using (var reader = files.OpenText(request))
+            Assert.That(reader.ReadLine(), Is.EqualTo("M7lc1UVf-VE"));
+        var job = request.FilenameWithoutExtension;
+        using (var stream = files.OpenWrite(queue / (job + ".ogg")))
+            stream.WriteByte((byte) 'O');
+        using (var result = files.OpenWriteText(queue / (job + ".result")))
+            result.WriteLine("ok\nTrack from YouTube");
+
+        Assert.That(await imported, Is.EqualTo(PdaYoutubeImport.Result.Imported));
+        Assert.That(files.DirectoryEntries(queue), Is.EqualTo(new[] { "ready" }));
+    }
+
+    [Test]
+    public void MediaLibraryKeepsTrackFilesAndPlaylistOrderAcrossReloads()
+    {
+        var files = new VirtualWritableDirProvider();
+        var account = Guid.NewGuid();
+        var library = new PdaMediaLibrary(files, account);
+        var list = library.AddPlaylist("Flight");
+        using var source = new MemoryStream([1, 2, 3]);
+        library.AddTrack(source, "First", 12, list.Id);
+        library.AddTrack(source, "Second", 34, list.Id);
+        var first = library.Tracks[0].Id;
+        var second = library.Tracks[1].Id;
+        library.SetMembership(list.Id, second, true);
+        library.MoveTrack(list.Id, second, -1);
+        library.RenameTrack(second, "Afterburner");
+
+        var reopened = new PdaMediaLibrary(files, account);
+        Assert.That(reopened.Playlists[0].Tracks, Is.EqualTo(new[] { second, first }));
+        Assert.That(reopened.Tracks[1].Title, Is.EqualTo("Afterburner"));
+        using (var saved = reopened.OpenTrack(second))
+            Assert.That(saved.ReadByte(), Is.EqualTo(1));
+        Assert.That(new PdaMediaLibrary(files, Guid.NewGuid()).Tracks, Is.Empty);
+
+        reopened.DeleteTrack(first);
+        reopened = new PdaMediaLibrary(files, account);
+        Assert.That(reopened.Playlists[0].Tracks, Is.EqualTo(new[] { second }));
+        Assert.That(reopened.Tracks.Count, Is.EqualTo(1));
+    }
+
     [TestCase("xaoser", true)]
     [TestCase("crew-17.omega", true)]
     [TestCase("ab", false)]

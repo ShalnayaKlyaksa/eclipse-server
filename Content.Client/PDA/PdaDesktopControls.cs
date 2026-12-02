@@ -179,7 +179,7 @@ public sealed class PdaDesktopIcon : ContainerButton
         var iconName = IconName(id);
         Control image;
         if (iconName != null || sprite == null)
-            image = new TextureRect { TexturePath = "/Textures/_Eclipse/Interface/PDA/Icons/Field/" + (iconName ?? "fallback") + ".png", CanShrink = true, Stretch = TextureRect.StretchMode.KeepAspectCentered };
+            image = new TextureRect { TexturePath = IconPath(iconName ?? "fallback"), CanShrink = true, Stretch = TextureRect.StretchMode.KeepAspectCentered };
         else
         {
             var animated = new AnimatedTextureRect();
@@ -266,6 +266,8 @@ public sealed class PdaDesktopIcon : ContainerButton
     private bool _selected;
     private string[]? _captionLines;
     private float _captionScale;
+
+    public static string IconPath(string name) => $"/Textures/_Eclipse/Interface/PDA/Icons/Field/{name}.png";
 
     public static string? IconName(string id)
     {

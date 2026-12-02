@@ -85,6 +85,7 @@
     sprite: _Orion/Objects/Weapons/Melee/plasma_sword_double-inhands.rsi
   - type: MeleeWeapon
     wideAnimationRotation: 45
+    attackRate: 0.9
   - type: SolutionContainerManager
     solutions:
       plasma:
@@ -109,8 +110,8 @@
         volume: -10
     activatedDamage:
       types:
-        Slash: 22
-        Heat: 22
+        Slash: 19
+        Heat: 19
         Structural: 30
   - type: Reflect
     reflectProb: 0.5

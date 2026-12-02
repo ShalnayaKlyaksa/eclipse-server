@@ -2,10 +2,15 @@
   parent: [ BaseMajorContraband, WeaponShotgunBulldog ]
   id: WeaponShotgunAshLegionBulldog
   name: Bulldog
-  suffix: Shothun
+  suffix: Shotgun
   description: Magazine-fed shotgun designed for close quarters combat. Uses .50 shotgun shells. It is painted in the AshLegion brand color.
   components:
   - type: Sprite
     sprite: _Orion/Objects/Weapons/Guns/Shotguns/inteq_bulldog.rsi
   - type: Clothing
     sprite: _Orion/Objects/Weapons/Guns/Shotguns/inteq_bulldog.rsi
+  - type: Gun
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+    - FullAuto

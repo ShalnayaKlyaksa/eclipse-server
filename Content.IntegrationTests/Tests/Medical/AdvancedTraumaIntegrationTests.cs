@@ -13,6 +13,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Standing;
+using Content.Shared.Storage;
 using Robust.Client.UserInterface;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
@@ -84,6 +85,43 @@ public sealed class AdvancedTraumaIntegrationTests : GameTest
 
             Assert.That(part.IsDestroyed, Is.False);
             Assert.That(part.Wounds.Count(wound => wound.Type == WoundType.Fracture), Is.EqualTo(1));
+            SEntMan.DeleteEntity(map.MapUid);
+        });
+    }
+
+    [Test]
+    public async Task BruteMedkitSplintStabilizesAFracture()
+    {
+        var map = await Pair.CreateTestMap();
+        BodyPartState part = null;
+        EntityUid splint = default;
+        float painBefore = 0f;
+        await Server.WaitAssertion(() =>
+        {
+            var doctor = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var patient = SEntMan.SpawnEntity("MobHuman", map.MapCoords);
+            var medkit = SEntMan.SpawnEntity("MedkitBruteFilled", map.MapCoords);
+            var supplies = SEntMan.GetComponent<StorageComponent>(medkit).Container.ContainedEntities;
+            splint = supplies.First(item => SEntMan.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID == "AdvancedSplint");
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(doctor, splint), Is.True);
+
+            part = TargetLimb(patient, BodyPartSlot.LeftForearm);
+            BluntHit(patient, 32);
+            painBefore = part.Wounds.Single(wound => wound.Type == WoundType.Fracture).Pain;
+            Assert.That(part.IsSplinted, Is.False);
+
+            var interaction = new AfterInteractEvent(doctor, splint, patient,
+                SEntMan.GetComponent<TransformComponent>(patient).Coordinates, true);
+            SEntMan.EventBus.RaiseLocalEvent(splint, interaction);
+            Assert.That(interaction.Handled, Is.True);
+            Assert.That(part.IsSplinted, Is.False);
+        });
+        await Pair.RunSeconds(7f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(part.IsSplinted, Is.True);
+            Assert.That(part.Wounds.Single(wound => wound.Type == WoundType.Fracture).Pain, Is.LessThan(painBefore * 0.5f));
+            Assert.That(SEntMan.Deleted(splint), Is.True);
             SEntMan.DeleteEntity(map.MapUid);
         });
     }

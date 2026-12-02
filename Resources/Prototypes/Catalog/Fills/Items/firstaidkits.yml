@@ -11,8 +11,8 @@
         - id: Brutepack
         - id: Ointment
         - id: Gauze
-        - id: PillCanisterTricordrazine
-      # see https://github.com/tgstation/blob/master/code/game/objects/items/storage/firstaid.dm for example contents
+        - id: AdvancedPressureBandage
+        - id: SyringeInaprovaline
 
 - type: entity
   id: MedkitBurnFilled
@@ -24,9 +24,10 @@
       storagebase: !type:AllSelector
         children:
         - id: Ointment
-          amount: 2
-        - id: PillCanisterKelotane
-        - id: PillCanisterDermaline
+        - id: RegenerativeMesh
+        - id: AdvancedWoundIrrigationKit
+        - id: BurnAutoInjector
+        - id: PyraAutoInjector
 
 - type: entity
   id: MedkitBruteFilled
@@ -38,9 +39,12 @@
       storagebase: !type:AllSelector
         children:
         - id: Brutepack
-        - id: Gauze
-        - id: PillCanisterIron
-        - id: PillCanisterCopper
+        - id: AdvancedPressureBandage
+        - id: AdvancedSplint
+        - id: Tourniquet
+        - id: AdvancedTraumaShears
+        - id: AdvancedHemostaticPowder
+        - id: PunctAutoInjector
 
 - type: entity
   id: MedkitToxinFilled
@@ -68,9 +72,9 @@
         children:
         - id: ClothingMaskBreathMedical
         - id: EmergencyOxygenTankFilled
+        - id: AdvancedManualVentilationBag
         - id: EmergencyMedipen
-        - id: SyringeInaprovaline
-        - id: PillCanisterDexalin
+        - id: AirlossAutoInjector
 
 - type: entity
   id: MedkitRadiationFilled
@@ -95,6 +99,10 @@
     containers:
       storagebase: !type:AllSelector
         children:
+        - id: AdvancedPressureBandage
+        - id: AdvancedWoundIrrigationKit
+        - id: AdvancedForcepsPack
+        - id: AdvancedSplint
         - id: MedicatedSuture
         - id: RegenerativeMesh
         - id: EclipsePackedCellsONeg
@@ -109,12 +117,32 @@
     containers:
       storagebase: !type:AllSelector
         children:
+        - id: AdvancedPressureBandage
+          amount: 2
+        - id: Tourniquet
+        - id: AdvancedTraumaShears
         - id: MedicatedSuture
         - id: RegenerativeMesh
-        - id: SyringeEphedrine
-        - id: SyringeSaline
         - id: BruteAutoInjector
         - id: BurnAutoInjector
+
+- type: entity
+  parent: MedkitCombat
+  id: MedkitAshLegionFieldFilled
+  name: Ash Legion field trauma kit
+  description: Contains supplies to stop bleeding, splint a fracture, and treat puncture wounds.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      storagebase: !type:AllSelector
+        children:
+        - id: AdvancedPressureBandage
+          amount: 2
+        - id: Tourniquet
+        - id: AdvancedTraumaShears
+        - id: AdvancedSplint
+        - id: AdvancedHemostaticPowder
+        - id: PunctAutoInjector
 
 - type: entity
   id: StimkitFilled

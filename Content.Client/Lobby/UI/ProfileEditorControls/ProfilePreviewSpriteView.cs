@@ -30,6 +30,9 @@ public sealed partial class ProfilePreviewSpriteView : SpriteView
     [Dependency] private readonly ISharedPlayerManager _playerManager = default!;
 
     private bool _isShadowkin;
+    private Vector2 _framedSize;
+
+    private bool UsesCustomFraming => _isShadowkin && Framing != FramingMode.Default;
 
     public FramingMode Framing { get; set; }
 
@@ -75,15 +78,71 @@ public sealed partial class ProfilePreviewSpriteView : SpriteView
     public void ReloadProfilePreview(HumanoidCharacterProfile profile)
     {
         ReloadHumanoidEntity(profile);
-        if (_isShadowkin && Framing != FramingMode.Default)
+        if (UsesCustomFraming)
             InvalidateMeasure();
     }
 
-    protected override Box2 MeasureSpriteBounds(SpriteComponent sprite)
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
     {
-        if (!_isShadowkin || Framing == FramingMode.Default)
-            return base.MeasureSpriteBounds(sprite);
+        if (!UsesCustomFraming)
+            return base.MeasureOverride(availableSize);
 
+        if (Entity is not { } entity || EntMan.Deleted(entity.Owner))
+            return Vector2.Zero;
+
+        var bounds = GetFramedBounds(entity.Comp1);
+        if (!SpriteOffset)
+            bounds = bounds.Translated(-bounds.Center);
+
+        var scale = Scale * EyeManager.PixelsPerMeter;
+        var halfSize = Vector2.Max(-bounds.BottomLeft * scale, bounds.TopRight * scale);
+        var size = 2 * Vector2.Max(halfSize, Vector2.Zero);
+        if (WorldRotation == null || EyeRotation != Angle.Zero)
+        {
+            var longestSide = MathF.Max(size.X, size.Y);
+            size = new Vector2(MathF.Max(longestSide, (size.X + size.Y) / MathF.Sqrt(2)));
+        }
+
+        _framedSize = size;
+        return size;
+    }
+
+    protected override void Draw(IRenderHandle renderHandle)
+    {
+        if (!UsesCustomFraming)
+        {
+            base.Draw(renderHandle);
+            return;
+        }
+
+        if (Entity is not { } entity || EntMan.Deleted(entity.Owner))
+            return;
+
+        var (uid, sprite, transform) = entity;
+        SpriteSystem ??= EntMan.System<SpriteSystem>();
+        SpriteSystem.ForceUpdate(uid);
+
+        var stretch = Stretch switch
+        {
+            StretchMode.Fit => MathF.Min(1, MathF.Min(Size.X / _framedSize.X, Size.Y / _framedSize.Y)),
+            StretchMode.Fill => MathF.Min(Size.X / _framedSize.X, Size.Y / _framedSize.Y),
+            _ => 1f,
+        };
+        var offset = SpriteOffset
+            ? Vector2.Zero
+            : -(-EyeRotation).RotateVec(sprite.Offset * Scale) * new Vector2(1, -1) * EyeManager.PixelsPerMeter;
+        var position = PixelSize / 2 + offset * stretch * UIScale;
+        var scale = Scale * UIScale * stretch;
+
+        var world = renderHandle.DrawingHandleWorld;
+        var oldModulate = world.Modulate;
+        world.Modulate *= Modulate * ActualModulateSelf;
+        renderHandle.DrawEntity(uid, position, scale, WorldRotation, EyeRotation, OverrideDirection, sprite, transform);
+        world.Modulate = oldModulate;
+    }
+
+    private Box2 GetFramedBounds(SpriteComponent sprite)
+    {
         SpriteSystem ??= EntMan.System<SpriteSystem>();
         // Keep a full body frame even when the visible layers occupy fewer pixels.
         var bounds = Box2.CenteredAround(Vector2.Zero, Vector2.One);

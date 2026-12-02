@@ -46,11 +46,14 @@
   parent: ClothingBeltAshLegionWebbing
   suffix: Filled
   components:
+  - type: Storage
+    grid:
+    - 0,0,5,1
   - type: StorageFill
     contents:
       - id: ChemistryBottleEpinephrine
-        amount: 2
       - id: ChemistryBottleEphedrine
-        amount: 2
       - id: ChemistryBottleOmnizine
-      - id: MedkitCombatFilled
+      - id: AdvancedPressureBandage
+      - id: AdvancedForcepsPack
+      - id: Tourniquet

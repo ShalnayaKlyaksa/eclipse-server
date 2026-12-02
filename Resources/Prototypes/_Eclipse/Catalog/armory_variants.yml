@@ -1,0 +1,159 @@
+- type: entity
+  id: CrateEclipseCompactArmaments
+  parent: [CrateWeaponSecure, BaseSecurityContraband]
+  name: compact armaments crate
+  description: Contains a Jury shotgun revolver, an FPA-90, and spare ammunition. Requires Armory access to open.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: WeaponEclipseJury
+        - id: BoxLethalshot
+        - id: WeaponEclipseFPA90
+        - id: MagazinePistolCaselessRifle
+          amount: 3
+
+- type: entity
+  id: CrateEclipseResponseArmaments
+  parent: [CrateWeaponSecure, BaseSecurityContraband]
+  name: response armaments crate
+  description: Contains an ion carbine, a Cycler shotgun, and spare drums. Requires Armory access to open.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: WeaponEclipseIonCarbine
+        - id: WeaponEclipseShotgunCycler
+        - id: MagazineShotgun
+        - id: MagazineShotgunBeanbag
+
+- type: entity
+  id: CrateEclipseBreachingArmaments
+  parent: [CrateWeaponSecure, BaseSecurityContraband]
+  name: XM51 breaching kit
+  description: Contains an XM51, a spare magazine, and a box of breaching charges. Requires Armory access to open.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage: !type:AllSelector
+        children:
+        - id: WeaponEclipseShotgunXM51
+        - id: EclipseMagazineXM51
+        - id: EclipseBoxXM51
+
+- type: entity
+  id: CrateEclipseBreachingAmmo
+  parent: [CrateWeaponSecure, BaseSecurityContraband]
+  name: XM51 resupply crate
+  description: Contains two boxes of breaching charges. Requires Armory access to open.
+  components:
+  - type: EntityTableContainerFill
+    containers:
+      entity_storage:
+        id: EclipseBoxXM51
+        amount: 2
+
+- type: cargoProduct
+  id: EclipseCompactArmaments
+  icon:
+    sprite: Objects/Weapons/Guns/SMGs/drozd.rsi
+    state: icon
+  product: CrateEclipseCompactArmaments
+  cost: 6500
+  category: cargoproduct-category-name-armory
+  group: ArmoryEvents
+
+- type: cargoProduct
+  id: EclipseResponseArmaments
+  icon:
+    sprite: Objects/Weapons/Guns/Shotguns/enforcer.rsi
+    state: icon
+  product: CrateEclipseResponseArmaments
+  cost: 7500
+  category: cargoproduct-category-name-armory
+  group: ArmoryEvents
+
+- type: cargoProduct
+  id: EclipseBreachingArmaments
+  icon:
+    sprite: Objects/Weapons/Guns/Shotguns/pump.rsi
+    state: icon
+  product: CrateEclipseBreachingArmaments
+  cost: 4500
+  category: cargoproduct-category-name-armory
+  group: ArmoryEvents
+
+- type: cargoProduct
+  id: EclipseBreachingAmmo
+  icon:
+    sprite: Objects/Weapons/Guns/Ammunition/Boxes/shotgun.rsi
+    state: slug
+  product: CrateEclipseBreachingAmmo
+  cost: 2500
+  category: cargoproduct-category-name-armory
+  group: ArmoryEvents
+
+- type: industrialRecipe
+  id: IndustrialAssembleEclipseCompactArmaments
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 36
+  inputs:
+    IndustrialWeaponComponents: 3
+    IndustrialAmmunitionComponents: 2
+    ModularReceiver: 2
+    SheetPlasteel: 5
+  outputs:
+    CrateEclipseCompactArmaments: 1
+  minimumTier: Industrial
+  requiredTechnology: LethalAmmunition
+  requireDataDisk: true
+
+- type: industrialRecipe
+  id: IndustrialAssembleEclipseResponseArmaments
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 44
+  inputs:
+    IndustrialWeaponComponents: 4
+    IndustrialAmmunitionComponents: 2
+    ModularReceiver: 1
+    IndustrialAdvancedBoard: 1
+    SheetPlasteel: 6
+  outputs:
+    CrateEclipseResponseArmaments: 1
+  minimumTier: Industrial
+  requiredTechnology: RiotControlAdvanced
+  requireDataDisk: true
+
+- type: industrialRecipe
+  id: IndustrialAssembleEclipseBreachingArmaments
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 32
+  inputs:
+    IndustrialWeaponComponents: 2
+    IndustrialAmmunitionComponents: 2
+    ModularReceiver: 1
+    SheetPlasteel: 4
+  outputs:
+    CrateEclipseBreachingArmaments: 1
+  minimumTier: Industrial
+  requiredTechnology: RiotControl
+  requireDataDisk: true
+
+- type: industrialRecipe
+  id: IndustrialAssembleEclipseBreachingAmmo
+  processor: MilitaryAssembler
+  requireSelection: true
+  time: 16
+  inputs:
+    IndustrialAmmunitionComponents: 2
+    SheetSteel: 3
+  outputs:
+    CrateEclipseBreachingAmmo: 1
+  minimumTier: Industrial
+  requiredTechnology: RiotControl
+  requireDataDisk: true

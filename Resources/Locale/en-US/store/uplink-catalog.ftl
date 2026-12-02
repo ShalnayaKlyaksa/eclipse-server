@@ -98,10 +98,13 @@ uplink-shrapnel-grenade-desc = Launches a spray of sharp fragments dealing great
 
 # Ammo
 uplink-pistol-magazine-name = Pistol Magazine (.35 auto)
-uplink-pistol-magazine-desc = Pistol magazine with 15 cartridges. Compatible with the Viper.
+uplink-pistol-magazine-desc = Extended .35 auto magazine with 15 cartridges for the Commissar and the Viper.
 
 uplink-pistol-magazine-c20r-name = SMG magazine (.35 auto)
-uplink-pistol-magazine-c20r-desc = SMG magazine with 30 cartridges. Compatible with C-20r.
+uplink-pistol-magazine-c20r-desc = A 30-round .35 auto magazine for the Ash Legion SMG and compatible weapons, including the C-20r.
+
+uplink-magazine-ashlegion-akm-name = AKM magazine (.30 rifle)
+uplink-magazine-ashlegion-akm-desc = A 30-round .30 rifle magazine for the Ash Legion AKM and compatible rifles.
 
 uplink-magazine-bulldog-pellet-name = Drum magazine (.50 pellet)
 uplink-magazine-bulldog-pellet-desc = Shotgun magazine with 8 shells filled with buckshot. Compatible with the Bulldog.
@@ -255,11 +258,11 @@ uplink-chemistry-kit-desc = A starter kit for the aspiring chemist, includes two
 uplink-knives-kit-name = Throwing Knives Kit
 uplink-knives-kit-desc = A set of 8 legion branded throwing knives, perfect for embedding into the body of your victims. Capable of ignoring armor entirely when thrown.
 
-uplink-meds-bundle-name = Interdyne Medical Bundle
-uplink-meds-bundle-desc = An assortment of autoinjectors and premium medical equipment to cover for every possible situation. Contains an elite compact defibrillator that can be used as a weapon.
+uplink-meds-bundle-name = Field Medic Bundle
+uplink-meds-bundle-desc = Two field trauma kits, a compact defibrillator, an infusion kit, two bags of Ringer's lactate, forceps and a chest drain kit.
 
 uplink-ammo-bundle-name = Ammo Bundle
-uplink-ammo-bundle-desc = Reloading! Contains 4 magazines for the C-20r, 4 drums for the Bulldog, 3 magazines for the Estoc DMR, and 2 ammo boxes for the L6 SAW.
+uplink-ammo-bundle-desc = Two magazines each for the Commissar, the Ash Legion SMG and the AKM, plus a buckshot drum and a slug drum for the Bulldog.
 
 uplink-sniper-bundle-name = Sniper Bundle
 uplink-sniper-bundle-desc = An inconspicuous briefcase that contains a Hristov, 10 spare bullets and a convenient disguise.
@@ -289,7 +292,7 @@ uplink-super-surplus-bundle-name = Super Surplus Crate
 uplink-super-surplus-bundle-desc = Contains 125 telecrystals worth of completely random Legion items.
 
 uplink-starter-kit-name = Basic Operative Bundle
-uplink-starter-kit-desc = Contains 40 telecrystals of basic operative gear. For those operatives who just don't know what they should buy.
+uplink-starter-kit-desc = An Ash Legion SMG, spare magazines, a field trauma kit, breaching tools, C-4, magnetic boots, an EMP implanter and an agent ID card.
 
 # Tools
 uplink-toolbox-name = Toolbox
@@ -412,8 +415,8 @@ uplink-ultrabright-lantern-desc = This ultra-bright lantern can be used to blind
 uplink-travel-camera-name = Travel Camera
 uplink-travel-camera-desc = Stun people with your photography skills and the conveniently legal camera flash. Makes you look like a tourist.
 
-uplink-combat-medkit-name = Combat Medical Kit
-uplink-combat-medkit-desc = A medkit made for fixing combat injuries.
+uplink-combat-medkit-name = Ash Legion Field Trauma Kit
+uplink-combat-medkit-desc = Two pressure dressings, a tourniquet with shears for its removal, a splint, hemostatic powder and an autoinjector for puncture wounds.
 
 uplink-combat-medipen-name = Combat Medipen
 uplink-combat-medipen-desc = Rapidly restores soft tissue, relieves pain, and temporarily slows external bleeding. One dose.

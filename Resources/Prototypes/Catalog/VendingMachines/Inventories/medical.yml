@@ -3,6 +3,8 @@
   startingInventory:
     HandheldHealthAnalyzer: 1
     Gauze: 30
+    AdvancedPressureBandage: 3
+    AdvancedSplint: 2
     Brutepack: 3
     Ointment: 3
     EclipsePackedCellsONeg: 3
@@ -18,6 +20,7 @@
   id: NanoMedCivilianWallInventory
   startingInventory:
     HandheldHealthAnalyzer: 1
+    AdvancedPressureBandage: 1
     Tourniquet: 3
     Brutepack: 3
     AloeCream: 3 # Currently just a reskin of Ointment but it's something
@@ -128,6 +131,7 @@
   id: NanoMedCivilianInventory
   startingInventory:
     HandheldHealthAnalyzer: 3
+    AdvancedPressureBandage: 2
     Tourniquet: 5
     Brutepack: 5
     AloeCream: 5

@@ -1,0 +1,311 @@
+- type: entity
+  id: WeaponEclipseJury
+  parent: [BaseWeaponRevolver, BaseSecurityContraband]
+  name: BRDI-P33 Jury
+  description: A compact shotgun revolver with three chambers for standard .50 shells.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Revolvers/mateba.rsi
+    layers:
+    - state: icon
+      color: "#d8ae89"
+  - type: Clothing
+    sprite: Objects/Weapons/Guns/Revolvers/mateba.rsi
+  - type: Gun
+    fireRate: 1.25
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/shotgun.ogg
+  - type: GunSpreadModifier
+    spread: 1.4
+  - type: RevolverAmmoProvider
+    capacity: 3
+    chambers: [true, true, true]
+    ammoSlots: [null, null, null]
+    proto: ShellShotgun
+    whitelist:
+      tags:
+      - ShellShotgun
+
+- type: entity
+  id: WeaponEclipseFPA90
+  parent: [BaseWeaponSubMachineGun, BaseGunWieldable, BaseSecurityContraband]
+  name: FPA-90
+  description: A compact suppressed submachine gun that fires three-round bursts from .25 caseless magazines.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/SMGs/drozd.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+      color: "#98a796"
+    - state: mag-0
+      map: ["enum.GunVisualLayers.Mag"]
+    - state: suppressor
+  - type: Clothing
+    sprite: Objects/Weapons/Guns/SMGs/drozd.rsi
+  - type: Gun
+    selectedMode: Burst
+    availableModes: [Burst]
+    shotsPerBurst: 3
+    burstFireRate: 13
+    burstCooldown: 0.7
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/silenced.ogg
+      params:
+        volume: -10
+  - type: ChamberMagazineAmmoProvider
+    boltClosed: null
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: item-slot-component-slot-name-magazine
+        startingItem: MagazinePistolCaselessRifle
+        priority: 2
+        whitelist:
+          tags:
+          - MagazinePistolCaselessRifle
+        whitelistFailPopup: gun-magazine-whitelist-fail
+      gun_chamber:
+        name: item-slot-component-slot-name-chamber
+        priority: 1
+        whitelist:
+          tags:
+          - CartridgeCaselessRifle
+  - type: MagazineVisuals
+    magState: mag
+    steps: 5
+    zeroVisible: true
+  - type: Appearance
+
+- type: entity
+  id: WeaponEclipseIonCarbine
+  parent: WeaponLaserCarbine
+  name: ion carbine
+  description: An EMP carbine for suppressing machinery and draining batteries. Its internal capacitor recovers slowly.
+  components:
+  - type: Sprite
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+      color: "#9ad4db"
+    - state: mag-unshaded-4
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+      color: "#83dfff"
+  - type: Gun
+    fireRate: 0.65
+  - type: Battery
+    maxCharge: 1000
+    startingCharge: 1000
+  - type: BatteryAmmoProvider
+    proto: EclipseIonCarbinePulse
+    fireCost: 250
+  - type: BatterySelfRecharger
+    autoRechargeRate: 25
+    autoRechargePauseTime: 15
+
+- type: entity
+  id: EclipseIonCarbinePulse
+  parent: BaseBulletTrigger
+  name: ion pulse
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    layers:
+    - state: spark
+      shader: unshaded
+      color: "#7deaff"
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 0
+        Shock: 3
+  - type: EmpOnTrigger
+    range: 1.25
+    energyConsumption: 850
+    disableDuration: 2.5s
+
+- type: entity
+  id: WeaponEclipseShotgunCycler
+  parent: [BaseItem, BaseGunWieldable, BaseSecurityContraband]
+  name: Cycler shotgun
+  description: A .50 shotgun that holds two independently loaded drums. Select a feed through the context menu.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Shotguns/enforcer.rsi
+    layers:
+    - state: icon
+      color: "#9acbad"
+  - type: Item
+    size: Large
+    sprite: Objects/Weapons/Guns/Shotguns/enforcer_inhands_64x.rsi
+  - type: Clothing
+    sprite: Objects/Weapons/Guns/Shotguns/enforcer.rsi
+    quickEquip: false
+    slots: [Back, suitStorage]
+  - type: Gun
+    fireRate: 1.2
+    selectedMode: SemiAuto
+    availableModes: [SemiAuto]
+    soundGunshot:
+      path: /Audio/Corvax/Weapons/Guns/Gunshots/shotgun_metal.ogg
+  - type: GunRequiresWield
+  - type: AmmoCounter
+  - type: Appearance
+  - type: MagazineAmmoProvider
+    alternateMagazineSlot: gun_magazine_secondary
+  - type: ItemToggle
+    onUse: false
+    verbToggleOn: eclipse-cycler-select-secondary
+    verbToggleOff: eclipse-cycler-select-primary
+    popupActivate: eclipse-cycler-selected-secondary
+    popupDeactivate: eclipse-cycler-selected-primary
+    soundActivate:
+      path: /Audio/Corvax/Weapons/Guns/Cock/shotgun_cock.ogg
+    soundDeactivate:
+      path: /Audio/Corvax/Weapons/Guns/Cock/shotgun_cock.ogg
+  - type: ContainerContainer
+    containers:
+      gun_magazine: !type:ContainerSlot
+      gun_magazine_secondary: !type:ContainerSlot
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: eclipse-cycler-feed-primary
+        startingItem: MagazineShotgun
+        priority: 2
+        whitelist:
+          tags: [MagazineShotgun]
+      gun_magazine_secondary:
+        name: eclipse-cycler-feed-secondary
+        startingItem: MagazineShotgunBeanbag
+        priority: 1
+        whitelist:
+          tags: [MagazineShotgun]
+  - type: StaticPrice
+    price: 1800
+
+- type: entity
+  id: WeaponEclipseShotgunXM51
+  parent: [BaseItem, BaseGunWieldable, BaseSecurityContraband]
+  name: XM51 breaching scattergun
+  description: A pump-action breaching tool that uses WX charges to break doors and walls. Rack it in hand between shots.
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Shotguns/pump.rsi
+    layers:
+    - state: icon
+      color: "#f6b66d"
+  - type: Item
+    size: Large
+    sprite: Objects/Weapons/Guns/Shotguns/pump_inhands_64x.rsi
+  - type: Clothing
+    sprite: Objects/Weapons/Guns/Shotguns/pump.rsi
+    quickEquip: false
+    slots: [Back, suitStorage]
+  - type: Gun
+    fireRate: 0.75
+    projectileSpeed: 32
+    selectedMode: SemiAuto
+    availableModes: [SemiAuto]
+    soundGunshot:
+      path: /Audio/Corvax/Weapons/Guns/Gunshots/shotgun_alt.ogg
+  - type: GunRequiresWield
+  - type: AmmoCounter
+  - type: ChamberMagazineAmmoProvider
+    autoCycle: false
+    soundRack:
+      path: /Audio/Corvax/Weapons/Guns/Cock/shotgun_cock.ogg
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: item-slot-component-slot-name-magazine
+        startingItem: EclipseMagazineXM51
+        priority: 2
+        whitelist:
+          tags: [EclipseMagazineXM51]
+      gun_chamber:
+        name: item-slot-component-slot-name-chamber
+        priority: 1
+        whitelist:
+          tags: [EclipseShellXM51]
+  - type: ContainerContainer
+    containers:
+      gun_magazine: !type:ContainerSlot
+      gun_chamber: !type:ContainerSlot
+  - type: StaticPrice
+    price: 1600
+
+- type: entity
+  id: EclipseMagazineXM51
+  parent: BaseMagazineShotgun
+  name: WX breaching magazine
+  description: An XM51 magazine that holds five WX breaching charges.
+  components:
+  - type: Tag
+    tags: [EclipseMagazineXM51]
+  - type: BallisticAmmoProvider
+    capacity: 5
+    proto: EclipseShellXM51
+    whitelist:
+      tags: [EclipseShellXM51]
+  - type: Sprite
+    layers:
+    - state: slug
+      map: ["enum.GunVisualLayers.Base"]
+      color: "#f6b66d"
+    - state: mag-1
+      map: ["enum.GunVisualLayers.Mag"]
+
+- type: entity
+  id: EclipseShellXM51
+  parent: BaseShellShotgun
+  name: WX breaching charge
+  description: A frangible charge engineered to transfer its impact into rigid structures.
+  components:
+  - type: Tag
+    tags: [EclipseShellXM51]
+  - type: Sprite
+    layers:
+    - state: slug
+      color: "#f6b66d"
+      map: ["enum.AmmoVisualLayers.Base"]
+  - type: SpentAmmoVisuals
+    state: slug
+  - type: CartridgeAmmo
+    proto: EclipseXM51BreachProjectile
+
+- type: entity
+  id: EclipseXM51BreachProjectile
+  parent: BaseBullet
+  name: breaching slug
+  categories: [HideSpawnMenu]
+  components:
+  - type: Sprite
+    layers:
+    - state: slug
+  - type: Projectile
+    damage:
+      types:
+        Blunt: 4
+        Structural: 85
+  - type: TimedDespawn
+    lifetime: 0.25
+
+- type: entity
+  id: EclipseBoxXM51
+  parent: BoxShotgunSlug
+  name: WX breaching charge box
+  description: A box of twelve breaching charges for the XM51.
+  components:
+  - type: BallisticAmmoProvider
+    capacity: 12
+    proto: EclipseShellXM51
+    whitelist:
+      tags: [EclipseShellXM51]
+
+- type: Tag
+  id: EclipseMagazineXM51
+
+- type: Tag
+  id: EclipseShellXM51

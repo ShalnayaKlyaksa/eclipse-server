@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "license": "CC-BY-NC-3.0",
+  "copyright": "Guardian-17 artwork by bonquai on Discord. Palette adapted for Eclipse Station ZP-12.",
+  "size": {
+    "x": 64,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "bolt-open"
+    }
+  ]
+}
